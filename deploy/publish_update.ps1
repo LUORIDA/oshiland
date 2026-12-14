@@ -11,7 +11,7 @@ $ProjectDir = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $GodotExe   = "D:\godot\Godot_v4.7.2-stable_win64_console.exe"
 $SshKey     = Join-Path $env:USERPROFILE ".ssh\oshi_xiuxianland_codex"
 $EcsHost    = "root@121.199.2.222"
-$SshOpts    = @("-i", $SshKey, "-o", "BatchMode=yes", "-o", "ConnectTimeout=15", "-o", "ServerAliveInterval=10", "-o", "ServerAliveCountMax=3", "-o", "TCPKeepAlive=yes")
+$SshOpts    = @("-i", $SshKey, "-o", "IdentitiesOnly=yes", "-o", "BatchMode=yes", "-o", "ConnectTimeout=15", "-o", "ServerAliveInterval=10", "-o", "ServerAliveCountMax=3", "-o", "TCPKeepAlive=yes")
 $StatePath  = Join-Path $PSScriptRoot "release_state.json"
 $PackScript = Join-Path $PSScriptRoot "pack_pck.gd"
 $DistRoot   = Join-Path $ProjectDir "dist"
