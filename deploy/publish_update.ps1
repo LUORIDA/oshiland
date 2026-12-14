@@ -11,6 +11,7 @@ $ProjectDir = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $GodotExe   = "D:\godot\Godot_v4.7.2-stable_win64_console.exe"
 $SshKey     = Join-Path $env:USERPROFILE ".ssh\oshi_xiuxianland_codex"
 $EcsHost    = "root@121.199.2.222"
+$SshOpts    = @("-i", $SshKey, "-o", "BatchMode=yes", "-o", "ConnectTimeout=15", "-o", "ServerAliveInterval=10", "-o", "ServerAliveCountMax=3", "-o", "TCPKeepAlive=yes")
 $StatePath  = Join-Path $PSScriptRoot "release_state.json"
 $PackScript = Join-Path $PSScriptRoot "pack_pck.gd"
 $DistRoot   = Join-Path $ProjectDir "dist"
@@ -94,10 +95,25 @@ function Sync-DedicatedServer() {
                 [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $item.FullName, $entry) | Out-Null
             }
         } finally { $zip.Dispose() }
-        Invoke-WithRetry { & scp -i $SshKey -o BatchMode=yes -o ConnectTimeout=15 $tmpZip $tmpScript "${EcsHost}:/opt/xianxia-server/" } "SCP server package"
-        # An SSH disconnect can occur after activation. Never replay the swap blindly.
-        & ssh -i $SshKey -o BatchMode=yes -o ConnectTimeout=15 $EcsHost "cd /opt/xianxia-server && bash $id.sh $id"
-        if ($LASTEXITCODE -ne 0) { throw "专用服发布未确认成功，请检查上方日志及 UDP 7777。已停止发布客户端清单。" }
+        Invoke-WithRetry { & scp @SshOpts $tmpZip $tmpScript "${EcsHost}:/opt/xianxia-server/" } "SCP server package"
+        # Brief pause avoids OpenSSH PerSourceMaxStartups rapid-handshake resets; only retry exit 255 if $id.sh never started.
+        Start-Sleep -Milliseconds 1200
+        $activated = $false
+        for ($try = 1; $try -le 3; $try++) {
+            & ssh @SshOpts $EcsHost "cd /opt/xianxia-server && bash $id.sh $id"
+            if ($LASTEXITCODE -eq 0) { $activated = $true; break }
+            if ($LASTEXITCODE -eq 255 -and $try -lt 3) {
+                Write-Host "      SSH 连接短暂断开，检查远端脚本是否尚未执行..." -ForegroundColor DarkYellow
+                Start-Sleep -Seconds 2
+                & ssh @SshOpts $EcsHost "test -f /opt/xianxia-server/$id.sh"
+                if ($LASTEXITCODE -eq 0) {
+                    Write-Host "      确认脚本尚未启动，第 $($try+1) 次重试激活专用服..." -ForegroundColor DarkYellow
+                    continue
+                }
+            }
+            break
+        }
+        if (-not $activated) { throw "专用服发布未确认成功，请检查上方日志及 UDP 7777。已停止发布客户端清单。" }
     } finally {
         Remove-Item -LiteralPath $tmpScript,$tmpZip -Force -ErrorAction SilentlyContinue
     }
@@ -296,14 +312,17 @@ $manifest = [ordered]@{
 $manifestLocal = Join-Path $PatchOut "manifest.json"
 Write-Utf8NoBom $manifestLocal (ConvertTo-Json -InputObject $manifest -Depth 6)
 
-# 4. Upload patches first, then atomically replace manifest.json on ECS!
+# 4. Upload patches first (batched into one SCP call to avoid SSH connection bursts), then atomically replace manifest.json on ECS!
 Write-Host "[4/5] 上传补丁与新版本清单至阿里云 121.199.2.222..." -ForegroundColor Cyan
-foreach ($up in $filesToUpload) {
-    Invoke-WithRetry { & scp -i $SshKey -o BatchMode=yes -o ConnectTimeout=15 $up "${EcsHost}:/opt/xianxia-server/updates/patches/" } "SCP patch $up"
+if ($filesToUpload.Count -gt 0) {
+    Invoke-WithRetry { & scp @SshOpts @filesToUpload "${EcsHost}:/opt/xianxia-server/updates/patches/" } "SCP patches"
 }
-Invoke-WithRetry { & scp -i $SshKey -o BatchMode=yes -o ConnectTimeout=15 $manifestLocal "${EcsHost}:/opt/xianxia-server/updates/manifest.json.tmp" } "SCP manifest"
+Start-Sleep -Milliseconds 700
+Invoke-WithRetry { & scp @SshOpts $manifestLocal "${EcsHost}:/opt/xianxia-server/updates/manifest.json.tmp" } "SCP manifest"
+Start-Sleep -Milliseconds 700
 if (-not $SkipServerSync) { Sync-DedicatedServer }
-Invoke-WithRetry { & ssh -i $SshKey -o BatchMode=yes -o ConnectTimeout=15 $EcsHost "mv -f /opt/xianxia-server/updates/manifest.json.tmp /opt/xianxia-server/updates/manifest.json && find /opt/xianxia-server/updates/patches -name 'code_v*.pck' ! -name '$codeFile' -delete" } "Atomic manifest swap"
+Start-Sleep -Milliseconds 700
+Invoke-WithRetry { & ssh @SshOpts $EcsHost "mv -f /opt/xianxia-server/updates/manifest.json.tmp /opt/xianxia-server/updates/manifest.json && find /opt/xianxia-server/updates/patches -name 'code_v*.pck' ! -name '$codeFile' -delete" } "Atomic manifest swap"
 
 # Persist new local release state ONLY after ECS upload succeeds!
 $newState = [ordered]@{
