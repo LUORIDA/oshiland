@@ -8,6 +8,7 @@ instance uniform vec4 tread_frame = vec4(0.0); // centre xz, downhill half-run x
 instance uniform float tread_width = 0.0;
 uniform sampler2D wash : source_color, filter_nearest_mipmap, repeat_enable;
 uniform sampler2D masonry : source_color, filter_nearest_mipmap, repeat_enable;
+uniform sampler2D top_pavers : source_color, filter_nearest_mipmap, repeat_enable;
 varying vec3 local;
 varying vec3 face;
 varying vec3 world_p;
@@ -62,17 +63,18 @@ void fragment() {
 		stone *= 1.0 - 0.28 * (1.0 - border) * (1.0 - smoothstep(0.002, 0.012 + width, seam)) * min(1.0, 0.014 / width);
 		ALBEDO = stone;
 	} else {
-		// Hand-painted 16-bit dressed pixel stone masonry (stone_masonry_wall.png) for curbs, plinths, piers & terrace!
-		vec2 m_uv = surface * vec2(0.82, 0.92);
+		// Hand-painted 16-bit dressed pixel stone masonry on vertical walls + dressed imperial stone pavers on horizontal tops!
+		vec2 m_uv = surface * vec2(0.84, 0.94);
 		vec3 brick = texture(masonry, m_uv, -0.35).rgb;
-		// Top faces show cleaner dressed slab stone (softened mortar contrast) with sunlit warm dove highlight
-		vec3 flat_slab = texture(masonry, vec2(fract(surface.x * 0.45) * 0.44 + 0.05, fract(surface.y * 0.45) * 0.18 + 0.04), -0.35).rgb;
-		vec3 stone = mix(brick, flat_slab, top * 0.62);
-		vec3 stone_tone = mix(vec3(0.73, 0.74, 0.79), vec3(0.89, 0.87, 0.82), top);
+		vec2 p_uv = world_p.xz * 0.48;
+		p_uv.x += floor(p_uv.y) * 0.317;
+		vec3 top_cap = texture(top_pavers, p_uv, -0.35).rgb;
+		vec3 stone = mix(brick, top_cap, smoothstep(0.55, 0.85, n.y));
+		vec3 stone_tone = mix(vec3(0.74, 0.76, 0.80), vec3(0.95, 0.91, 0.84), top);
 		// Subtle grounded base AO near local y=0 (anchors curbs, plinths & piers onto bluestone streets!)
 		float base_ao = mix(0.78, 1.0, smoothstep(-0.02, 0.26, local.y));
 		float fres = pow(1.0 - max(dot(normalize(NORMAL), VIEW), 0.0), 3.2);
-		ALBEDO = stone * stone_tone * base_ao * (1.0 - 0.24 * fres);
+		ALBEDO = stone * stone_tone * base_ao * (1.0 - 0.22 * fres);
 	}
 	ROUGHNESS = 0.92;
 }

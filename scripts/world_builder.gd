@@ -15,6 +15,8 @@ var mat_inn_wood: ShaderMaterial
 var mat_inn_window: StandardMaterial3D
 var mat_market_slate: ShaderMaterial
 var mat_pavers: ShaderMaterial
+var mat_pavilion_deck: ShaderMaterial
+var mat_dragon_stele: ShaderMaterial
 var mat_carved_stone: ShaderMaterial
 var mat_cliff_rock: ShaderMaterial
 var mat_boulder_rock: ShaderMaterial
@@ -151,9 +153,9 @@ func _init_materials() -> void:
 	cloud_mat.shader = load("res://shaders/cloud_sea.gdshader")
 
 	aura_taiji_mat = ShaderMaterial.new()
-	aura_taiji_mat.shader = load("res://shaders/aura_ring.gdshader")
-	aura_taiji_mat.set_shader_parameter("rune_color", Color(1.0, 0.78, 0.34))
-	aura_taiji_mat.set_shader_parameter("emission_strength", 1.38)
+	aura_taiji_mat.shader = load("res://shaders/pixel_taiji_mosaic.gdshader")
+	aura_taiji_mat.set_shader_parameter("mosaic", load("res://assets/textures/pixel/taiji_mosaic_pixel.png"))
+	aura_taiji_mat.set_shader_parameter("gold_glow", 0.34)
 
 	_init_surfaces()
 
@@ -297,9 +299,16 @@ func _resolve_material(mname: String, mesh_name: String) -> Material:
 	if mname.begins_with("Mat_TerrainSplat"):      return mat_terrain_splat
 	if mname.begins_with("Mat_CourtyardPavers"):
 		return mat_market_slate if mesh_name.begins_with("ClearingFlagstone_") else mat_pavers
-	if mname.begins_with("Mat_CarvedStone"):       return mat_carved_stone
+	if mname.begins_with("Mat_CarvedStone"):
+		if mesh_name == "Pavilion_TerraceCoping":
+			return mat_pavilion_deck
+		return mat_carved_stone
 	if mname.begins_with("Mat_PavilionStoneDark"): return mat_carved_stone
-	if mname.begins_with("Mat_PavilionStone"):     return mat_carved_stone
+	if mname.begins_with("Mat_PavilionStone"):
+		if mesh_name == "Base_UpperDeck":
+			return mat_pavilion_deck
+		return mat_carved_stone
+	if mname.begins_with("Mat_DragonStele"):       return mat_dragon_stele
 	if mname.begins_with("Mat_CliffRock"):
 		if mesh_name.contains("AnchorRock") or mesh_name.contains("Boulder"):
 			return mat_boulder_rock
@@ -1570,7 +1579,8 @@ func _build_unified_cliff_and_pavilion() -> void:
 	tquad.size = Vector2(5.4, 5.4)
 	taiji.mesh = tquad
 	taiji.material_override = aura_taiji_mat
-	taiji.position = Vector3(0.3, 0.025, 0.9)
+	taiji.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	taiji.position = Vector3(0.3, 0.014, 0.9)
 	add_child(taiji)
 
 	# Seat pavilion plinth 1.5cm into the Z=1.30 coping slab so ZERO bottom/top faces are coplanar!
@@ -1752,6 +1762,67 @@ func _build_true3d_trees_and_grounded_foliage() -> void:
 	]
 	for g in grounded_foliage:
 		_spawn_boulder_solid(g[0], g[1], g[2])
+
+	_build_summit_cliff_foliage()
+
+func _build_summit_cliff_foliage() -> void:
+	# 16-bit Wandering-Sword pixel daisy-bush & cliff-rim foliage clusters dressing the jagged cliff seams & stele base!
+	var rim_root := Node3D.new()
+	rim_root.name = "SummitCliffPixelBushes"
+	add_child(rim_root)
+	var rim_spots := [
+		# East & Southeast cliff-to-courtyard rim seams (hiding low-poly rock edge facets cleanly!)
+		[Vector3( 5.55, -0.05,  0.45), 0.96],
+		[Vector3( 6.10, -0.10,  1.85), 1.05],
+		[Vector3( 7.25, -0.35,  3.25), 1.12],
+		[Vector3( 5.75, -0.45,  4.30), 1.08],
+		[Vector3( 4.65, -0.10,  3.15), 0.98],
+		[Vector3( 3.25, -0.08,  4.10), 0.92],
+		[Vector3( 1.80, -0.05,  4.75), 0.88],
+		[Vector3( 5.85, -0.10, -1.65), 0.95],
+		[Vector3( 3.90, -0.08, -3.55), 0.90],
+		# Around Dragon Stele, Summit Pine & Red Maple bases
+		[Vector3(-0.78, -0.02, -3.35), 0.82],
+		[Vector3(-2.35, -0.02, -2.55), 0.78],
+		[Vector3( 0.85, -0.05, -4.30), 0.92],
+		[Vector3(-5.90,  0.00,  1.65), 0.88],
+		[Vector3(-7.45, -0.10, -0.15), 0.94],
+		# Pavilion terrace shoulder & mountain stair landing flanks
+		[Vector3(-4.15, -0.02, -4.20), 0.86],
+		[Vector3(-6.75, -3.50, 13.80), 0.92],
+		[Vector3(-2.65, -3.50, 15.20), 0.90],
+		[Vector3(-5.60, -3.50, 16.95), 0.88],
+		[Vector3(-2.45, -6.50, 23.20), 0.90],
+		[Vector3( 1.95, -6.50, 20.60), 0.86],
+	]
+	var card_mesh := QuadMesh.new()
+	card_mesh.size = Vector2(0.92, 0.72)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 202612149
+	for bs in rim_spots:
+		var p: Vector3 = bs[0]
+		var sc: float = bs[1]
+		var fp := _sample_ground_point(p.x, p.z, p.y)
+		if not fp["hit"]:
+			continue
+		var gy: float = fp["y"]
+		var offsets := [
+			[Vector3(-0.24, 0.0,  0.06), -22.0, 0.92],
+			[Vector3( 0.00, 0.0, -0.05),   0.0, 1.06],
+			[Vector3( 0.24, 0.0,  0.06),  22.0, 0.90],
+		]
+		for o in offsets:
+			var mi := MeshInstance3D.new()
+			mi.mesh = card_mesh
+			mi.material_override = mat_parapet_shrub
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var off: Vector3 = o[0] * sc
+			var yw_deg: float = o[1] + rng.randf_range(-8.0, 8.0)
+			var s: float = sc * o[2]
+			mi.position = Vector3(p.x + off.x, gy + 0.22 * s, p.z + off.z)
+			mi.rotation = Vector3(deg_to_rad(-24.0), deg_to_rad(yw_deg), 0.0)
+			mi.scale = Vector3(s, s, s)
+			rim_root.add_child(mi)
 
 func _register_armillary_sphere(pav_root: Node) -> void:
 	armillary_rings.clear()

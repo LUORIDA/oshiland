@@ -301,6 +301,9 @@ func _check_screenshot_arg() -> void:
 		elif arg == "--test-market-tour":
 			_run_market_tour()
 			return
+		elif arg == "--test-summit-tour":
+			_run_summit_tour()
+			return
 		elif arg == "--test-clearing":
 			_run_clearing_expansion_test()
 			return
@@ -461,6 +464,39 @@ func _run_plan_b_camera_test() -> void:
 	_save_verification("verify_planb_flight.png")
 	print("PLANB_FLIGHT yaw_deg=", snappedf(rad_to_deg(player.cam_yaw), 0.1), " pitch_deg=", snappedf(rad_to_deg(player.cam_pitch), 0.1), " fov=", snappedf(player.camera.fov, 0.1), " dist=", snappedf(player.cam_dist, 0.1))
 	get_tree().quit()
+
+func _run_summit_tour() -> void:
+	player.set_physics_process(false)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var shots := [
+		["summit_ground",       Vector3(1.8, 0.02, 0.9),   Vector3(0.2, 1.0, -0.3),  -16.0, 23.0, 23.0, 25.0],
+		["summit_pavilion",     Vector3(-4.2, 1.32, -2.9), Vector3(-5.8, 3.6, -4.6), -14.0, 19.0, 17.5, 25.0],
+		["summit_stele",        Vector3(-0.3, 0.02, -1.6), Vector3(-1.3, 1.4, -2.9),  -8.0, 18.0, 10.5, 25.0],
+		["summit_cliff_stairs", Vector3(-3.8, -3.52, 14.5),Vector3(-3.6, -2.0, 11.8), -18.0, 24.0, 22.0, 25.0],
+		["summit_flight",       Vector3(4.2, 4.2, 2.2),    Vector3(-1.8, 2.2, -1.6),  42.0, 24.0, 27.5, 32.5],
+	]
+	for sh in shots:
+		var is_fly: bool = sh[0] == "summit_flight"
+		player.is_flying = is_fly
+		player.sword_state = CultivatorPlayer.SwordState.FLIGHT if is_fly else CultivatorPlayer.SwordState.FOLLOW
+		player.global_position = sh[1]
+		player.hero_yaw = deg_to_rad(132.0)
+		player.walk_frame_idx = -1
+		player._animate_hero(0.016, 0.0)
+		player.camera.fov = sh[6]
+		player.cam_yaw = deg_to_rad(sh[3])
+		player.cam_pitch = deg_to_rad(sh[4])
+		player.cam_dist = sh[5]
+		player.camera_pivot.position = sh[2]
+		player._apply_camera_offset(true)
+		if player.sword_root:
+			player.sword_root.global_position = player._get_follow_sword_pos()
+		for _f in range(24):
+			await RenderingServer.frame_post_draw
+		_save_verification("%s.png" % sh[0])
+		print("SUMMIT_SHOT ", sh[0])
+	get_tree().quit(0)
 
 func _run_stairs_and_jump_test() -> void:
 	player.set_physics_process(false)

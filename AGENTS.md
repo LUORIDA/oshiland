@@ -1,6 +1,6 @@
 # AGENTS.md — 欧世兰德传奇（XianxiaHD2D）Agent 接手必读指南
 
-> **当前美术重点（2026-12-14 全面对标《逸剑风云决》）**　已正式下线「原版写实」画风与 259 MB 扫描 PBR 包，全项目统一采用 **《逸剑风云决》16-bit HD-2D 像素仙侠风** 作为唯一画风。山脚古镇（0° 正交主街 + 铁匠铺/布庄/客栈/民居/古樟广场/南门石栏）已完成 v3 像素统一；当前重点推进山顶问道峰/太极广场/崖壁地形像素化，随后重制松枫柳与补全镇民 NPC。
+> **当前美术重点（2026-12-14 全面对标《逸剑风云决》）**　已完成**阶段一**（下线「原版写实」与 259 MB 扫描 PBR）与**阶段二**（山顶问道亭放射状琉璃翠瓦/朱漆木纹/玉石台面、太极八卦石雕拼花、49.9 KB 像素盘龙石碑、层理崖岩苔藓顶盖与高山野花草坡）。全项目唯一采用 **《逸剑风云决》16-bit HD-2D 像素仙侠风**；下一阶段推进松枫柳轻量化像素重制与古镇镇民 NPC。
 >
 > [开发与交接指南](docs/DEV_GUIDE.md) · [美术制作规范](docs/ART_PIPELINE.md) · [山脚古镇改造方案](docs/MARKET_ART_PLAN.md) · [资产工作流](.agents/rules/asset-workflow.md) · [专用服部署](docs/SERVER_DEPLOY.md)
 
@@ -74,6 +74,7 @@
 
 其他单项测试命令：
 - `--test-market-tour`（从牌楼沿古樟两侧到南门做角色胶囊扫掠，检查两次 `MARKET_LANE ... clear=true`，验证客栈往返、室内遮挡切换和 5 项碰撞，保存 11 张集市截图）
+- `--test-summit-tour`（山顶 5 视角实景巡检：太极广场、问道亭、盘龙石碑、山阶崖壁、御剑全景）
 - `--test-stairs-jump`（跳跃/土狼时间/输入缓冲 + 亭阶通行）
 - `--test-plan-b`（地面锁视角 / 御剑自由视角切换验证）
 - `--hero-closeup=blender_assets/verification/out.png` / `--attack-closeup=blender_assets/verification/out.png` / `--flight-closeup=blender_assets/verification/out.png` / `--shadow-perp=blender_assets/verification/out.png` / `--test-occlusion=blender_assets/verification/out.png`
