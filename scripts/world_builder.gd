@@ -713,6 +713,8 @@ func _build_entrance_market() -> void:
 
 	# 2. NORTH MOUNTAIN-GATE AXIS: Strict 0° 古镇木牌楼 welcoming the straight-South Mountain Stairs + Notice Board
 	var arch_inst := _spawn_market_archway(Vector3(1.40, -6.50, 24.40), 0.0, 1.0)
+	if arch_inst:
+		_mount_pixel_signboard(arch_inst, "res://assets/textures/pixel/sign_town_gate.png", Vector3(0.0, 3.16, 0.118), Vector2(1.30, 0.40), false)
 	var scene_notice: PackedScene = load("res://assets/models/market_notice_board.glb")
 	_spawn_market_prop(scene_notice, Vector3(-1.55, -6.50, 26.55), 0.0, 1.0, "MarketNoticeBoard", Vector3(1.66, 2.25, 0.68))
 
@@ -724,6 +726,7 @@ func _build_entrance_market() -> void:
 		]
 	)
 	if smith_inst:
+		_mount_pixel_signboard(smith_inst, "res://assets/textures/pixel/sign_blacksmith.png", Vector3(0.0, 2.34, 2.32), Vector2(1.56, 0.42), false, false)
 		# Pulsing warm forge ember light inside the arched masonry hearth (shadow_enabled = false!)
 		forge_fire_light = OmniLight3D.new()
 		forge_fire_light.name = "BlacksmithForgeLight"
@@ -751,6 +754,7 @@ func _build_entrance_market() -> void:
 		]
 	)
 	if gen_inst:
+		_mount_pixel_signboard(gen_inst, "res://assets/textures/pixel/sign_general.png", Vector3(0.0, 2.21, 2.34), Vector2(1.48, 0.40), false)
 		for lx in [-1.96, 1.96]:
 			var el := OmniLight3D.new()
 			el.light_color = Color(1.0, 0.72, 0.34)
@@ -764,15 +768,6 @@ func _build_entrance_market() -> void:
 	var snack_inst := _spawn_market_stall(load("res://assets/models/snack_stall.glb"), Vector3(-1.35, -6.50, 29.85), 8.0, "snack")
 	#    Produce stall + Grower NPC backed cleanly against Inn-left white plaster courtyard wall (generous square margin!)
 	var produce := _spawn_market_stall(load("res://assets/models/produce_stall.glb"), Vector3(7.45, -6.50, 28.60), 0.0, "produce")
-	if produce:
-		var stand := produce.to_global(Vector3(0.82, 0.0, 1.43))
-		var foot := _sample_ground_footprint(stand, 0.20)
-		if foot.hit:
-			var grower = load("res://scripts/market_grower.gd").new()
-			grower.name = "MarketGrower"
-			grower.position = Vector3(stand.x, foot.y_center, stand.z)
-			grower.facing = produce.rotation.y + deg_to_rad(12.0)
-			add_child(grower)
 	#    Indigo Tea Stall framing the sunlit right foreground of the Camphor Square (2.5m clear of Inn walk!)
 	var tea_inst := _spawn_market_stall(load("res://assets/models/tea_stall.glb"), Vector3(16.60, -6.50, 34.40), -14.0, "tea")
 
@@ -839,6 +834,8 @@ func _build_entrance_market() -> void:
 	_build_market_inn()
 	_build_market_enclosure()
 	_build_town_edge_foliage()
+	_spawn_town_and_summit_npcs(produce, tea_inst)
+	_build_camphor_leaves_and_chimney_smoke(camphor_inst, smith_inst)
 
 # The entrance faces local +Z, aligned squarely onto the 0° East-West Ancient Town Main Street!
 func _build_market_inn() -> void:
@@ -901,6 +898,7 @@ func _build_market_inn() -> void:
 	_inn_lamp.shadow_enabled = false
 	_inn_lamp.visible = false
 	market_inn.add_child(_inn_lamp)
+	_mount_pixel_signboard(market_inn, "res://assets/textures/pixel/sign_inn.png", Vector3(0.0, 3.71, 3.36), Vector2(1.42, 0.46), true)
 
 # Change only the draw pass. The sun and the physics world still see the entire inn.
 func _update_inn_cutaway() -> void:
@@ -2040,3 +2038,360 @@ func _build_atmosphere_particles() -> void:
 	mmesh.material = mmat
 	motes.draw_pass_1 = mmesh
 	add_child(motes)
+
+func _mount_pixel_signboard(parent: Node3D, tex_path: String, local_pos: Vector3, size_xy: Vector2, add_to_inn_ext: bool = false, add_straps: bool = false) -> void:
+	if parent == null:
+		return
+	var tex: Texture2D = load(tex_path)
+	if tex == null:
+		return
+	var holder := Node3D.new()
+	holder.name = "PixelSign_" + tex_path.get_file().get_basename()
+	holder.position = local_pos
+
+	# Thin dark weathered walnut backing board (cast shadow off -> crisp 16-bit clarity!)
+	var back_mi := MeshInstance3D.new()
+	var back_box := BoxMesh.new()
+	back_box.size = Vector3(size_xy.x + 0.04, size_xy.y + 0.04, 0.048)
+	back_mi.mesh = back_box
+	back_mi.material_override = mat_cedar
+	back_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	holder.add_child(back_mi)
+
+	# Front crisp nearest-neighbor pixel calligraphy face
+	var face_mi := MeshInstance3D.new()
+	var fq := QuadMesh.new()
+	fq.size = size_xy
+	face_mi.mesh = fq
+	face_mi.position = Vector3(0.0, 0.0, 0.028)
+	face_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var smat := StandardMaterial3D.new()
+	smat.albedo_texture = tex
+	smat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	smat.roughness = 0.88
+	smat.metallic_specular = 0.08
+	face_mi.material_override = smat
+	holder.add_child(face_mi)
+
+	if add_straps:
+		for sx in [-size_xy.x * 0.34, size_xy.x * 0.34]:
+			var st := MeshInstance3D.new()
+			var sb := BoxMesh.new()
+			sb.size = Vector3(0.036, 0.24, 0.036)
+			st.mesh = sb
+			st.position = Vector3(sx, size_xy.y * 0.5 + 0.10, 0.0)
+			st.material_override = mat_stall_iron
+			st.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			holder.add_child(st)
+			if add_to_inn_ext:
+				_inn_exterior.append(st)
+
+	parent.add_child(holder)
+	if add_to_inn_ext:
+		_inn_exterior.append(back_mi)
+		_inn_exterior.append(face_mi)
+
+func _spawn_town_npc_entry(spec: Dictionary) -> void:
+	var npc_script: Script = load("res://scripts/town_npc.gd")
+	if npc_script == null:
+		return
+	var pos: Vector3 = spec["pos"]
+	var snap_ground: bool = bool(spec.get("snap_ground", true))
+	if snap_ground:
+		var foot := _sample_ground_footprint(pos, 0.20)
+		if foot.hit:
+			pos.y = foot.y_center
+	var npc = npc_script.new()
+	npc.name = String(spec["node_name"])
+	npc.npc_id = String(spec["id"])
+	npc.sprite_pack_id = String(spec["pack"])
+	npc.display_name = String(spec["name"])
+	npc.title_tag = String(spec["title"])
+	npc.position = pos
+	npc.facing = deg_to_rad(float(spec.get("facing_deg", 0.0)))
+	npc.interact_radius = float(spec.get("radius", 2.85))
+	npc.dialogue_pages = spec.get("pages", [])
+	npc.choices = spec.get("choices", [])
+	add_child(npc)
+
+func _spawn_town_and_summit_npcs(produce: Node3D, tea_inst: Node3D) -> void:
+	# 1. Produce Stall Grower (阿莲姑娘) — exact proven plaza stand position
+	if produce:
+		var stand := produce.to_global(Vector3(0.82, 0.0, 1.43))
+		_spawn_town_npc_entry({
+			"node_name": "MarketGrower",
+			"id": "grower",
+			"pack": "market_grower",
+			"name": "阿莲姑娘",
+			"title": "青岚果蔬",
+			"pos": stand,
+			"facing_deg": rad_to_deg(produce.rotation.y) + 12.0,
+			"pages": [
+				"少侠早安！刚从南坡摘下来的山橘子，还带着露水呢，闻着可甜啦。",
+				"这几日青岚镇热热闹闹的，好多过路侠客从问道峰下来，都在百年古樟下歇脚听曲儿。"
+			],
+			"choices": [
+				{
+					"label": "这山橘子看着真新鲜",
+					"toast": "阿莲姑娘笑着递来一颗清甜山橘，满袖柑香。",
+					"reply": ["送少侠一颗尝尝鲜！山脚土好水清，种出来的果子比别处都脆甜。"]
+				},
+				{
+					"label": "打听青岚镇的去处",
+					"reply": [
+						"东边那座二层木楼就是「醉云居」，沈掌柜人最和气，走累了进去喝壶热茶歇歇脚准没错。",
+						"西街是铁师傅的「百炼铁铺」和「锦绣坊」，门前挂着木匾，顺着青石主街一走就能看见。"
+					]
+				},
+				{"label": "告辞", "action": "close"}
+			]
+		})
+
+	# 2. Blacksmith Master (铁师傅) — standing warmly beside Blacksmith Forge & Anvil!
+	_spawn_town_npc_entry({
+		"node_name": "TownBlacksmith",
+		"id": "blacksmith",
+		"pack": "npc_blacksmith",
+		"name": "铁师傅",
+		"title": "百炼铁铺",
+		"pos": Vector3(-10.10, -6.50, 29.08),
+		"facing_deg": 6.0,
+		"radius": 3.05,
+		"pages": [
+			"叮当！少侠好眼力，老铁这炉火从五更天烧到现在，正旺着呢！",
+			"哟——你身后悬着的那口青玉莲花剑灵光内敛，剑脊走的是古法百炼寒铁，绝非凡铁匠铺能打出来的宝贝。"
+		],
+		"choices": [
+			{
+				"label": "请教铸剑与百炼门道",
+				"toast": "铁师傅拍案畅谈炉火淬锋之理，令人心胸一畅。",
+				"reply": [
+					"好剑三分靠铁、七分靠火候！山泉淬火时听那一瞬清鸣，剑骨才算真正醒过来。",
+					"少侠平时按左键或 J 键练剑时，不妨多留神剑气收放的劲道。"
+				]
+			},
+			{
+				"label": "这铺子平日都打些什么？",
+				"reply": ["平日里帮镇上乡亲修修镰刀锄头，偶尔也给过路江湖客磨磨刀刃、补补护臂，图个清净自在。"]
+			},
+			{"label": "师傅慢忙，告辞", "action": "close"}
+		]
+	})
+
+	# 3. Innkeeper (沈掌柜) — welcoming guests outside 醉云居 entrance (offers Inn Rest!)
+	_spawn_town_npc_entry({
+		"node_name": "TownInnkeeper",
+		"id": "innkeeper",
+		"pack": "npc_innkeeper",
+		"name": "沈掌柜",
+		"title": "醉云居掌柜",
+		"pos": Vector3(14.15, -6.50, 29.30),
+		"facing_deg": -14.0,
+		"radius": 3.10,
+		"pages": [
+			"客官里边请！欢迎光临青岚镇「醉云居」——一楼品茶会友，二楼凭栏望山，风月无边呐！",
+			"方才见少侠从问道峰石阶一路下来，想来舟车劳顿，可要在店里歇歇脚？"
+		],
+		"choices": [
+			{
+				"label": "在此小憩片刻（免费饮茶歇脚）",
+				"action": "inn_rest",
+				"toast": "你在「醉云居」临窗小憩片刻，品罢山泉新茶，顿时神清气爽！"
+			},
+			{
+				"label": "打听近期江湖传闻",
+				"reply": [
+					"听说近来有不少欧世兰德的同门道友结伴御剑而来，常在古樟广场和问道峰顶相聚论剑。",
+					"客官若有好友同行，进屋坐下喝盏茶、按回车键聊聊近况，最是惬意不过！"
+				]
+			},
+			{"label": "多谢掌柜，先四处逛逛", "action": "close"}
+		]
+	})
+
+	# 4. Tea Stall Host (茶老伯) — standing openly right beside the sunlit Indigo Tea Stall teapot!
+	if tea_inst:
+		var tea_stand := tea_inst.to_global(Vector3(-1.78, 0.0, 0.48))
+		_spawn_town_npc_entry({
+			"node_name": "TownTeaHost",
+			"id": "teahost",
+			"pack": "npc_teahost",
+			"name": "茶老伯",
+			"title": "古樟茶摊",
+			"pos": tea_stand,
+			"facing_deg": -28.0,
+			"radius": 2.95,
+			"pages": [
+				"小友且慢走，壶里刚沏好一壶青岚云雾茶，水是从山腰石涧挑来的，清甘解乏！",
+				"坐在百年古樟树荫下喝口热茶，看云卷云舒，比做神仙还快活哩。"
+			],
+			"choices": [
+				{
+					"label": "讨一碗青岚云雾茶",
+					"toast": "热茶入喉清香回甘，满身风尘顿消。",
+					"reply": ["哈哈，慢用慢用！出门在外，一碗热茶不值几个铜板，权当结个善缘。"]
+				},
+				{
+					"label": "打听广场中央百年古樟的来历",
+					"reply": [
+						"这株古樟早在青岚镇建镇前就扎根在这儿了，算起来足有数百年光景。",
+						"镇里人每逢佳节都会往树干上系条红绸祈福，晚间灯串一亮，远在山顶问道亭都能瞧见呢。"
+					]
+				},
+				{"label": "老伯保重，告辞", "action": "close"}
+			]
+		})
+
+	# 5. Wudang Summit Taoist Elder (清虚道长) — serene guardian beside Taiji Courtyard & Asking-the-Dao Pavilion!
+	_spawn_town_npc_entry({
+		"node_name": "SummitDaoElder",
+		"id": "elder",
+		"pack": "npc_elder",
+		"name": "清虚道长",
+		"title": "问道峰长老",
+		"pos": Vector3(-1.45, 0.02, -0.45),
+		"snap_ground": false,
+		"facing_deg": 32.0,
+		"radius": 3.15,
+		"pages": [
+			"无量天尊。少侠御风登临问道峰，神气清朗，颇具仙缘。",
+			"身后问道亭中那尊鎏金浑天仪日夜随星宿运转，与此地太极阵眼相呼应，正是悟剑修心之妙境。"
+		],
+		"choices": [
+			{
+				"label": "请教御剑飞行与轻功要诀",
+				"toast": "清虚道长轻拂拂尘，传授了御风乘剑之法。",
+				"reply": [
+					"御剑之道贵在心静意随：轻按「F」键便可召出脚下飞剑凌空遨游，空中按「E / 空格」拔升、「Q / Ctrl」沉降，并可自由环顾云海群峰。",
+					"落地时按「空格」施展轻功纵跃，按「左键 / J」可催动护体仙剑斩出青玉剑气。"
+				]
+			},
+			{
+				"label": "打听山脚青岚古镇",
+				"reply": [
+					"沿着太极广场正南石阶拾级而下，穿过观景台与木牌楼，便是烟火气十足的青岚古镇。",
+					"镇中铁师傅、醉云居沈掌柜、茶老伯与阿莲姑娘皆是淳朴良善之人，少侠不妨多去走动交谈。"
+				]
+			},
+			{"label": "多谢道长指点，告辞", "action": "close"}
+		]
+	})
+
+func _build_camphor_leaves_and_chimney_smoke(camphor_inst: Node3D, smith_inst: Node3D) -> void:
+	# 1. Gentle Drifting Ancient Camphor Leaves spiraling softly beneath the Century Camphor canopy!
+	if camphor_inst != null:
+		var leaf_img := Image.create(12, 12, false, Image.FORMAT_RGBA8)
+		leaf_img.fill(Color(0, 0, 0, 0))
+		for py in range(3, 9):
+			for px in range(2, 10):
+				var dx := absf(float(px) - 5.5) / 4.0
+				var dy := absf(float(py) - 5.5) / 3.0
+				if dx + dy < 1.15:
+					leaf_img.set_pixel(px, py, Color(1.0, 1.0, 1.0, 1.0))
+		var leaf_tex := ImageTexture.create_from_image(leaf_img)
+		var cleaves := GPUParticles3D.new()
+		cleaves.name = "CamphorDriftingLeaves"
+		cleaves.amount = 22
+		cleaves.lifetime = 6.2
+		cleaves.preprocess = 3.0
+		cleaves.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		cleaves.position = camphor_inst.position + Vector3(0.0, 4.15, 0.0)
+		cleaves.visibility_aabb = AABB(Vector3(-4.5, -4.6, -4.5), Vector3(9.0, 6.0, 9.0))
+		var cp := ParticleProcessMaterial.new()
+		cp.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+		cp.emission_box_extents = Vector3(2.35, 0.55, 2.25)
+		cp.direction = Vector3(0.28, -1.0, 0.14)
+		cp.spread = 32.0
+		cp.initial_velocity_min = 0.14
+		cp.initial_velocity_max = 0.36
+		cp.gravity = Vector3(0.22, -0.34, 0.08)
+		cp.angular_velocity_min = -110.0
+		cp.angular_velocity_max = 110.0
+		cp.turbulence_enabled = true
+		cp.turbulence_noise_strength = 0.42
+		cp.turbulence_noise_scale = 2.4
+		cp.scale_min = 0.72
+		cp.scale_max = 1.18
+		var cg := Gradient.new()
+		cg.offsets = PackedFloat32Array([0.0, 0.14, 0.72, 1.0])
+		cg.colors = PackedColorArray([
+			Color(0.32, 0.50, 0.24, 0.0),
+			Color(0.42, 0.60, 0.28, 0.95),
+			Color(0.56, 0.68, 0.32, 0.85),
+			Color(0.52, 0.62, 0.28, 0.0),
+		])
+		var cgt := GradientTexture1D.new()
+		cgt.gradient = cg
+		cp.color_ramp = cgt
+		cleaves.process_material = cp
+		var cm := QuadMesh.new()
+		cm.size = Vector2(0.11, 0.11)
+		var cmat := StandardMaterial3D.new()
+		cmat.albedo_texture = leaf_tex
+		cmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		cmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		cmat.alpha_scissor_threshold = 0.45
+		cmat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		cmat.vertex_color_use_as_albedo = true
+		cmat.roughness = 0.82
+		cm.material = cmat
+		cleaves.draw_pass_1 = cm
+		add_child(cleaves)
+
+	# 2. Gentle Morning Hearth Chimney Smoke rising softly from Blacksmith Forge & Inn Kitchen Roof!
+	var sm_img := Image.create(24, 24, false, Image.FORMAT_RGBA8)
+	for y in range(24):
+		for x in range(24):
+			var d := Vector2(float(x) - 11.5, float(y) - 11.5).length() / 11.0
+			sm_img.set_pixel(x, y, Color(1.0, 1.0, 1.0, pow(clampf(1.0 - d, 0.0, 1.0), 1.9)))
+	var sm_tex := ImageTexture.create_from_image(sm_img)
+	var sm_mesh := QuadMesh.new()
+	sm_mesh.size = Vector2(0.75, 0.75)
+	var sm_mat := StandardMaterial3D.new()
+	sm_mat.albedo_texture = sm_tex
+	sm_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sm_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sm_mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	sm_mat.vertex_color_use_as_albedo = true
+	sm_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	sm_mesh.material = sm_mat
+
+	var chimneys: Array = []
+	if smith_inst != null:
+		chimneys.append([smith_inst.global_position + Vector3(-1.56, 3.85, -0.45), 14, Color(0.86, 0.84, 0.82, 0.24)])
+	if market_inn != null:
+		chimneys.append([market_inn.global_position + Vector3(2.90, 5.95, -1.85), 12, Color(0.94, 0.91, 0.86, 0.22)])
+	for ch in chimneys:
+		var gp := GPUParticles3D.new()
+		gp.name = "TownChimneySmoke"
+		gp.amount = int(ch[1])
+		gp.lifetime = 4.6
+		gp.preprocess = 3.0
+		gp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		gp.position = ch[0]
+		gp.visibility_aabb = AABB(Vector3(-2.5, -0.5, -2.5), Vector3(6.5, 6.5, 5.5))
+		var pm := ParticleProcessMaterial.new()
+		pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+		pm.emission_sphere_radius = 0.16
+		pm.direction = Vector3(0.32, 1.0, -0.10)
+		pm.spread = 14.0
+		pm.initial_velocity_min = 0.42
+		pm.initial_velocity_max = 0.68
+		pm.gravity = Vector3(0.18, 0.12, -0.05)
+		pm.scale_min = 0.65
+		pm.scale_max = 2.15
+		var g := Gradient.new()
+		var base_c: Color = ch[2]
+		g.offsets = PackedFloat32Array([0.0, 0.18, 0.68, 1.0])
+		g.colors = PackedColorArray([
+			Color(base_c.r, base_c.g, base_c.b, 0.0),
+			base_c,
+			Color(base_c.r, base_c.g, base_c.b, base_c.a * 0.52),
+			Color(base_c.r, base_c.g, base_c.b, 0.0),
+		])
+		var gt := GradientTexture1D.new()
+		gt.gradient = g
+		pm.color_ramp = gt
+		gp.process_material = pm
+		gp.draw_pass_1 = sm_mesh
+		add_child(gp)

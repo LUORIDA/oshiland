@@ -3,6 +3,7 @@ extends Node3D
 var world_builder: XianxiaWorldBuilder
 var player: CultivatorPlayer
 var network_manager: XianxiaNetworkManager
+var dialogue_ui: Node = null
 var shared_cam_attr: CameraAttributesPractical
 
 func _ready() -> void:
@@ -83,6 +84,14 @@ func _ready() -> void:
 	network_manager.persistence_enabled = not is_auto_test
 	add_child(network_manager)
 	network_manager.attach_scene_context(player, self)
+	if DisplayServer.get_name() != "headless":
+		var dlg_script := load("res://scripts/wuxia_dialogue_ui.gd") as GDScript
+		if dlg_script != null and dlg_script.can_instantiate():
+			dialogue_ui = dlg_script.new()
+			dialogue_ui.name = "WuxiaDialogueUI"
+			add_child(dialogue_ui)
+			dialogue_ui.bind_context(player, network_manager)
+			network_manager.dialogue_ui = dialogue_ui
 	if not is_auto_test and DisplayServer.get_name() != "headless":
 		network_manager.install_settings()
 	if network_manager.persistence_enabled and cli_login == "":
@@ -327,6 +336,9 @@ func _check_screenshot_arg() -> void:
 		elif arg == "--test-summit-tour":
 			_run_summit_tour()
 			return
+		elif arg == "--test-npc-tour":
+			_run_npc_tour()
+			return
 		elif arg == "--test-clearing":
 			_run_clearing_expansion_test()
 			return
@@ -522,6 +534,49 @@ func _run_summit_tour() -> void:
 			await RenderingServer.frame_post_draw
 		_save_verification("%s.png" % sh[0])
 		print("SUMMIT_SHOT ", sh[0])
+	get_tree().quit(0)
+
+func _run_npc_tour() -> void:
+	player.set_physics_process(false)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var npc_count := get_tree().get_nodes_in_group("interactive_npc").size()
+	print("NPC_TOUR_COUNT=", npc_count)
+	var shots := [
+		["npc_summit_elder",     Vector3(1.85, 0.02, 0.65),   Vector3(0.60, 1.20, -1.00),  0.0, 23.0, 20.5, 25.0, ""],
+		["npc_west_shops_signs", Vector3(-7.60, -6.48, 31.8), Vector3(-7.20, -4.75, 28.4), 0.0, 22.0, 21.5, 25.0, ""],
+		["npc_plaza_life",       Vector3(7.40, -6.48, 34.4),  Vector3(6.80, -4.60, 31.4),  0.0, 23.0, 26.5, 25.0, ""],
+		["npc_inn_dialogue",     Vector3(13.80, -6.48, 31.0), Vector3(13.10, -4.65, 27.9), 0.0, 22.5, 19.5, 25.0, "TownInnkeeper"],
+	]
+	for sh in shots:
+		player.global_position = sh[1]
+		player.hero_yaw = deg_to_rad(180.0 if sh[7] != "" else 132.0)
+		player.walk_frame_idx = -1
+		player._animate_hero(0.016, 0.0)
+		player.camera.fov = sh[6]
+		player.cam_yaw = deg_to_rad(sh[3])
+		player.cam_pitch = deg_to_rad(sh[4])
+		player.cam_dist = sh[5]
+		player.camera_pivot.position = sh[2]
+		player._apply_camera_offset(true)
+		if player.sword_root:
+			player.sword_root.global_position = player._get_follow_sword_pos()
+		if dialogue_ui:
+			if String(sh[7]) != "":
+				var tgt := world_builder.get_node_or_null(String(sh[7]))
+				if tgt:
+					dialogue_ui.open_dialogue_with_npc(tgt, true)
+					# Advance directly to last page so interactive choices are visible in the screenshot!
+					var pages: Array = tgt.get("dialogue_pages")
+					if pages.size() > 1:
+						dialogue_ui._show_page(pages.size() - 1, true)
+			else:
+				dialogue_ui.close_dialogue()
+		for _f in range(14):
+			player._update_dynamic_tilt_shift_dof()
+			await RenderingServer.frame_post_draw
+		_save_verification("%s.png" % sh[0])
+		print("NPC_SHOT ", sh[0])
 	get_tree().quit(0)
 
 func _run_stairs_and_jump_test() -> void:

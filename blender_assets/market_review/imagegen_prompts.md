@@ -97,3 +97,10 @@ Pixel Landscape 16-bit style modular low ancient-town street parapet planter wit
 - Saved to: `d:\project\XianxiaHD2D\assets\refs\ws_dark_roof_tiles_raw.png` -> `assets\textures\pixel\ws_dark_roof_tiles.png`
 - Swatches: `ws_steam_08.jpg`, `ws_steam_01.jpg`, `inn_pan_tiles.png`
 - Prompt: Square 1:1 full-bleed seamless 128x128 16-bit 4x4 barrel-and-pan Chinese clay roof tiles in deep moody smoky charcoal-ink and weathered bronze-slate with dusty clay rims and sparse dark olive moss flecks.
+
+## npc_{blacksmith,innkeeper,teahost,elder}_ref.png (Wandering-Sword 16-Bit Pixel NPCs)
+- Shared Swatches: `assets/refs/market_grower_ref.png` + `assets/sprites/hero_ws/idle_d0.png` (5-pose turnaround on `#FF00FF`, sliced into 8-direction `96x96` sprites via `blender_assets/slice_ws_npcs.mjs`):
+  - **Blacksmith (`npc_blacksmith`)**: `https://chatgpt.com/c/6b1f946b-4898-83ee-b256-1ffbd67a4b15` -> `assets/refs/npc_blacksmith_ref.png` -> `assets/sprites/npc_blacksmith/idle_d0..d7.png`
+  - **Innkeeper (`npc_innkeeper`)**: `https://chatgpt.com/c/6b1f9472-ccd0-83ee-8043-96639ce866bf` -> `assets/refs/npc_innkeeper_ref.png` -> `assets/sprites/npc_innkeeper/idle_d0..d7.png`
+  - **Tea Host (`npc_teahost`)**: `https://chatgpt.com/c/6b1f947a-3bdc-83ee-9eda-08a311de8963` -> `assets/refs/npc_teahost_ref.png` -> `assets/sprites/npc_teahost/idle_d0..d7.png`
+  - **Summit Daoist Elder (`npc_elder`)**: `https://chatgpt.com/c/6b1f9482-0680-83ee-ab64-e43f35c7f129` -> `assets/refs/npc_elder_ref.png` -> `assets/sprites/npc_elder/idle_d0..d7.png`

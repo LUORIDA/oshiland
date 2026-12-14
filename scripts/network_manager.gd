@@ -62,6 +62,7 @@ var _last_auth_error: String = ""
 var local_player: CultivatorPlayer = null
 var remote_container: Node3D = null
 var _settings: CanvasLayer
+var dialogue_ui: Node = null
 var _settings_button_login: Button
 var _settings_button_tab: Button
 
@@ -955,6 +956,9 @@ func _input(event: InputEvent) -> void:
 		return
 	var kc: Key = (event as InputEventKey).keycode
 
+	if _is_dialogue_open():
+		return
+
 	if _settings and _settings.visible:
 		if kc == KEY_ESCAPE:
 			_settings.hide()
@@ -999,12 +1003,16 @@ func _is_tab_visible() -> bool:
 func _is_chat_input_open() -> bool:
 	return _chat_input_row != null and _chat_input_row.visible
 
+func _is_dialogue_open() -> bool:
+	return dialogue_ui != null and dialogue_ui.has_method("is_dialogue_open") and bool(dialogue_ui.is_dialogue_open())
+
 func _refresh_input_block() -> void:
 	if local_player != null:
 		local_player.ui_input_blocked = (
 			_is_login_visible()
 			or _is_tab_visible()
 			or _is_chat_input_open()
+			or _is_dialogue_open()
 			or (_settings != null and _settings.visible)
 		)
 
