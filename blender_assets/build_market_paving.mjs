@@ -22,22 +22,22 @@ function hash(x, z) {
   return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
 }
 
-// Warm-neutral weathered ancient town bluestone & trim palettes (harmonized with Pixel Landscape)
+// Authentic Wandering-Sword weathered ancient town flagstones (rich stone-to-stone contrast & deep dark-moss mortar!)
 const stones = [
-  [140, 138, 128], [147, 145, 135], [145, 145, 138], [153, 150, 139],
-  [150, 147, 134], [137, 140, 136], [154, 148, 135], [142, 138, 127]
+  [104, 108, 104], [118, 121, 112], [130, 130, 118], [142, 139, 124],
+  [124, 126, 120], [112, 116, 114], [148, 143, 126], [134, 131, 116]
 ];
 const trim = [
-  [116, 118, 113], [126, 126, 119], [132, 131, 123], [121, 124, 119]
+  [78, 84, 82], [88, 92, 88], [96, 99, 94], [84, 89, 86]
 ];
 const inn = [
-  [146, 143, 132], [152, 149, 137], [140, 139, 130], [149, 146, 135]
+  [124, 125, 116], [136, 135, 122], [114, 117, 111], [144, 140, 126]
 ];
 const earth = [
-  [146, 130, 100], [137, 124, 100], [156, 140, 112], [131, 122, 101]
+  [136, 120, 92], [126, 112, 88], [148, 131, 102], [120, 108, 86]
 ];
 const moss = [
-  [94, 111, 68], [107, 116, 70], [116, 126, 76]
+  [66, 88, 52], [82, 102, 58], [96, 112, 64]
 ];
 
 function ink(i, colors, t, shade, a = 1) {
@@ -61,12 +61,14 @@ function course(i, u, v, w, h, palette, bias, grain, seed) {
   const corner = dx + dy;
   const joint = min(dx, dy, corner - 0.72 - 0.85 * tint);
   const variation = hash(stone + seed, row);
-  let shade = bias + (grain > 0.85 ? 4 : grain < 0.12 ? -4 : 0);
-  if (joint < 0.48) {
-    if (grain < 0.065) return ink(i, moss, variation, -4);
-    return ink(i, trim, variation, -11 + bias * 0.35);
+  // Subtle pixel-dappled stone texture inside each weathered paver (eliminates flat pastel tiles!)
+  const dapple = (grain > 0.78 ? 8 : grain < 0.18 ? -9 : (grain > 0.55 ? 3 : -3));
+  let shade = bias + dapple;
+  if (joint < 0.96) {
+    if (grain < 0.10) return ink(i, moss, variation, -8);
+    return ink(i, trim, variation, -15 + bias * 0.25);
   }
-  if (joint < 1.35) shade += y < h * ppm * 0.5 && grain > 0.24 ? 9 : -7;
+  if (joint < 1.95) shade += y < h * ppm * 0.5 && grain > 0.22 ? 12 : -10;
   ink(i, palette, variation, shade);
 }
 

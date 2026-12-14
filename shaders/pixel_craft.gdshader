@@ -47,39 +47,35 @@ void fragment(){
 	if (roof && a.y > 0.4) { uv = p.xz; }
 	vec3 col;
 	if (radial_roof) {
-		// Octagonal Xianxia pavilion roof: project imperial glazed pan-tiles radially down each of the 8 curved hips!
+		// Octagonal pavilion roof ALREADY has real 3D sculpted tile ribs (_TileRibs)!
+		// Project horizontal-only antique glazed jade overlap courses radially down the 8 slopes
+		// so courses align 100% with the 8 hip ridges and never clash with the 3D barrel ribs!
 		float ang = atan(pos.z, pos.x);
 		float rad = length(pos.xz);
 		float seg = mod(ang + PI + PI * 0.125, PI * 0.25) - PI * 0.125;
-		float across = tan(seg) * rad;
-		float down = (rad / max(cos(seg), 0.7)) * 1.18;
-		vec2 ruv = vec2(across, down) * repeats;
-		// Smooth screen-space LOD from continuous pos.xz -> ZERO mip-seam artifact across the 8 hip ridges!
+		// Perpendicular distance from pavilion axis to the octagonal slope ring -> crisp straight octagonal horizontal courses!
+		float down = rad * cos(seg) * repeats;
+		float across = rad * sin(seg) * repeats * 0.75;
+		vec2 ruv = vec2(across, down);
 		float px_step = max(length(dFdx(pos.xz)), length(dFdy(pos.xz))) * repeats * 128.0;
-		float lod = clamp(log2(max(px_step, 0.25)) - 0.35, 0.0, 4.0);
+		float lod = clamp(log2(max(px_step, 0.5)), 0.0, 4.0);
 		vec3 tile_c = textureLod(paint, ruv, lod).rgb;
-		vec3 under_c = vec3(0.055, 0.135, 0.135);
-		col = mix(under_c, tile_c, smoothstep(0.06, 0.38, n.y));
+		// Subtle warm-cool temple patina & underside eave shadow
+		vec3 under_c = vec3(0.055, 0.115, 0.112);
+		col = mix(under_c, tile_c, smoothstep(0.08, 0.42, n.y));
 	} else if (paving) {
-		// Break the long joint at each five-course boundary. Sample with the
-		// original gradients so the shift doesn't blur across a whole slab.
+		// Authentic Wandering-Sword 16-bit weathered flagstones (100% full contrast, zero flat grey washout!)
 		vec2 slab = uv;
-		slab.x += floor(uv.y)*0.317;
-		col = textureGrad(paint,slab,dFdx(uv),dFdy(uv)).rgb;
-		if (pavilion_deck) {
-			// Warm imperial white-jade / dove-stone octagonal pavilion terrace pavers
-			col = mix(col, vec3(0.36, 0.35, 0.31), 0.26);
-		} else {
-			col = mix(col, vec3(0.245, 0.254, 0.249), 0.36);
+		if (!pavilion_deck) {
+			slab.x += floor(uv.y) * 0.375;
 		}
-		// Crisp dark stone collar framing the inlaid 16-bit Taiji plaza mosaic (r = 2.70m)
+		col = textureGrad(paint, slab, dFdx(uv), dFdy(uv)).rgb;
+		// Calm carved stone collar framing the inlaid 16-bit Taiji plaza mosaic (r = 2.70m)
 		if (!pavilion_deck && world_pos.y > -0.6 && a.y > 0.85) {
-			float radius = length(world_pos.xz-vec2(0.3,0.9));
-			float aa = max(fwidth(radius),0.005);
-			float band = 1.0-smoothstep(0.11-aa,0.11+aa,abs(radius-2.72));
-			float rim = 1.0-smoothstep(0.012,0.012+aa,abs(abs(radius-2.72)-0.085));
-			col = mix(col,vec3(0.085,0.115,0.132),band*0.86);
-			col = mix(col,vec3(0.45,0.38,0.24),rim*0.72);
+			float radius = length(world_pos.xz - vec2(0.3, 0.9));
+			float aa = max(fwidth(radius) * 1.35, 0.012);
+			float band = 1.0 - smoothstep(0.095 - aa, 0.095 + aa, abs(radius - 2.71));
+			col = mix(col, vec3(0.11, 0.135, 0.145), band * 0.72);
 		}
 	} else if (plaster) {
 		// Mirror adjacent repeats so the plaster wash meets smoothly at the boundary.
@@ -181,7 +177,7 @@ void fragment(){
 	// Cool bevel shade keeps small silhouettes clear against sunlit plaster.
 	float edge = pow(1.0-max(dot(normalize(NORMAL),VIEW),0.0),4.0);
 	ALBEDO = col*(1.0-(paving?0.06:0.22)*edge);
-	ROUGHNESS = gold || glaze ? 0.44 : (radial_roof ? 0.54 : (lacquer ? 0.56 : (roof ? 0.70 : (timber ? 0.74 : 0.90))));
-	SPECULAR = radial_roof ? 0.24 : (lacquer ? 0.22 : (timber ? 0.16 : sheen));
+	ROUGHNESS = gold || glaze ? 0.44 : (radial_roof ? 0.72 : (lacquer ? 0.56 : (roof ? 0.76 : (timber ? 0.74 : 0.90))));
+	SPECULAR = radial_roof ? 0.12 : (lacquer ? 0.22 : (timber ? 0.16 : sheen));
 	METALLIC = metal;
 }

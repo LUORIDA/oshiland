@@ -55,6 +55,7 @@ var mat_vermilion: ShaderMaterial
 var mat_cedar: ShaderMaterial
 var mat_roof_tile: ShaderMaterial
 var mat_roof_ridge: ShaderMaterial
+var mat_pavilion_ridge: ShaderMaterial
 var mat_inn_roof: ShaderMaterial
 var mat_enclosure_roof: ShaderMaterial
 var mat_pixel_stone: ShaderMaterial
@@ -329,7 +330,11 @@ func _resolve_material(mname: String, mesh_name: String) -> Material:
 	if mname.begins_with("Mat_TownAtlas"):         return mat_town_atlas
 	if mname.begins_with("Mat_ParapetShrub"):      return mat_parapet_shrub
 	if mname.begins_with("Mat_RoofRidge"):
-		return mat_inn_roof if mesh_name == "market_inn_RoofRidge" else mat_roof_ridge
+		if mesh_name == "market_inn_RoofRidge":
+			return mat_inn_roof
+		if mesh_name == "Pavilion_Merged_Mat_RoofRidge":
+			return mat_pavilion_ridge
+		return mat_roof_ridge
 	if mname.begins_with("Mat_AntiqueGold"):       return mat_gold
 	if mname.begins_with("Mat_LanternPaper"):      return mat_lantern
 	if mname.begins_with("Mat_Stall_Indigo"):      return mat_stall_indigo

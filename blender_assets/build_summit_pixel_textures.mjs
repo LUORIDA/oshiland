@@ -273,50 +273,178 @@ function makeRng(seed0) {
 }
 
 // =========================================================================
-// 3. PAVILION JADE TILES (128x128) — Clean Imperial Glazed Emerald-Jade Pan Tiles
+// 3. PAVILION JADE TILES (128x128) — Horizontal Overlapping Temple Jade Courses ONLY
+//    (pavilion_hero_v1.glb already has real 3D curved tile ribs! Painting horizontal kiln-glazed
+//     tile overlap courses aligns 100% with the 3D ribs & avoids vertical double-rib moiré!)
 // =========================================================================
 {
   const c = makeCanvas(128, 128, false);
   const rng = makeRng(202612143);
+  // Restrained, classy antique Wudang temple jade-teal ceramic (NO neon cyan/toothpaste glare!)
   const J = [
-    hex('#0c1e22'), hex('#143338'), hex('#1c4a4b'),
-    hex('#276862'), hex('#39887a'), hex('#5cb099'), hex('#8fd3ba'), hex('#456a36'),
+    hex('#102124'), // 0 deep course overlap shadow
+    hex('#173134'), // 1 dark shaded jade ceramic
+    hex('#1f4243'), // 2 deep temple jade base
+    hex('#2a5552'), // 3 weathered emerald-jade mid
+    hex('#376a62'), // 4 sunlit temple jade
+    hex('#4c8276'), // 5 subtle ceramic drip-lip highlight
+    hex('#38522d'), // 6 sparse tucked eave moss
   ];
-  for (let row = 0; row < 4; row++) {
-    for (let col = 0; col < 4; col++) {
-      const x0 = col * 32, y0 = row * 32;
-      const tileTone = ((row + col * 2) % 3 === 0) ? -1 : (((row * 3 + col) % 5 === 0) ? 1 : 0);
-      for (let ly = 0; ly < 32; ly++) {
-        for (let lx = 0; lx < 32; lx++) {
+  // 8 horizontal overlapping tile courses (16px tall each), staggered subtly per 16px tile width
+  for (let row = 0; row < 8; row++) {
+    const y0 = row * 16;
+    for (let col = 0; col < 8; col++) {
+      const x0 = col * 16;
+      const toneShift = ((row * 3 + col * 5) % 4 === 0) ? -1 : (((row + col * 2) % 5 === 0) ? 1 : 0);
+      for (let ly = 0; ly < 16; ly++) {
+        for (let lx = 0; lx < 16; lx++) {
           let ci;
-          if (lx < 12) {
-            ci = [0, 2, 3, 4, 5, 6, 6, 5, 4, 3, 2, 1][lx];
-          } else {
-            const u = (lx - 12) / 19.0;
-            if (lx === 12) ci = 0;
-            else if (lx === 13) ci = 1;
-            else if (u < 0.25) ci = 2;
-            else if (u < 0.68) ci = 3;
-            else if (u < 0.88) ci = 4;
-            else ci = 2;
-            // Subtle whole-tile glaze hue shift (clean, zero speckle!)
-            if (lx > 13 && lx < 30 && ly > 4 && ly < 29) ci = Math.max(1, Math.min(5, ci + tileTone));
+          if (ly === 0 || ly === 1) ci = 0;       // crisp horizontal overlap shadow line
+          else if (ly === 2) ci = 1;               // under-eave shadow band
+          else if (ly === 3) ci = 2;
+          else if (ly >= 14) ci = 5;               // sunlit overlapping front drip rim
+          else if (ly >= 12) ci = 4;
+          else ci = 3;
+          // Subtle kiln-glaze tone variation per tile block (clean horizontal patina, zero streaks!)
+          if (ly >= 3 && ly <= 13) {
+            ci = Math.max(1, Math.min(4, ci + toneShift));
           }
-          if (ly === 0 || ly === 1) ci = 0;
-          else if (ly === 2) ci = Math.max(0, ci - 2);
-          else if (ly === 3) ci = Math.max(1, ci - 1);
-          else if (ly === 30) ci = Math.min(6, ci + 1);
-          else if (ly === 31) ci = (lx < 12) ? Math.min(6, ci + 1) : Math.max(1, ci - 1);
-          if ((lx === 5 || lx === 6) && ly >= 6 && ly <= 26 && ((ly + row * 5) % 6 !== 0)) ci = 6;
-          c.put(x0 + lx, y0 + ly, J[Math.max(0, Math.min(6, ci))], false);
+          // Subtle 1px dark vertical tile-joint seam
+          if (lx === 0 && ly > 1) ci = Math.max(0, ci - 1);
+          c.put(x0 + lx, y0 + ly, J[ci], false);
         }
       }
-      if (rng.next() < 0.35) {
-        c.rect(x0 + 15 + rng.ir(0, 9), y0 + 2, rng.ir(4, 7), 2, J[7], false);
+      if (rng.next() < 0.24) {
+        c.rect(x0 + 4 + rng.ir(0, 6), y0 + 2, rng.ir(3, 5), 2, J[6], false);
       }
     }
   }
   c.save('pavilion_jade_tiles.png');
+}
+
+// =========================================================================
+// 3b. WANDERING SWORD PLAZA FLAGSTONE (256x256) — Compact Rugged Weathered Stone Pavers
+//     Modeled directly on ws_steam_09.jpg (Wudang Taiji Plaza) & ws_steam_08.jpg!
+// =========================================================================
+{
+  const c = makeCanvas(256, 256, false);
+  const rng = makeRng(202612147);
+  const INK = hex('#21272b');  // deep weathered mortar crevice
+  const MOSS0 = hex('#344c2c'), MOSS1 = hex('#4e6d37');
+  // Rich Wandering-Sword weathered temple stone palette (cool slate + warm ash + olive-grey + pale limestone!)
+  const STONES = [
+    [hex('#464d4f'), hex('#586060'), hex('#6e7572'), hex('#858b84')], // cool slate block
+    [hex('#565b55'), hex('#6b7067'), hex('#808476'), hex('#989b8a')], // weathered moss-ash block
+    [hex('#636459'), hex('#7a796b'), hex('#908e7c'), hex('#a8a590')], // warm sandstone-grey block
+    [hex('#51585a'), hex('#666d6e'), hex('#7b817f'), hex('#939892')], // mid bluestone block
+    [hex('#6e6c5e'), hex('#858271'), hex('#9b9682'), hex('#b2ab94')], // sunlit worn limestone block
+    [hex('#4c524c'), hex('#5f665d'), hex('#737a6d'), hex('#899080')], // damp olive-slate block
+  ];
+
+  // 8 horizontal courses (32px tall each -> ~0.34m in world), 5-6 staggered rugged blocks per row (~0.46m wide)
+  const STEP = 2; // crisp 2px native visual pixels (128x128 visual texels!)
+  for (let row = 0; row < 8; row++) {
+    const y0 = row * 32;
+    let x0 = rng.ir(0, 22) * 2;
+    const xEnd = x0 + 256;
+    while (x0 < xEnd) {
+      let bw = rng.ir(18, 28) * 2; // 36..56px wide
+      if (xEnd - x0 - bw < 32) bw = xEnd - x0;
+      const pal = rng.pick(STONES);
+      const chipTL = rng.next() < 0.45, chipBR = rng.next() < 0.40;
+      const hasCrack = rng.next() < 0.30;
+      const crackX = rng.ir(5, Math.max(6, Math.floor(bw / 2) - 5)) * 2;
+
+      for (let ly = 0; ly < 32; ly += STEP) {
+        for (let lx = 0; lx < bw; lx += STEP) {
+          let col;
+          const isMortar = (ly === 0 || lx === 0)
+            || (chipTL && lx === 2 && ly === 2)
+            || (chipBR && lx === bw - 2 && ly === 30);
+          if (isMortar) {
+            col = (rng.next() < 0.14) ? (rng.next() < 0.5 ? MOSS0 : MOSS1) : INK;
+          } else if (ly === 2 || lx === 2) {
+            // Crisp sunlit chiseled upper-left stone bevel!
+            col = (rng.next() < 0.22) ? pal[2] : pal[3];
+          } else if (ly === 30 || lx === bw - 2) {
+            // Shaded lower-right bevel drop into mortar groove
+            col = pal[0];
+          } else {
+            // Calm, authentic 16-bit Wandering-Sword cut stone face (subtle flat chisel streaks, ZERO polka dots!)
+            let idx = 1;
+            const h1 = ((Math.imul((x0 + lx) >> 1, 73856093) ^ Math.imul((y0 + ly) >> 1, 19349663)) >>> 0) / 4294967296;
+            const streak = ((Math.imul((x0 + lx) >> 3, 2654435761) ^ Math.imul((y0 + ly) >> 1, 1597334677)) >>> 0) / 4294967296;
+            if (streak > 0.78) idx = 2;
+            else if (streak < 0.16) idx = 0;
+            if (h1 > 0.88) idx = Math.min(2, idx + 1);
+            else if (h1 < 0.08) idx = Math.max(0, idx - 1);
+            // Gentle worn sunlit top-left slope inside block
+            if (ly <= 10 && lx <= bw * 0.55 && streak > 0.45) idx = 2;
+            if (hasCrack && Math.abs(lx - crackX - Math.floor(ly * 0.2)) <= 1 && ly > 4 && ly < 24) idx = 0;
+            col = pal[idx];
+          }
+          c.rect(x0 + lx, y0 + ly, STEP, STEP, col, true);
+        }
+      }
+      // Sparse tucked crevice moss speck at ~28% of block corners
+      if (rng.next() < 0.28) {
+        const mx = x0 + 2 + rng.ir(0, 3) * 2;
+        c.rect(mx, y0 + 2, 4, 2, MOSS1, true);
+        c.rect(mx, y0, 4, 2, MOSS0, true);
+      }
+      x0 += bw;
+    }
+  }
+  c.save('ws_plaza_flagstone.png');
+}
+
+// =========================================================================
+// 3c. WANDERING SWORD PAVILION TERRACE FLAGSTONE (256x256) — Refined Imperial Temple Slabs
+//     Cool-warm dove limestone square flagstones (NO pinkish-peach bathroom tile!)
+// =========================================================================
+{
+  const c = makeCanvas(256, 256, false);
+  const rng = makeRng(202612148);
+  const INK = hex('#272e33');
+  const STONES = [
+    [hex('#5c6365'), hex('#717877'), hex('#868c87'), hex('#9ea39b')], // refined dove-slate
+    [hex('#696e6b'), hex('#7e837d'), hex('#94978e'), hex('#aba99d')], // pale imperial limestone
+    [hex('#565e61'), hex('#6b7375'), hex('#7f8685'), hex('#969c96')], // cool jade-stone grey
+    [hex('#6f7168'), hex('#85867a'), hex('#9b9b8b'), hex('#b0ae9c')], // warm weathered stone
+  ];
+  const STEP = 2;
+  // Clean 4x4 dressed imperial square/near-square slabs (64x64px each) with running half-bond offset!
+  for (let row = 0; row < 4; row++) {
+    const y0 = row * 64;
+    const xOff = (row % 2) * 32;
+    for (let col = 0; col < 4; col++) {
+      const x0 = xOff + col * 64;
+      const pal = rng.pick(STONES);
+      for (let ly = 0; ly < 64; ly += STEP) {
+        for (let lx = 0; lx < 64; lx += STEP) {
+          let pix;
+          if (ly === 0 || lx === 0) pix = INK;
+          else if (ly === 2 || lx === 2) pix = pal[3];
+          else if (ly === 62 || lx === 62) pix = pal[0];
+          else if ((ly === 6 || ly === 58 || lx === 6 || lx === 58) && ly >= 6 && ly <= 58 && lx >= 6 && lx <= 58) {
+            // Subtle temple dressed inner-chisel frame border (matches classic martial-arts hall floor!)
+            pix = (ly === 6 || lx === 6) ? pal[0] : pal[2];
+          } else {
+            // Calm chiseled imperial temple stone grain (horizontal micro-streaks, ZERO polka dots!)
+            const h1 = ((Math.imul((x0 + lx) >> 1, 73856093) ^ Math.imul((y0 + ly) >> 1, 19349663)) >>> 0) / 4294967296;
+            const streak = ((Math.imul((x0 + lx) >> 3, 2654435761) ^ Math.imul((y0 + ly) >> 1, 1597334677)) >>> 0) / 4294967296;
+            let idx = streak > 0.80 ? 2 : (streak < 0.14 ? 0 : 1);
+            if (h1 > 0.90) idx = Math.min(2, idx + 1);
+            else if (h1 < 0.07) idx = Math.max(0, idx - 1);
+            if (ly <= 18 && lx <= 30 && streak > 0.50) idx = 2;
+            pix = pal[idx];
+          }
+          c.rect(x0 + lx, y0 + ly, STEP, STEP, pix, true);
+        }
+      }
+    }
+  }
+  c.save('ws_pavilion_flagstone.png');
 }
 
 // =========================================================================
@@ -325,11 +453,11 @@ function makeRng(seed0) {
 {
   const c = makeCanvas(256, 256, true);
   const CLEAR = [0, 0, 0, 0];
-  const INK   = hex('#1b212a');
-  const YIN0  = hex('#202732'), YIN1 = hex('#2a3340'), YIN2 = hex('#384352');
-  const YANG0 = hex('#b8ad92'), YANG1 = hex('#d5cbb0'), YANG2 = hex('#e8e0c8'), YANG3 = hex('#f4eedb');
-  const SLATE0 = hex('#2d3740'), SLATE1 = hex('#3d4851'), SLATE2 = hex('#4f5b62');
-  const GOLD0 = hex('#8e6c2b'), GOLD1 = hex('#c99e44'), GOLD2 = hex('#ebd07c'), GOLD3 = hex('#fff0b5');
+  const INK   = hex('#20262c');
+  const YIN0  = hex('#232a32'), YIN1 = hex('#2e3740'), YIN2 = hex('#3d4750');
+  const YANG0 = hex('#b0a890'), YANG1 = hex('#cbc3aa'), YANG2 = hex('#ded6be'), YANG3 = hex('#ece5cf');
+  const SLATE0 = hex('#3f474a'), SLATE1 = hex('#525b5d'), SLATE2 = hex('#656e6d');
+  const GOLD0 = hex('#7d673b'), GOLD1 = hex('#a98c4e'), GOLD2 = hex('#c9ae68'), GOLD3 = hex('#dfd093');
 
   c.fill(CLEAR);
   const cx = 127.5, cy = 127.5, STEP = 2;
