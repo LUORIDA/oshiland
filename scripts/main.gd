@@ -550,9 +550,15 @@ func _run_npc_tour() -> void:
 	]
 	for sh in shots:
 		player.global_position = sh[1]
+		player.velocity = Vector3(0.0, -3.5, 0.0)
+		for _s in range(4):
+			player.move_and_slide()
+			await get_tree().physics_frame
+		player.velocity = Vector3.ZERO
 		player.hero_yaw = deg_to_rad(180.0 if sh[7] != "" else 132.0)
 		player.walk_frame_idx = -1
 		player._animate_hero(0.016, 0.0)
+		player._update_hero_sprite(true)
 		player.camera.fov = sh[6]
 		player.cam_yaw = deg_to_rad(sh[3])
 		player.cam_pitch = deg_to_rad(sh[4])
@@ -561,6 +567,7 @@ func _run_npc_tour() -> void:
 		player._apply_camera_offset(true)
 		if player.sword_root:
 			player.sword_root.global_position = player._get_follow_sword_pos()
+			player._update_hovering_sword(0.016)
 		if dialogue_ui:
 			if String(sh[7]) != "":
 				var tgt := world_builder.get_node_or_null(String(sh[7]))

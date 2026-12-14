@@ -61,6 +61,8 @@ enum SwordState { FOLLOW, ATTACK, FLIGHT }
 var sword_state: SwordState = SwordState.FOLLOW
 var sword_root: Node3D
 var sword_visual: Node3D
+var sword_blade_mat: StandardMaterial3D
+var sword_orb_mat: StandardMaterial3D
 var sword_aura_ring: Node3D
 var sword_light: OmniLight3D
 var sword_attack_t: float = 0.0
@@ -205,7 +207,7 @@ func trigger_remote_flight(flying: bool) -> void:
 func _build_hero_visual() -> void:
 	var qm := QuadMesh.new()
 	qm.size = Vector2(1.58, 1.58)
-	qm.center_offset = Vector3(0.0, 0.76, 0.0)
+	qm.center_offset = Vector3(0.0, 0.67, 0.0)
 
 	hero_quad = MeshInstance3D.new()
 	hero_quad.mesh = qm
@@ -228,7 +230,7 @@ func _build_hero_visual() -> void:
 	contact_shadow = MeshInstance3D.new()
 	contact_shadow.top_level = true
 	var cplane := PlaneMesh.new()
-	cplane.size = Vector2(0.86, 0.92)
+	cplane.size = Vector2(0.64, 0.58)
 	contact_shadow.mesh = cplane
 	contact_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	contact_shadow_mat = ShaderMaterial.new()
@@ -309,7 +311,7 @@ func _build_hovering_sword() -> void:
 
 	sword_root.global_position = _get_follow_sword_pos()
 	sword_root.rotation = Vector3(deg_to_rad(-46.0), hero_yaw + deg_to_rad(28.0), deg_to_rad(56.0))
-	sword_root.scale = Vector3.ONE * 0.96
+	sword_root.scale = Vector3.ONE * 0.78
 
 func _polish_sword_materials(root: Node) -> void:
 	var stack: Array[Node] = [root]
@@ -325,19 +327,21 @@ func _polish_sword_materials(root: Node) -> void:
 						continue
 					if src.resource_name.begins_with("Mat_SwordJadeBlade"):
 						var jm := StandardMaterial3D.new()
-						jm.albedo_color = Color(0.30, 0.78, 0.64)
-						jm.metallic = 0.12; jm.roughness = 0.20
-						jm.emission_enabled = true; jm.emission = Color(0.22, 0.84, 0.70); jm.emission_energy_multiplier = 0.85
+						jm.albedo_color = Color(0.24, 0.48, 0.42)
+						jm.metallic = 0.16; jm.roughness = 0.40
+						jm.emission_enabled = true; jm.emission = Color(0.20, 0.78, 0.66); jm.emission_energy_multiplier = 0.10
+						sword_blade_mat = jm
 						mi.set_surface_override_material(si, jm)
 					elif src.resource_name.begins_with("Mat_SwordJadeOrb"):
 						var om := StandardMaterial3D.new()
-						om.albedo_color = Color(0.42, 0.92, 0.76)
-						om.metallic = 0.08; om.roughness = 0.10
-						om.emission_enabled = true; om.emission = Color(0.30, 0.96, 0.80); om.emission_energy_multiplier = 2.10
+						om.albedo_color = Color(0.34, 0.70, 0.58)
+						om.metallic = 0.10; om.roughness = 0.24
+						om.emission_enabled = true; om.emission = Color(0.28, 0.90, 0.76); om.emission_energy_multiplier = 0.30
+						sword_orb_mat = om
 						mi.set_surface_override_material(si, om)
 					elif src.resource_name.begins_with("Mat_SwordGoldTrim"):
 						var gm := StandardMaterial3D.new()
-						gm.albedo_color = Color(0.88, 0.68, 0.26)
+						gm.albedo_color = Color(0.76, 0.58, 0.26)
 						gm.metallic = 0.92; gm.roughness = 0.24
 						mi.set_surface_override_material(si, gm)
 					elif src.resource_name.begins_with("Mat_SwordDarkWood"):
@@ -558,10 +562,12 @@ func _update_sword(delta: float) -> void:
 				sword_root.look_at(p + tangent, Vector3.UP)
 				sword_root.rotate_object_local(Vector3.UP, PI)
 				sword_root.rotate_object_local(Vector3.FORWARD, deg_to_rad(14.0 * sword_attack_sign))
-			sword_root.scale = Vector3.ONE * 1.15
+			sword_root.scale = Vector3.ONE * 1.12
 			sword_aura_ring.visible = false
+			if sword_blade_mat: sword_blade_mat.emission_energy_multiplier = 1.45
+			if sword_orb_mat: sword_orb_mat.emission_energy_multiplier = 2.60
 			sword_light.omni_range = 3.8
-			sword_light.light_energy = 1.95
+			sword_light.light_energy = 1.90
 			return
 
 	if sword_state == SwordState.FLIGHT or is_flying:
@@ -572,21 +578,25 @@ func _update_sword(delta: float) -> void:
 		sword_root.rotation.y = lerp_angle(sword_root.rotation.y, hero_yaw, delta * 12.0)
 		sword_root.rotation.x = lerpf(sword_root.rotation.x, deg_to_rad(-3.0), delta * 10.0)
 		sword_root.rotation.z = lerpf(sword_root.rotation.z, 0.0, delta * 10.0)
-		sword_root.scale = sword_root.scale.lerp(Vector3.ONE * 1.28, delta * 8.0)
+		sword_root.scale = sword_root.scale.lerp(Vector3.ONE * 1.24, delta * 8.0)
 		sword_aura_ring.visible = true
 		sword_aura_ring.rotation.y = anim_timer * 2.2
+		if sword_blade_mat: sword_blade_mat.emission_energy_multiplier = lerpf(sword_blade_mat.emission_energy_multiplier, 1.05, delta * 8.0)
+		if sword_orb_mat: sword_orb_mat.emission_energy_multiplier = lerpf(sword_orb_mat.emission_energy_multiplier, 2.15, delta * 8.0)
 		sword_light.omni_range = 4.0
 		sword_light.light_energy = 1.35 + sin(anim_timer * 4.2) * 0.20
 	else:
 		var target_p := _get_follow_sword_pos()
 		sword_root.global_position = sword_root.global_position.lerp(target_p, delta * 7.5)
 		sword_root.rotation.y = lerp_angle(sword_root.rotation.y, hero_yaw + deg_to_rad(28.0), delta * 7.0)
-		sword_root.rotation.x = lerpf(sword_root.rotation.x, deg_to_rad(-46.0) + sin(anim_timer * 2.0) * 0.05, delta * 7.0)
+		sword_root.rotation.x = lerpf(sword_root.rotation.x, deg_to_rad(-46.0) + sin(anim_timer * 2.0) * 0.04, delta * 7.0)
 		sword_root.rotation.z = lerpf(sword_root.rotation.z, deg_to_rad(56.0), delta * 7.0)
-		sword_root.scale = sword_root.scale.lerp(Vector3.ONE * 0.96, delta * 8.0)
+		sword_root.scale = sword_root.scale.lerp(Vector3.ONE * 0.78, delta * 8.0)
 		sword_aura_ring.visible = false
-		sword_light.omni_range = 2.4
-		sword_light.light_energy = 0.26 + sin(anim_timer * 3.0) * 0.06
+		if sword_blade_mat: sword_blade_mat.emission_energy_multiplier = lerpf(sword_blade_mat.emission_energy_multiplier, 0.10, delta * 6.0)
+		if sword_orb_mat: sword_orb_mat.emission_energy_multiplier = lerpf(sword_orb_mat.emission_energy_multiplier, 0.30, delta * 6.0)
+		sword_light.omni_range = 2.0
+		sword_light.light_energy = 0.04
 
 func _update_trail() -> void:
 	trail_mesh.clear_surfaces()
