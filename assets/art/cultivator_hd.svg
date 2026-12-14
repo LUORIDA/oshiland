@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="640" viewBox="0 0 512 640">
+<defs>
+    <linearGradient id="hatG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#d4ad6a"/>
+      <stop offset="55%" stop-color="#9e743c"/>
+      <stop offset="100%" stop-color="#5e411d"/>
+    </linearGradient>
+    <linearGradient id="robeW" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#f2f7f5"/>
+      <stop offset="60%" stop-color="#d4e6e4"/>
+      <stop offset="100%" stop-color="#98bebd"/>
+    </linearGradient>
+    <linearGradient id="robeTeal" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2b6b6c"/>
+      <stop offset="100%" stop-color="#13383d"/>
+    </linearGradient>
+    <linearGradient id="sashGold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#fce088"/>
+      <stop offset="100%" stop-color="#b87e28"/>
+    </linearGradient>
+  </defs>
+<g stroke="#141a20" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Ornate Immortal Sword strapped diagonally behind back -->
+    <g transform="translate(256, 290) rotate(-32)">
+      <rect x="-12" y="-175" width="24" height="360" rx="5" fill="#2d3b46"/>
+      <rect x="-4" y="-165" width="8" height="335" fill="#68f0e8" stroke="none" opacity="0.75"/>
+      <polygon points="-32,-160 32,-160 22,-142 -22,-142" fill="url(#sashGold)"/>
+      <rect x="-8" y="-212" width="16" height="52" fill="#8f231e"/>
+      <circle cx="0" cy="-220" r="10" fill="url(#sashGold)"/>
+      <path d="M-4,-220 Q-38,-205 -46,-162" fill="none" stroke="#c92e25" stroke-width="5"/>
+    </g>
+
+    <!-- Billowing cyan-white celestial silk ribbon behind shoulders -->
+    <path d="M210,248 C135,235 88,278 44,335 C86,348 134,316 196,296 Z" fill="#b4d9d8"/>
+    <path d="M210,248 C138,244 92,284 54,330" fill="none" stroke="#2c6a6b" stroke-width="4"/>
+    <path d="M312,248 C372,226 426,252 468,295 C430,315 376,292 318,284 Z" fill="#cbe5e3"/>
+
+    <!-- Flowing long ink hair strands -->
+    <path d="M218,176 Q198,238 190,295 L230,278 Z" fill="#1c222d"/>
+    <path d="M294,176 Q315,235 322,285 L284,275 Z" fill="#1c222d"/>
+
+    <!-- Lower sweeping layered Daoist robe skirt -->
+    <path d="M204,352 L308,352 L354,578 Q256,604 158,578 Z" fill="url(#robeW)"/>
+    <!-- Deep teal inner hem & vertical embroidered panel -->
+    <path d="M168,540 Q256,564 344,540 L354,578 Q256,604 158,578 Z" fill="url(#robeTeal)"/>
+    <path d="M236,356 L276,356 L284,586 L228,586 Z" fill="url(#robeTeal)"/>
+    <path d="M256,368 L256,576" stroke="#e5b858" stroke-width="3.5" stroke-dasharray="14,10"/>
+
+    <!-- Boots -->
+    <ellipse cx="222" cy="596" rx="22" ry="12" fill="#1d242e"/>
+    <ellipse cx="290" cy="596" rx="22" ry="12" fill="#1d242e"/>
+
+    <!-- Upper crossed-collar Daoist jacket (交领右衽) -->
+    <path d="M198,225 Q256,212 314,225 L312,356 L200,356 Z" fill="url(#robeW)"/>
+    <path d="M222,220 L276,304 L264,316 L208,226 Z" fill="url(#robeTeal)"/>
+    <path d="M290,220 L254,278 L266,288 L302,226 Z" fill="url(#robeTeal)"/>
+
+    <!-- Wide flowing ink-brushed sleeves -->
+    <path d="M200,232 C152,256 126,326 122,398 Q162,418 202,386 L204,295 Z" fill="url(#robeW)"/>
+    <path d="M122,374 Q162,396 202,366 L202,386 Q162,418 122,398 Z" fill="url(#robeTeal)"/>
+    <path d="M312,232 C360,256 386,326 390,398 Q350,418 310,386 L308,295 Z" fill="url(#robeW)"/>
+    <path d="M390,374 Q350,396 310,366 L310,386 Q350,418 390,398 Z" fill="url(#robeTeal)"/>
+
+    <!-- Gold Waist Sash + Jade Token + Red Tassel -->
+    <rect x="196" y="340" width="120" height="26" rx="6" fill="url(#sashGold)"/>
+    <circle cx="256" cy="353" r="10" fill="#6bf5eb"/>
+    <path d="M256,363 Q248,412 242,455" fill="none" stroke="#c92e25" stroke-width="6"/>
+
+    <!-- Face under shadow of bamboo hat -->
+    <path d="M222,168 Q256,158 290,168 L286,210 Q256,228 226,210 Z" fill="#f3d6bc"/>
+    <!-- Hat cast shadow across brow -->
+    <path d="M222,168 Q256,158 290,168 L288,188 Q256,196 224,188 Z" fill="#9c7a62" opacity="0.55" stroke="none"/>
+    <!-- Calm resolute eyes -->
+    <path d="M235,193 L247,192 M265,192 L277,193" stroke="#181c24" stroke-width="4"/>
+
+    <!-- Iconic Wide Woven Bamboo Conical Hat (斗笠) -->
+    <path d="M256,64 Q164,114 78,166 Q256,198 434,166 Q348,114 256,64 Z" fill="url(#hatG)"/>
+    <!-- Subtle woven bamboo radial lines -->
+    <g stroke="#5c3e1b" stroke-width="2.5" opacity="0.55">
+      <line x1="256" y1="68" x2="145" y2="174"/>
+      <line x1="256" y1="68" x2="205" y2="180"/>
+      <line x1="256" y1="68" x2="256" y2="182"/>
+      <line x1="256" y1="68" x2="307" y2="180"/>
+      <line x1="256" y1="68" x2="367" y2="174"/>
+    </g>
+    <!-- Hat golden top cap -->
+    <circle cx="256" cy="64" r="10" fill="url(#sashGold)"/>
+  </g>
+</svg>

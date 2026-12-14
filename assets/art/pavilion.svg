@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs>
+    <linearGradient id="roofGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2c595e"/>
+      <stop offset="45%" stop-color="#19383f"/>
+      <stop offset="100%" stop-color="#0d2128"/>
+    </linearGradient>
+    <linearGradient id="roofHi" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#3c7375"/>
+      <stop offset="50%" stop-color="#1c3d44"/>
+      <stop offset="100%" stop-color="#0e2228"/>
+    </linearGradient>
+    <linearGradient id="pillarGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#b83b2e"/>
+      <stop offset="40%" stop-color="#8c231c"/>
+      <stop offset="100%" stop-color="#4e110e"/>
+    </linearGradient>
+    <linearGradient id="stoneGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#697a7c"/>
+      <stop offset="50%" stop-color="#45555a"/>
+      <stop offset="100%" stop-color="#29353a"/>
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffe799"/>
+      <stop offset="50%" stop-color="#e3a844"/>
+      <stop offset="100%" stop-color="#96631d"/>
+    </linearGradient>
+    <radialGradient id="lanternGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fff6cc"/>
+      <stop offset="55%" stop-color="#ffaa3b"/>
+      <stop offset="100%" stop-color="#cc4414"/>
+    </radialGradient>
+    <linearGradient id="eaveUnder" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2d1912"/>
+      <stop offset="100%" stop-color="#5a321e"/>
+    </linearGradient>
+  </defs>
+<g stroke="#141c20" stroke-width="4" stroke-linejoin="round">
+    <polygon points="155,905 869,905 895,948 129,948" fill="url(#stoneGrad)"/>
+    <polygon points="188,858 836,858 864,905 160,905" fill="#526468"/>
+    <rect x="200" y="842" width="624" height="20" rx="3" fill="#6f8284"/>
+    <!-- Stone block joints -->
+    <g stroke="#243035" stroke-width="2.5" opacity="0.7">
+      <line x1="290" y1="860" x2="280" y2="905"/>
+      <line x1="410" y1="860" x2="405" y2="905"/>
+      <line x1="614" y1="860" x2="619" y2="905"/>
+      <line x1="734" y1="860" x2="744" y2="905"/>
+      <line x1="250" y1="905" x2="238" y2="948"/>
+      <line x1="774" y1="905" x2="786" y2="948"/>
+    </g>
+    <!-- Center carved steps -->
+    <polygon points="444,858 580,858 594,948 430,948" fill="#5d6f72"/>
+    <line x1="441" y1="880" x2="583" y2="880" stroke="#253136" stroke-width="3"/>
+    <line x1="437" y1="903" x2="587" y2="903" stroke="#253136" stroke-width="3"/>
+    <line x1="433" y1="926" x2="591" y2="926" stroke="#253136" stroke-width="3"/>
+    <!-- Moss tufts creeping on stone base -->
+    <path d="M168,944 Q188,925 215,938 Q232,922 252,944 Z" fill="#2b6b4f" stroke="#153528" stroke-width="2"/>
+    <path d="M760,944 Q785,922 812,936 Q836,920 860,944 Z" fill="#2b6b4f" stroke="#153528" stroke-width="2"/>
+  </g><rect x="260" y="545" width="504" height="297" fill="#171416" opacity="0.58"/><rect x="330" y="548" width="30" height="296" fill="#4f1613" stroke="#1a0d0c" stroke-width="3"/><rect x="664" y="548" width="30" height="296" fill="#4f1613" stroke="#1a0d0c" stroke-width="3"/><g stroke="#1d0d0a" stroke-width="3">
+      <rect x="244" y="772" width="190" height="12" fill="#8b281e"/>
+      <rect x="244" y="828" width="190" height="14" fill="#6e1e17"/><rect x="240" y="782" width="8" height="48" fill="#7c2219"/><path d="M248,794 L278,818 M278,794 L248,818" stroke="#c88d3a" stroke-width="2.5"/><rect x="278" y="782" width="8" height="48" fill="#7c2219"/><path d="M286,794 L316,818 M316,794 L286,818" stroke="#c88d3a" stroke-width="2.5"/><rect x="316" y="782" width="8" height="48" fill="#7c2219"/><path d="M324,794 L354,818 M354,794 L324,818" stroke="#c88d3a" stroke-width="2.5"/><rect x="354" y="782" width="8" height="48" fill="#7c2219"/><path d="M362,794 L392,818 M392,794 L362,818" stroke="#c88d3a" stroke-width="2.5"/><rect x="392" y="782" width="8" height="48" fill="#7c2219"/><path d="M400,794 L430,818 M430,794 L400,818" stroke="#c88d3a" stroke-width="2.5"/><rect x="430" y="782" width="8" height="48" fill="#7c2219"/></g><g stroke="#1d0d0a" stroke-width="3">
+      <rect x="590" y="772" width="190" height="12" fill="#8b281e"/>
+      <rect x="590" y="828" width="190" height="14" fill="#6e1e17"/><rect x="586" y="782" width="8" height="48" fill="#7c2219"/><path d="M594,794 L624,818 M624,794 L594,818" stroke="#c88d3a" stroke-width="2.5"/><rect x="624" y="782" width="8" height="48" fill="#7c2219"/><path d="M632,794 L662,818 M662,794 L632,818" stroke="#c88d3a" stroke-width="2.5"/><rect x="662" y="782" width="8" height="48" fill="#7c2219"/><path d="M670,794 L700,818 M700,794 L670,818" stroke="#c88d3a" stroke-width="2.5"/><rect x="700" y="782" width="8" height="48" fill="#7c2219"/><path d="M708,794 L738,818 M738,794 L708,818" stroke="#c88d3a" stroke-width="2.5"/><rect x="738" y="782" width="8" height="48" fill="#7c2219"/><path d="M746,794 L776,818 M776,794 L746,818" stroke="#c88d3a" stroke-width="2.5"/><rect x="776" y="782" width="8" height="48" fill="#7c2219"/></g><g>
+    <line x1="512" y1="548" x2="512" y2="625" stroke="#221712" stroke-width="4"/>
+    <ellipse cx="512" cy="665" rx="34" ry="42" fill="url(#lanternGlow)" stroke="#5c1f0e" stroke-width="3.5"/>
+    <path d="M494,626 Q486,665 494,704 M530,626 Q538,665 530,704" fill="none" stroke="#8a2c14" stroke-width="2.2"/>
+    <rect x="490" y="620" width="44" height="10" rx="3" fill="url(#goldGrad)" stroke="#3d220a" stroke-width="2.5"/>
+    <rect x="494" y="702" width="36" height="9" rx="2" fill="url(#goldGrad)" stroke="#3d220a" stroke-width="2.5"/>
+    <!-- Red lantern tassel -->
+    <path d="M512,711 L506,748 L518,748 Z" fill="#c92e25" stroke="#4f100c" stroke-width="2"/>
+  </g><g stroke="#180d0b" stroke-width="3.5">
+      <rect x="229" y="542" width="34" height="302" fill="url(#pillarGrad)"/>
+      <rect x="224" y="828" width="44" height="16" rx="3" fill="#5d6e70"/>
+      <!-- Carved golden collar near top -->
+      <rect x="227" y="556" width="38" height="10" fill="url(#goldGrad)"/>
+    </g><g stroke="#180d0b" stroke-width="3.5">
+      <rect x="407" y="542" width="34" height="302" fill="url(#pillarGrad)"/>
+      <rect x="402" y="828" width="44" height="16" rx="3" fill="#5d6e70"/>
+      <!-- Carved golden collar near top -->
+      <rect x="405" y="556" width="38" height="10" fill="url(#goldGrad)"/>
+    </g><g stroke="#180d0b" stroke-width="3.5">
+      <rect x="583" y="542" width="34" height="302" fill="url(#pillarGrad)"/>
+      <rect x="578" y="828" width="44" height="16" rx="3" fill="#5d6e70"/>
+      <!-- Carved golden collar near top -->
+      <rect x="581" y="556" width="38" height="10" fill="url(#goldGrad)"/>
+    </g><g stroke="#180d0b" stroke-width="3.5">
+      <rect x="761" y="542" width="34" height="302" fill="url(#pillarGrad)"/>
+      <rect x="756" y="828" width="44" height="16" rx="3" fill="#5d6e70"/>
+      <!-- Carved golden collar near top -->
+      <rect x="759" y="556" width="38" height="10" fill="url(#goldGrad)"/>
+    </g><g stroke="#170f0c" stroke-width="3.5">
+    <rect x="220" y="528" width="584" height="28" fill="#1e3e45"/>
+    <rect x="220" y="544" width="584" height="10" fill="url(#goldGrad)"/>
+    <!-- Dougong bracket accents -->
+    <rect x="244" y="514" width="24" height="18" fill="#8f291f"/>
+       <rect x="240" y="508" width="32" height="8" fill="#d99d3b"/><rect x="324" y="514" width="24" height="18" fill="#8f291f"/>
+       <rect x="320" y="508" width="32" height="8" fill="#d99d3b"/><rect x="412" y="514" width="24" height="18" fill="#8f291f"/>
+       <rect x="408" y="508" width="32" height="8" fill="#d99d3b"/><rect x="500" y="514" width="24" height="18" fill="#8f291f"/>
+       <rect x="496" y="508" width="32" height="8" fill="#d99d3b"/><rect x="588" y="514" width="24" height="18" fill="#8f291f"/>
+       <rect x="584" y="508" width="32" height="8" fill="#d99d3b"/><rect x="676" y="514" width="24" height="18" fill="#8f291f"/>
+       <rect x="672" y="508" width="32" height="8" fill="#d99d3b"/><rect x="756" y="514" width="24" height="18" fill="#8f291f"/>
+       <rect x="752" y="508" width="32" height="8" fill="#d99d3b"/>
+    <!-- Center Plaque -->
+    <rect x="442" y="542" width="140" height="54" rx="4" fill="#132229" stroke="#e0ad48" stroke-width="4.5"/>
+    <rect x="450" y="550" width="124" height="38" fill="none" stroke="#a6772a" stroke-width="1.5"/>
+    <!-- Stylized golden Daoist Taiji & cloud seal inside plaque -->
+    <circle cx="512" cy="569" r="14" fill="none" stroke="#f7d57c" stroke-width="3"/>
+    <path d="M512,555 A7,7 0 0,1 512,569 A7,7 0 0,0 512,583" fill="none" stroke="#f7d57c" stroke-width="2.6"/>
+    <circle cx="512" cy="562" r="2.2" fill="#f7d57c"/>
+    <circle cx="512" cy="576" r="2.2" fill="#f7d57c"/>
+    <path d="M466,569 Q478,560 488,569 Q478,578 466,569 Z M558,569 Q546,560 536,569 Q546,578 558,569 Z" fill="#e0ad48" stroke="none" opacity="0.85"/>
+  </g><path d="M100,522 Q512,538 924,522 L894,498 L130,498 Z" fill="url(#eaveUnder)" stroke="#160c09" stroke-width="3.5"/><path d="M 302,380
+      Q 197.6,500 70,466
+      Q 193.76,530 512,526
+      Q 830.24,530 954,466
+      Q 826.4,500 722,380 Z" fill="url(#roofGrad)" stroke="#0c171b" stroke-width="5" stroke-linejoin="round"/><path d="M318.8,384 Q208.9,448.0 123.0,488.0" fill="none" stroke="#3a6e72" stroke-width="2.4" opacity="0.82"/><path d="M342.9,384 Q246.8,452.9 171.7,497.9" fill="none" stroke="#0b181d" stroke-width="3" opacity="0.82"/><path d="M367.1,384 Q284.7,457.0 220.3,506.0" fill="none" stroke="#3a6e72" stroke-width="2.4" opacity="0.82"/><path d="M391.3,384 Q322.6,460.2 268.9,512.3" fill="none" stroke="#0b181d" stroke-width="3" opacity="0.82"/><path d="M415.4,384 Q360.5,462.6 317.5,517.2" fill="none" stroke="#3a6e72" stroke-width="2.4" opacity="0.82"/><path d="M439.6,384 Q398.3,464.3 366.1,520.6" fill="none" stroke="#0b181d" stroke-width="3" opacity="0.82"/><path d="M463.7,384 Q436.2,465.4 414.8,522.7" fill="none" stroke="#3a6e72" stroke-width="2.4" opacity="0.82"/><path d="M487.9,384 Q474.1,465.9 463.4,523.8" fill="none" stroke="#0b181d" stroke-width="3" opacity="0.82"/><path d="M512.0,384 Q512.0,466.0 512.0,524.0" fill="none" stroke="#3a6e72" stroke-width="2.4" opacity="0.82"/><path d="M536.1,384 Q549.9,465.9 560.6,523.8" fill="none" stroke="#0b181d" stroke-width="3" opacity="0.82"/><path d="M560.3,384 Q587.8,465.4 609.2,522.7" fill="none" stroke="#3a6e72" stroke-width="2.4" opacity="0.82"/><path d="M584.5,384 Q625.7,464.3 657.9,520.6" fill="none" stroke="#0b181d" stroke-width="3" opacity="0.82"/><path d="M608.6,384 Q663.5,462.6 706.5,517.2" fill="none" stroke="#3a6e72" stroke-width="2.4" opacity="0.82"/><path d="M632.8,384 Q701.4,460.2 755.1,512.3" fill="none" stroke="#0b181d" stroke-width="3" opacity="0.82"/><path d="M656.9,384 Q739.3,457.0 803.7,506.0" fill="none" stroke="#3a6e72" stroke-width="2.4" opacity="0.82"/><path d="M681.0,384 Q777.2,452.9 852.3,497.9" fill="none" stroke="#0b181d" stroke-width="3" opacity="0.82"/><path d="M705.2,384 Q815.1,448.0 901.0,488.0" fill="none" stroke="#3a6e72" stroke-width="2.4" opacity="0.82"/><path d="M302,380 Q246.8,506 56,452" fill="none" stroke="#5c9394" stroke-width="7" stroke-linecap="round"/><path d="M722,380 Q777.2,506 968,452" fill="none" stroke="#5c9394" stroke-width="7" stroke-linecap="round"/><circle cx="56" cy="452" r="7" fill="url(#goldGrad)" stroke="#1b140a" stroke-width="2.5"/><circle cx="968" cy="452" r="7" fill="url(#goldGrad)" stroke="#1b140a" stroke-width="2.5"/><path d="M78,472 Q211.44,532 512,528 Q812.56,532 946,472" fill="none" stroke="#d8a245" stroke-width="4" opacity="0.9"/><g stroke="#160d0b" stroke-width="3.5">
+    <rect x="336" y="308" width="352" height="78" fill="#6b1d17"/>
+    <rect x="328" y="302" width="368" height="14" fill="url(#goldGrad)"/>
+    <rect x="344" y="324" width="44" height="44" rx="3" fill="#211715" stroke="#d8a144" stroke-width="3"/>
+       <line x1="366" y1="324" x2="366" y2="368" stroke="#a67428" stroke-width="2"/>
+       <line x1="344" y1="346" x2="388" y2="346" stroke="#a67428" stroke-width="2"/><rect x="412" y="324" width="44" height="44" rx="3" fill="#211715" stroke="#d8a144" stroke-width="3"/>
+       <line x1="434" y1="324" x2="434" y2="368" stroke="#a67428" stroke-width="2"/>
+       <line x1="412" y1="346" x2="456" y2="346" stroke="#a67428" stroke-width="2"/><rect x="490" y="324" width="44" height="44" rx="3" fill="#211715" stroke="#d8a144" stroke-width="3"/>
+       <line x1="512" y1="324" x2="512" y2="368" stroke="#a67428" stroke-width="2"/>
+       <line x1="490" y1="346" x2="534" y2="346" stroke="#a67428" stroke-width="2"/><rect x="568" y="324" width="44" height="44" rx="3" fill="#211715" stroke="#d8a144" stroke-width="3"/>
+       <line x1="590" y1="324" x2="590" y2="368" stroke="#a67428" stroke-width="2"/>
+       <line x1="568" y1="346" x2="612" y2="346" stroke="#a67428" stroke-width="2"/><rect x="636" y="324" width="44" height="44" rx="3" fill="#211715" stroke="#d8a144" stroke-width="3"/>
+       <line x1="658" y1="324" x2="658" y2="368" stroke="#a67428" stroke-width="2"/>
+       <line x1="636" y1="346" x2="680" y2="346" stroke="#a67428" stroke-width="2"/>
+  </g><path d="M216,312 Q512,328 808,312 L778,288 L246,288 Z" fill="url(#eaveUnder)" stroke="#160c09" stroke-width="3.5"/><path d="M 494,148
+      Q 355.4,290 186,260
+      Q 277.28,320 512,316
+      Q 746.72,320 838,260
+      Q 668.6,290 530,148 Z" fill="url(#roofGrad)" stroke="#0c171b" stroke-width="5" stroke-linejoin="round"/><path d="M495.4,152 Q348.3,228.5 225.1,281.0" fill="none" stroke="#3a6e72" stroke-width="2.4" opacity="0.82"/><path d="M497.5,152 Q368.7,233.0 261.0,290.0" fill="none" stroke="#0b181d" stroke-width="3" opacity="0.82"/><path d="M499.6,152 Q389.2,236.7 296.8,297.5" fill="none" stroke="#3a6e72" stroke-width="2.4" opacity="0.82"/><path d="M501.6,152 Q409.7,239.7 332.7,303.3" fill="none" stroke="#0b181d" stroke-width="3" opacity="0.82"/><path d="M503.7,152 Q430.1,241.9 368.6,307.7" fill="none" stroke="#3a6e72" stroke-width="2.4" opacity="0.82"/><path d="M505.8,152 Q450.6,243.4 404.4,310.9" fill="none" stroke="#0b181d" stroke-width="3" opacity="0.82"/><path d="M507.9,152 Q471.1,244.4 440.3,312.8" fill="none" stroke="#3a6e72" stroke-width="2.4" opacity="0.82"/><path d="M509.9,152 Q491.5,244.9 476.1,313.8" fill="none" stroke="#0b181d" stroke-width="3" opacity="0.82"/><path d="M512.0,152 Q512.0,245.0 512.0,314.0" fill="none" stroke="#3a6e72" stroke-width="2.4" opacity="0.82"/><path d="M514.1,152 Q532.5,244.9 547.9,313.8" fill="none" stroke="#0b181d" stroke-width="3" opacity="0.82"/><path d="M516.1,152 Q552.9,244.4 583.7,312.8" fill="none" stroke="#3a6e72" stroke-width="2.4" opacity="0.82"/><path d="M518.2,152 Q573.4,243.4 619.6,310.9" fill="none" stroke="#0b181d" stroke-width="3" opacity="0.82"/><path d="M520.3,152 Q593.9,241.9 655.4,307.7" fill="none" stroke="#3a6e72" stroke-width="2.4" opacity="0.82"/><path d="M522.4,152 Q614.3,239.7 691.3,303.3" fill="none" stroke="#0b181d" stroke-width="3" opacity="0.82"/><path d="M524.4,152 Q634.8,236.7 727.2,297.5" fill="none" stroke="#3a6e72" stroke-width="2.4" opacity="0.82"/><path d="M526.5,152 Q655.3,233.0 763.0,290.0" fill="none" stroke="#0b181d" stroke-width="3" opacity="0.82"/><path d="M528.6,152 Q675.7,228.5 798.9,281.0" fill="none" stroke="#3a6e72" stroke-width="2.4" opacity="0.82"/><path d="M494,148 Q316.4,296 172,246" fill="none" stroke="#5c9394" stroke-width="7" stroke-linecap="round"/><path d="M530,148 Q707.6,296 852,246" fill="none" stroke="#5c9394" stroke-width="7" stroke-linecap="round"/><circle cx="172" cy="246" r="7" fill="url(#goldGrad)" stroke="#1b140a" stroke-width="2.5"/><circle cx="852" cy="246" r="7" fill="url(#goldGrad)" stroke="#1b140a" stroke-width="2.5"/><path d="M194,266 Q290.32,322 512,318 Q733.6800000000001,322 830,266" fill="none" stroke="#d8a245" stroke-width="4" opacity="0.9"/><g stroke="#291a08" stroke-width="3.5">
+    <ellipse cx="512" cy="148" rx="34" ry="12" fill="url(#goldGrad)"/>
+    <circle cx="512" cy="126" r="22" fill="url(#goldGrad)"/>
+    <circle cx="512" cy="98" r="14" fill="url(#goldGrad)"/>
+    <polygon points="512,54 504,88 520,88" fill="url(#goldGrad)"/>
+  </g>
+</svg>

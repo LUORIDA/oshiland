@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="768" viewBox="0 0 512 768">
+<defs>
+    <linearGradient id="steleRock" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#5d6f74"/>
+      <stop offset="55%" stop-color="#3a494f"/>
+      <stop offset="100%" stop-color="#202a2f"/>
+    </linearGradient>
+    <linearGradient id="runeGlow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#9cfff6"/>
+      <stop offset="100%" stop-color="#35d9cf"/>
+    </linearGradient>
+  </defs>
+<g stroke="#11191d" stroke-width="4.5" stroke-linejoin="round">
+    <!-- Cracked ancient stone plinth -->
+    <polygon points="112,685 400,685 424,735 88,735" fill="#3a4a50"/>
+    <polygon points="140,640 372,640 392,685 120,685" fill="#4f6268"/>
+    <!-- Tall weathered sword-shaped monolith stele with chipped notches -->
+    <polygon points="184,640 174,230 218,124 256,64 298,136 334,218 326,410 314,432 328,465 322,640" fill="url(#steleRock)"/>
+    <!-- Side facet shadow -->
+    <polygon points="256,64 298,136 334,218 322,640 286,640 292,165" fill="#1d282d" opacity="0.52"/>
+    <!-- Weathered cracks -->
+    <path d="M180,320 L224,342 L208,378 M325,270 L282,298 L296,336" fill="none" stroke="#151f24" stroke-width="3.5"/>
+    <!-- Glowing carved Daoist talisman runes down center -->
+    <g stroke="url(#runeGlow)" stroke-width="5" fill="none" stroke-linecap="round">
+      <path d="M256,160 L256,555"/>
+      <path d="M226,215 L286,215 M232,248 L280,248 M256,215 L234,275 M256,215 L278,275"/>
+      <circle cx="256" cy="335" r="24"/>
+      <path d="M228,395 L284,395 M234,428 L278,428 M240,462 L272,462 M236,515 Q256,490 276,515"/>
+    </g>
+    <!-- Creeping malachite moss patches -->
+    <path d="M148,645 Q172,592 212,616 Q234,585 268,618 Q295,602 326,645 Z" fill="#2c6f52" stroke="#123024" stroke-width="3"/>
+    <path d="M178,278 Q202,256 220,285 Q198,302 178,278 Z" fill="#2e7556" stroke="#123024" stroke-width="2.5"/>
+  </g>
+</svg>

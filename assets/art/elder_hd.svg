@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="640" viewBox="0 0 512 640">
+<defs>
+    <linearGradient id="elderBlue" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#3c568a"/>
+      <stop offset="60%" stop-color="#243761"/>
+      <stop offset="100%" stop-color="#14203b"/>
+    </linearGradient>
+    <linearGradient id="eGold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fce088"/>
+      <stop offset="100%" stop-color="#b57d26"/>
+    </linearGradient>
+  </defs>
+<g stroke="#121720" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Flowing Indigo Daoist Elder Robe -->
+    <path d="M188,225 Q256,210 324,225 L360,582 Q256,608 152,582 Z" fill="url(#elderBlue)"/>
+    <!-- Gold Embroidered Hem & Center Taoist Trim -->
+    <path d="M158,546 Q256,570 354,546 L360,582 Q256,608 152,582 Z" fill="url(#eGold)"/>
+    <path d="M238,348 L274,348 L280,584 L232,584 Z" fill="#182747"/>
+    <path d="M256,356 L256,578" stroke="#f0c869" stroke-width="3.5" stroke-dasharray="12,10"/>
+
+    <!-- Wide Flowing Sleeves -->
+    <path d="M190,235 C135,265 112,340 112,415 Q158,432 196,396 Z" fill="url(#elderBlue)"/>
+    <path d="M322,235 C378,265 400,340 400,415 Q354,432 316,396 Z" fill="url(#elderBlue)"/>
+
+    <!-- Gold Belt -->
+    <rect x="190" y="338" width="132" height="26" rx="5" fill="url(#eGold)"/>
+    <circle cx="256" cy="351" r="10" fill="#6bf5eb"/>
+
+    <!-- Horsetail Whisk (拂尘) in right hand -->
+    <line x1="362" y1="335" x2="395" y2="215" stroke="#a66f22" stroke-width="9"/>
+    <path d="M395,215 C362,175 372,115 412,92 C432,126 446,178 410,222 Z" fill="#edf2ee"/>
+    <path d="M395,210 Q395,155 410,115 M404,212 Q418,162 422,124" fill="none" stroke="#a8b8b5" stroke-width="3"/>
+
+    <!-- Head, White Hair Bun & Jade Hairpin -->
+    <ellipse cx="256" cy="112" rx="34" ry="26" fill="#e8ecea"/>
+    <line x1="204" y1="110" x2="308" y2="110" stroke="#62ede4" stroke-width="6"/>
+    <rect x="242" y="88" width="28" height="22" rx="4" fill="url(#eGold)"/>
+    <ellipse cx="256" cy="176" rx="40" ry="46" fill="#f0d0b4"/>
+    <!-- Wise Eyebrows & Eyes -->
+    <path d="M228,162 Q238,155 248,162 M264,162 Q274,155 284,162" fill="none" stroke="#e8ecea" stroke-width="5"/>
+    <circle cx="238" cy="172" r="4" fill="#141a24"/>
+    <circle cx="274" cy="172" r="4" fill="#141a24"/>
+    <!-- Long Flowing White Immortal Beard draped over chest -->
+    <path d="M224,196 Q256,204 288,196 Q296,265 256,326 Q216,265 224,196 Z" fill="#eff2f0"/>
+    <path d="M242,212 Q245,265 252,308 M270,212 Q267,265 260,308" fill="none" stroke="#b5c2c0" stroke-width="3"/>
+  </g>
+</svg>

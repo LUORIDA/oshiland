@@ -1,0 +1,17 @@
+# 方向 2：山脚古镇·青石主街目标概念图 v2 归档
+- 状态：待用户审批确认（尚未改动主场景布局）
+- 生成时间：2026-12-14
+- ChatGPT 会话：https://chatgpt.com/c/6b1f4186-3a70-83e8-8a8d-bc5677496480
+- 成图文件：blender_assets/market_review/town_mainstreet_concept_v2.png (1672x941 PNG, 3.41MB)
+- 配套总平面图：blender_assets/market_review/town_master_plan_v2.png (1600x1040 PNG)
+- 附带参考图：
+  1. blender_assets/market_review/enclosure_trio_pixel_gameplay.png
+  2. blender_assets/verification/market_inn.png
+  3. assets/sprites/hero_ws/idle_d0.png
+  4. blender_assets/market_review/town_master_plan_v2.png
+- 核心规划要点：
+  - 利用山脚现有 48m x 28m 平地（Y=-6.50m，不改动山阶/观景台/问道亭）；
+  - 全镇统一 0° 正交街巷轴线（5.6m 宽东西向青石板主街 + 街心古樟青石广场）；
+  - 街北连续青瓦临街建筑群：西街民居 → 青瓦打铁铺 → 青瓦百货布庄 → 古镇木牌楼+问道山阶 → 垂柳+矮院墙+果蔬摊 → 二层可入内客栈 → 完全敞开的檐下柴棚 → 东街民居；
+  - 街南低矮石木花台栏杆（≤0.9m 不遮挡 23° 镜头视线）+ 双石灯 + 东西街角民居；
+  - 第二排后景错落民居屋脊封死背景草坡，彻底消除“空草坪摆布棚”感。

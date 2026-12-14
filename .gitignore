@@ -1,0 +1,51 @@
+# Secrets & local environment
+.env
+.env.local
+
+# Godot engine caches & exported build artifacts
+.godot/
+dist/
+*.translation
+
+# Python / OS / temporary files
+__pycache__/
+*.pyc
+*.tmp
+*.bak
+Thumbs.db
+.DS_Store
+
+# Local agent machine config / session memory
+.capybala/
+.workbuddy/
+
+# Root-level verification screenshots & performance logs
+/*.png
+/*.png.import
+/perf_*.log
+
+# Heavy regenerable Blender backups, verification captures & review binaries
+# (All *.py / *.mjs / *.gd build scripts and *.md / *.txt prompt records remain tracked)
+blender_assets/backup_*/
+blender_assets/verification/
+blender_assets/tree_review/
+blender_assets/*.blend
+blender_assets/*.blend1
+blender_assets/*.glb
+blender_assets/*.png
+blender_assets/*.jpg
+blender_assets/*.webp
+blender_assets/*.log
+blender_assets/market_review/*.blend
+blender_assets/market_review/*.blend1
+blender_assets/market_review/*.glb
+blender_assets/market_review/*.png
+blender_assets/market_review/*.jpg
+blender_assets/market_review/*.webp
+blender_assets/market_review/*.log
+blender_assets/market_review/**/*.png
+blender_assets/market_review/**/*.jpg
+blender_assets/market_review/**/*.webp
+blender_assets/market_review/**/*.glb
+blender_assets/market_review/**/*.blend
+blender_assets/market_review/**/*.log
