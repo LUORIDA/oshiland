@@ -109,6 +109,6 @@ Pixel Landscape 16-bit style modular low ancient-town street parapet planter wit
 - Master Style Anchor: `assets/refs/market_grower_ref.png`, `assets/refs/npc_elder_ref.png`, `assets/refs/npc_innkeeper_ref.png` -> 112 size-locked `96x96` sprites (`targetH=69px`, `y=89` boot baseline) sliced via `blender_assets/slice_ws_hero_v2.mjs`:
   - **Idle Master (`hero_v2_idle_ref.png`)**: `https://chatgpt.com/c/6b1f9c73-aeb0-83e8-af5b-b0a1c3cd2f9f`
   - **Walk Stride A (`hero_v2_walk_a_ref.png`)**: `https://chatgpt.com/c/6b1f9d7d-3450-83ee-8df4-5ecca0477506`
-  - **Walk Stride B (`hero_v2_walk_b_ref.png`)**: `https://chatgpt.com/c/6b1f9d84-ca5c-83ee-aeab-e415e1102912`
+  - **Walk Stride B (`hero_v2_walk_b_ref.png` opposite-arm/leg fix)**: `https://chatgpt.com/c/6b1fa316-9c58-83e8-8e27-24fd5a5038ea`
   - **Sword-Seal / Flight (`hero_v2_sword_seal_ref.png`)**: `https://chatgpt.com/c/6b1f9d8b-4cac-83ee-9ee5-8d93c184b00b`
   - **Light-Footed Jump (`hero_v2_jump_ref.png`)**: `https://chatgpt.com/c/6b1f9d90-c7e8-83ec-b575-a63296b7a59f`

@@ -1,7 +1,7 @@
 extends CharacterBody3D
 class_name CultivatorPlayer
 
-@export var walk_speed := 5.0
+@export var walk_speed := 4.25
 @export var jump_velocity := 9.2
 @export var flight_speed := 16.5
 @export var vertical_flight_speed := 9.5
@@ -561,12 +561,18 @@ func _physics_process(delta: float) -> void:
 			velocity.z = lerpf(velocity.z, 0.0, minf(1.0, delta * 24.0))
 		else:
 			var has_input := move_dir.length() > 0.05
-			var accel_rate := (24.0 if has_input else 32.0) if is_on_floor() else (8.5 if has_input else 4.0)
-			velocity.x = lerpf(velocity.x, move_dir.x * walk_speed, minf(1.0, delta * accel_rate))
-			velocity.z = lerpf(velocity.z, move_dir.z * walk_speed, minf(1.0, delta * accel_rate))
-			if not has_input and is_on_floor() and Vector2(velocity.x, velocity.z).length() < 0.12:
-				velocity.x = 0.0
-				velocity.z = 0.0
+			if is_on_floor():
+				# Crisp zero-ice HD-2D ground traction: snappy start & immediate planted stop!
+				var rate := 44.0 if has_input else 68.0
+				var cur_h := Vector2(velocity.x, velocity.z)
+				var tgt_h := Vector2(move_dir.x, move_dir.z) * walk_speed
+				var next_h := cur_h.move_toward(tgt_h, rate * delta)
+				velocity.x = next_h.x
+				velocity.z = next_h.y
+			else:
+				var air_rate := 8.5 if has_input else 3.5
+				velocity.x = lerpf(velocity.x, move_dir.x * walk_speed, minf(1.0, delta * air_rate))
+				velocity.z = lerpf(velocity.z, move_dir.z * walk_speed, minf(1.0, delta * air_rate))
 
 		if is_on_floor():
 			coyote_timer = 0.12
@@ -854,24 +860,24 @@ func _animate_hero(delta: float, move_amt: float) -> void:
 		hero_mat.set_shader_parameter("wind_speed", 4.6)
 		contact_shadow.visible = true
 		contact_shadow_mat.set_shader_parameter("shadow_opacity", 0.45)
-	elif move_amt > 0.08 or hspeed > 0.55:
-		# TRUE 6-FRAME OPPOSITE-ARM/LEG WALK LOCKED TO GROUND SPEED (alternating start foot on quick re-steps!)
+	elif move_amt > 0.08 or hspeed > 1.35:
+		# DISTANCE-LOCKED 4-BEAT WALK CYCLE (Stride A -> Passing -> Stride B -> Passing):
+		# Advances strictly by real horizontal meters traveled (0.46m per phase -> zero foot-slip on flats & stairs!).
 		if walk_frame_idx < 0:
 			if walk_stop_timer < 0.35:
-				walk_start_half = 3 - walk_start_half
+				walk_start_half = 2 - walk_start_half
 			else:
 				walk_start_half = 0
 			walk_anim_time = float(walk_start_half)
 		walk_stop_timer = 0.0
-		var speed_ratio := clampf(hspeed / maxf(0.1, walk_speed), 0.50, 1.25)
-		walk_anim_time += delta * 10.2 * speed_ratio
-		walk_frame_idx = int(floor(walk_anim_time)) % 6
-		# Subtle continuous double-frequency sine walk rhythm
-		hover = absf(sin(walk_anim_time * (PI / 3.0))) * 0.016
+		walk_anim_time += (maxf(hspeed, 1.4) * delta) / 0.46
+		walk_frame_idx = int(floor(walk_anim_time)) % 4
+		# Keep boots firmly planted on flagstones (vertical 1px passing bounce lives strictly on the pixel grid!)
+		hover = 0.0
 		hero_mat.set_shader_parameter("wind_amount", 0.004)
 		hero_mat.set_shader_parameter("wind_speed", 3.6)
 		contact_shadow.visible = true
-		contact_shadow_mat.set_shader_parameter("shadow_opacity", 0.43)
+		contact_shadow_mat.set_shader_parameter("shadow_opacity", 0.44)
 	else:
 		walk_stop_timer += delta
 		walk_anim_time = 0.0
@@ -924,11 +930,11 @@ func _update_camera(delta: float) -> void:
 		if camera:
 			camera.fov = lerpf(camera.fov, GROUND_FOV, delta * 5.0)
 
-		# Expanded real-world diorama follow covering BOTH 问道亭 Peak AND the entire Mountain-Foot Clearing!
-		var desired_p := global_position + Vector3(-1.15, 1.05, -0.45)
+		# Crisp, responsive diorama follow centered tightly on the hero (eliminates camera-lag drift feel!)
+		var desired_p := global_position + Vector3(0.0, 1.05, -0.35)
 		desired_p.x = clampf(desired_p.x, -26.0, 34.0)
 		desired_p.z = clampf(desired_p.z, -12.0, 46.0)
-		camera_pivot.position = camera_pivot.position.lerp(desired_p, delta * 5.2)
+		camera_pivot.position = camera_pivot.position.lerp(desired_p, 1.0 - exp(-11.5 * delta))
 
 	camera_pivot.rotation.y = cam_yaw
 	_apply_camera_offset(false)

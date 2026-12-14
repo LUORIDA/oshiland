@@ -238,9 +238,15 @@ function to8Dir(poses5) {
 }
 
 // Strict 69px hero height & y=89 boot baseline — 100% locked to NPCs (npc_elder=69px, market_grower=71px)!
-const idle8 = to8Dir(extractFivePoses('hero_v2_idle_ref.png',       69, 89));
-const wA8   = to8Dir(extractFivePoses('hero_v2_walk_a_ref.png',     69, 89));
-const wB8   = to8Dir(extractFivePoses('hero_v2_walk_b_ref.png',     69, 89));
+const idle5 = extractFivePoses('hero_v2_idle_ref.png',       69, 89);
+const wA5   = extractFivePoses('hero_v2_walk_a_ref.png',     69, 89);
+const wB5   = extractFivePoses('hero_v2_walk_b_ref.png',     69, 89);
+// Exact mathematical left-right stride flip for straight Front (pose 0) and straight Back (pose 4)!
+wB5[0] = flipX(wA5[0]);
+wB5[4] = flipX(wA5[4]);
+const idle8 = to8Dir(idle5);
+const wA8   = to8Dir(wA5);
+const wB8   = to8Dir(wB5);
 const seal8 = to8Dir(extractFivePoses('hero_v2_sword_seal_ref.png', 69, 89));
 const jmp8  = to8Dir(extractFivePoses('hero_v2_jump_ref.png',       67, 86)); // slightly tucked airborne feet!
 
@@ -252,14 +258,17 @@ for (let d = 0; d < 8; d++) {
   savePNG(new URL(`idle_d${d}.png`, OUT_DIR), 96, 96, idle8[d]); written++;
   savePNG(new URL(`cmd_d${d}.png`,  OUT_DIR), 96, 96, seal8[d]); written++;
 
-  // Silky 6-frame alternating classic 16-bit walk cycle (zero size pop, crisp bounce!)
+  // Crisp 4-beat zero-hold classic 16-bit walk cycle (Stride A -> Passing -1px -> Stride B -> Passing -1px)
+  // Zero consecutive frozen stride frames -> rock-solid planted footsteps with zero ice-skating!
+  // Slots f4 & f5 mirror f0/f1 cleanly for legacy compatibility.
+  const passFrame = shiftXY(idle8[d], 0, -1);
   const walkFrames = [
     wA8[d],
-    shiftXY(wA8[d], 0, -1),
-    shiftXY(idle8[d], 0, -1),
+    passFrame,
     wB8[d],
-    shiftXY(wB8[d], 0, -1),
-    shiftXY(idle8[d], 0, -1),
+    passFrame,
+    wA8[d],
+    passFrame,
   ];
   for (let f = 0; f < 6; f++) {
     savePNG(new URL(`walk_d${d}_f${f}.png`, OUT_DIR), 96, 96, walkFrames[f]); written++;
