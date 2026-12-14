@@ -74,8 +74,8 @@ func _ready() -> void:
 	player.position = Vector3(3.60, 0.02, 0.90)
 	player.cam_yaw = CultivatorPlayer.GROUND_LOCKED_YAW
 	player.cam_pitch = CultivatorPlayer.GROUND_LOCKED_PITCH
-	player.cam_dist = 23.0
-	player.ground_cam_dist = 23.0
+	player.cam_dist = 19.2
+	player.ground_cam_dist = 19.2
 	player.cam_attributes = shared_cam_attr
 	add_child(player)
 	player.add_to_group("market_visitor")
@@ -208,12 +208,12 @@ func _setup_environment() -> void:
 	# Authentic 《逸剑风云决》 Strong Dual-Sided Tilt-Shift Miniature Depth-of-Field
 	shared_cam_attr = CameraAttributesPractical.new()
 	shared_cam_attr.dof_blur_near_enabled = true
-	shared_cam_attr.dof_blur_near_distance = 17.5
-	shared_cam_attr.dof_blur_near_transition = 5.2
+	shared_cam_attr.dof_blur_near_distance = 12.2
+	shared_cam_attr.dof_blur_near_transition = 6.0
 	shared_cam_attr.dof_blur_far_enabled = true
-	shared_cam_attr.dof_blur_far_distance = 30.0
-	shared_cam_attr.dof_blur_far_transition = 11.5
-	shared_cam_attr.dof_blur_amount = 0.064
+	shared_cam_attr.dof_blur_far_distance = 32.7
+	shared_cam_attr.dof_blur_far_transition = 14.0
+	shared_cam_attr.dof_blur_amount = 0.044
 	we.camera_attributes = shared_cam_attr
 
 	add_child(we)

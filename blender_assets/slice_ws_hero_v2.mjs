@@ -237,16 +237,26 @@ function to8Dir(poses5) {
   return out;
 }
 
-// Strict 69px hero height & y=89 boot baseline — 100% locked to NPCs (npc_elder=69px, market_grower=71px)!
-const idle5 = extractFivePoses('hero_v2_idle_ref.png',       69, 89);
-const wA5   = extractFivePoses('hero_v2_walk_a_ref.png',     69, 89);
-const wB5   = extractFivePoses('hero_v2_walk_b_ref.png',     69, 89);
-// Exact mathematical left-right stride flip for straight Front (pose 0) and straight Back (pose 4)!
-wB5[0] = flipX(wA5[0]);
-wB5[4] = flipX(wA5[4]);
-const idle8 = to8Dir(idle5);
-const wA8   = to8Dir(wA5);
-const wB8   = to8Dir(wB5);
+// Strict y=89 boot baseline across ALL 6 walk frames (boots stay 100% planted on ground, ZERO hopping!)
+// Natural biomechanical head-bob arc via ±1px stride stance height (69 contact -> 68 settle -> 70 upright passing):
+const idle5   = extractFivePoses('hero_v2_idle_ref.png',        69, 89);
+const wA5     = extractFivePoses('hero_v2_walk_a_ref.png',      69, 89);
+const wDownA5 = extractFivePoses('hero_v2_walk_down_a_ref.png', 68, 89);
+const wPassA5 = extractFivePoses('hero_v2_walk_pass_a_ref.png', 70, 89);
+const wB5     = extractFivePoses('hero_v2_walk_b_ref.png',      69, 89);
+const wDownB5 = extractFivePoses('hero_v2_walk_down_b_ref.png', 68, 89);
+const wPassB5 = extractFivePoses('hero_v2_walk_pass_b_ref.png', 70, 89);
+// Exact mathematical left-right symmetry across straight Front (pose 0) and straight Back (pose 4)!
+wB5[0]     = flipX(wA5[0]);     wB5[4]     = flipX(wA5[4]);
+wDownB5[0] = flipX(wDownA5[0]); wDownB5[4] = flipX(wDownA5[4]);
+wPassB5[0] = flipX(wPassA5[0]); wPassB5[4] = flipX(wPassA5[4]);
+const idle8   = to8Dir(idle5);
+const wA8     = to8Dir(wA5);
+const wDownA8 = to8Dir(wDownA5);
+const wPassA8 = to8Dir(wPassA5);
+const wB8     = to8Dir(wB5);
+const wDownB8 = to8Dir(wDownB5);
+const wPassB8 = to8Dir(wPassB5);
 const seal8 = to8Dir(extractFivePoses('hero_v2_sword_seal_ref.png', 69, 89));
 const jmp8  = to8Dir(extractFivePoses('hero_v2_jump_ref.png',       67, 86)); // slightly tucked airborne feet!
 
@@ -258,17 +268,15 @@ for (let d = 0; d < 8; d++) {
   savePNG(new URL(`idle_d${d}.png`, OUT_DIR), 96, 96, idle8[d]); written++;
   savePNG(new URL(`cmd_d${d}.png`,  OUT_DIR), 96, 96, seal8[d]); written++;
 
-  // Crisp 4-beat zero-hold classic 16-bit walk cycle (Stride A -> Passing -1px -> Stride B -> Passing -1px)
-  // Zero consecutive frozen stride frames -> rock-solid planted footsteps with zero ice-skating!
-  // Slots f4 & f5 mirror f0/f1 cleanly for legacy compatibility.
-  const passFrame = shiftXY(idle8[d], 0, -1);
+  // True 6-frame hand-drawn RPG walk cycle (ZERO idle statue frames!):
+  // f0 ContactA -> f1 WeightSettleA -> f2 KneeLiftPassA -> f3 ContactB -> f4 WeightSettleB -> f5 KneeLiftPassB
   const walkFrames = [
     wA8[d],
-    passFrame,
+    wDownA8[d],
+    wPassA8[d],
     wB8[d],
-    passFrame,
-    wA8[d],
-    passFrame,
+    wDownB8[d],
+    wPassB8[d],
   ];
   for (let f = 0; f < 6; f++) {
     savePNG(new URL(`walk_d${d}_f${f}.png`, OUT_DIR), 96, 96, walkFrames[f]); written++;

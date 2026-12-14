@@ -109,6 +109,10 @@ Pixel Landscape 16-bit style modular low ancient-town street parapet planter wit
 - Master Style Anchor: `assets/refs/market_grower_ref.png`, `assets/refs/npc_elder_ref.png`, `assets/refs/npc_innkeeper_ref.png` -> 112 size-locked `96x96` sprites (`targetH=69px`, `y=89` boot baseline) sliced via `blender_assets/slice_ws_hero_v2.mjs`:
   - **Idle Master (`hero_v2_idle_ref.png`)**: `https://chatgpt.com/c/6b1f9c73-aeb0-83e8-af5b-b0a1c3cd2f9f`
   - **Walk Stride A (`hero_v2_walk_a_ref.png`)**: `https://chatgpt.com/c/6b1f9d7d-3450-83ee-8df4-5ecca0477506`
+  - **Walk Down/Recoil A (`hero_v2_walk_down_a_ref.png`)**: `https://chatgpt.com/c/6b1fa6b3-36a0-83ec-8721-13208fbaad6e`
+  - **Walk Knee-Lift Passing A (`hero_v2_walk_pass_a_ref.png`)**: `https://chatgpt.com/c/6b1fa6bd-4e34-83ec-9412-6c4798a60d84`
   - **Walk Stride B (`hero_v2_walk_b_ref.png` opposite-arm/leg fix)**: `https://chatgpt.com/c/6b1fa316-9c58-83e8-8e27-24fd5a5038ea`
+  - **Walk Down/Recoil B (`hero_v2_walk_down_b_ref.png`)**: `https://chatgpt.com/c/6b1fa6c2-a178-83ec-b8ef-9fa0a2328629`
+  - **Walk Knee-Lift Passing B (`hero_v2_walk_pass_b_ref.png`)**: `https://chatgpt.com/c/6b1fa6ca-faa0-83ee-8f0f-9da2a5065333`
   - **Sword-Seal / Flight (`hero_v2_sword_seal_ref.png`)**: `https://chatgpt.com/c/6b1f9d8b-4cac-83ee-9ee5-8d93c184b00b`
   - **Light-Footed Jump (`hero_v2_jump_ref.png`)**: `https://chatgpt.com/c/6b1f9d90-c7e8-83ec-b575-a63296b7a59f`

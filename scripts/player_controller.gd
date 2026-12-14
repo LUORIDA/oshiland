@@ -37,8 +37,8 @@ const FLIGHT_FOV := 32.5
 
 var cam_yaw := GROUND_LOCKED_YAW
 var cam_pitch := GROUND_LOCKED_PITCH
-var cam_dist := 23.0
-var ground_cam_dist := 23.0
+var cam_dist := 19.2
+var ground_cam_dist := 19.2
 var flight_cam_dist := 28.5
 var ground_peek_yaw := 0.0
 var ground_peek_pitch := 0.0
@@ -199,12 +199,12 @@ func _setup_pixel_hero() -> void:
 	col.position.y = 0.775
 	add_child(col)
 
-	# Authentic 《逸剑风云决》 96x96 Dot-Art Billboard (1.58m x 1.58m -> character height ~1.35m, exact HD-2D diorama scale!)
+	# Authentic 《逸剑风云决》 96x96 Dot-Art Billboard (1.88m x 1.88m -> ~1.35m visible height, crystal-clear HD-2D scale!)
 	# Visible quad faces Camera with cast_shadow OFF; dedicated invisible sun-facing proxy casts a full 360°-stable shadow!
 	hero_quad = MeshInstance3D.new()
 	var qm := QuadMesh.new()
-	qm.size = Vector2(1.58, 1.58)
-	qm.center_offset = Vector3(0.0, 0.67, 0.0) # Exact millimeter footing match with all 5 Town/Summit NPCs!
+	qm.size = Vector2(1.88, 1.88)
+	qm.center_offset = Vector3(0.0, 0.80, 0.0) # Exact millimeter footing match with all 5 Town/Summit NPCs!
 	hero_quad.mesh = qm
 	hero_quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
@@ -243,7 +243,7 @@ func _setup_pixel_hero() -> void:
 	contact_shadow = MeshInstance3D.new()
 	contact_shadow.top_level = true
 	var cplane := PlaneMesh.new()
-	cplane.size = Vector2(0.64, 0.58)
+	cplane.size = Vector2(0.74, 0.66)
 	contact_shadow.mesh = cplane
 	contact_shadow.position = Vector3(0.0, 0.02, 0.0)
 	contact_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -384,7 +384,7 @@ func _get_follow_sword_pos() -> Vector3:
 	var fwd := Vector3(sin(hero_yaw), 0.0, cos(hero_yaw))
 	var right := Vector3(cos(hero_yaw), 0.0, -sin(hero_yaw))
 	var bob := sin(anim_timer * 2.4) * 0.055
-	return global_position - fwd * 0.56 + right * 0.30 + Vector3(0.0, 0.96 + bob, 0.0)
+	return global_position - fwd * 0.60 + right * 0.34 + Vector3(0.0, 1.12 + bob, 0.0)
 
 func _setup_camera() -> void:
 	camera_pivot = Node3D.new()
@@ -424,12 +424,12 @@ func _update_dynamic_tilt_shift_dof() -> void:
 		cam_attributes.dof_blur_far_transition = 22.0
 		cam_attributes.dof_blur_amount = lerpf(cam_attributes.dof_blur_amount, 0.022, 0.08)
 	else:
-		# Authentic 《逸剑风云决》 strong miniature tilt-shift diorama bokeh centered on pixel hero!
-		cam_attributes.dof_blur_near_distance = maxf(2.0, focus_d - 4.8)
-		cam_attributes.dof_blur_near_transition = 5.2
-		cam_attributes.dof_blur_far_distance = focus_d + 7.2
-		cam_attributes.dof_blur_far_transition = 11.5
-		cam_attributes.dof_blur_amount = lerpf(cam_attributes.dof_blur_amount, 0.068, 0.08)
+		# Crisp 《逸剑风云决》 tilt-shift diorama bokeh: wide razor-sharp mid-plane keeps hero AND nearby town NPCs crystal clear!
+		cam_attributes.dof_blur_near_distance = maxf(2.0, focus_d - 7.0)
+		cam_attributes.dof_blur_near_transition = 6.0
+		cam_attributes.dof_blur_far_distance = focus_d + 13.5
+		cam_attributes.dof_blur_far_transition = 14.0
+		cam_attributes.dof_blur_amount = lerpf(cam_attributes.dof_blur_amount, 0.044, 0.08)
 
 func _setup_trail() -> void:
 	trail_mesh = ImmediateMesh.new()
@@ -456,12 +456,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			if is_flying:
 				flight_cam_dist = clampf(flight_cam_dist - 2.0, 11.5, 46.0)
 			else:
-				ground_cam_dist = clampf(ground_cam_dist - 1.6, 14.5, 30.0)
+				ground_cam_dist = clampf(ground_cam_dist - 1.5, 13.5, 29.0)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN and event.pressed:
 			if is_flying:
 				flight_cam_dist = clampf(flight_cam_dist + 2.0, 11.5, 46.0)
 			else:
-				ground_cam_dist = clampf(ground_cam_dist + 1.6, 14.5, 30.0)
+				ground_cam_dist = clampf(ground_cam_dist + 1.5, 13.5, 29.0)
 	elif event is InputEventMouseMotion and rotating_cam:
 		var motion: Vector2 = event.relative * look_sensitivity
 		if invert_look_y:
@@ -861,23 +861,23 @@ func _animate_hero(delta: float, move_amt: float) -> void:
 		contact_shadow.visible = true
 		contact_shadow_mat.set_shader_parameter("shadow_opacity", 0.45)
 	elif move_amt > 0.08 or hspeed > 1.35:
-		# DISTANCE-LOCKED 4-BEAT WALK CYCLE (Stride A -> Passing -> Stride B -> Passing):
-		# Advances strictly by real horizontal meters traveled (0.46m per phase -> zero foot-slip on flats & stairs!).
+		# TRUE 6-FRAME DISTANCE-LOCKED WALK CYCLE (ContactA -> SettleA -> KneeLiftA -> ContactB -> SettleB -> KneeLiftB):
+		# Advances strictly by real horizontal meters traveled (0.34m/frame -> 12.5 FPS silky stride, zero foot-slip!).
 		if walk_frame_idx < 0:
 			if walk_stop_timer < 0.35:
-				walk_start_half = 2 - walk_start_half
+				walk_start_half = 3 - walk_start_half
 			else:
 				walk_start_half = 0
 			walk_anim_time = float(walk_start_half)
 		walk_stop_timer = 0.0
-		walk_anim_time += (maxf(hspeed, 1.4) * delta) / 0.46
-		walk_frame_idx = int(floor(walk_anim_time)) % 4
-		# Keep boots firmly planted on flagstones (vertical 1px passing bounce lives strictly on the pixel grid!)
+		walk_anim_time += (maxf(hspeed, 1.4) * delta) / 0.34
+		walk_frame_idx = int(floor(walk_anim_time)) % 6
+		# Keep boots firmly planted on flagstones (vertical stride arc lives strictly on the pixel grid!)
 		hover = 0.0
 		hero_mat.set_shader_parameter("wind_amount", 0.004)
 		hero_mat.set_shader_parameter("wind_speed", 3.6)
 		contact_shadow.visible = true
-		contact_shadow_mat.set_shader_parameter("shadow_opacity", 0.44)
+		contact_shadow_mat.set_shader_parameter("shadow_opacity", 0.46)
 	else:
 		walk_stop_timer += delta
 		walk_anim_time = 0.0
@@ -896,7 +896,7 @@ func _animate_hero(delta: float, move_amt: float) -> void:
 	if is_orb_character and spirit_orb_visual != null:
 		_app().animate_spirit_orb(spirit_orb_visual, anim_timer, is_flying, hover)
 	if chat_bubble_label != null and chat_bubble_label.visible:
-		chat_bubble_label.position.y = (1.88 if is_orb_character else 2.05) + hover
+		chat_bubble_label.position.y = (1.88 if is_orb_character else 2.30) + hover
 		chat_bubble_timer -= delta
 		if chat_bubble_timer <= 0.0:
 			chat_bubble_label.visible = false
@@ -1002,7 +1002,7 @@ func apply_saved_transform(pos: Vector3, yaw: float, flying: bool) -> void:
 		if flying:
 			camera_pivot.position = global_position + Vector3(0.0, 1.45, 0.0)
 		else:
-			var dp := global_position + Vector3(-1.15, 1.05, -0.45)
+			var dp := global_position + Vector3(0.0, 1.05, -0.35)
 			dp.x = clampf(dp.x, -26.0, 34.0)
 			dp.z = clampf(dp.z, -12.0, 46.0)
 			camera_pivot.position = dp

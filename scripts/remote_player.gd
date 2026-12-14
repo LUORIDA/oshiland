@@ -206,16 +206,16 @@ func trigger_remote_flight(flying: bool) -> void:
 
 func _build_hero_visual() -> void:
 	var qm := QuadMesh.new()
-	qm.size = Vector2(1.58, 1.58)
-	qm.center_offset = Vector3(0.0, 0.67, 0.0)
+	qm.size = Vector2(1.88, 1.88)
+	qm.center_offset = Vector3(0.0, 0.80, 0.0)
 
 	hero_quad = MeshInstance3D.new()
 	hero_quad.mesh = qm
 	hero_quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	hero_mat = ShaderMaterial.new()
 	hero_mat.shader = _cached_hero_shader
-	# Subtle celadon-tinted garment nuance so friends read harmoniously alongside the local player
-	hero_mat.set_shader_parameter("mood_tint", Color(0.89, 0.94, 0.98, 1.0))
+	# Clean readable celadon garment nuance matching local hero clarity
+	hero_mat.set_shader_parameter("mood_tint", Color(1.01, 1.05, 1.07, 1.0))
 	if _cached_idle.size() == 8 and _cached_idle[3] != null:
 		hero_mat.set_shader_parameter("sprite_tex", _cached_idle[3])
 	hero_quad.material_override = hero_mat
@@ -230,7 +230,7 @@ func _build_hero_visual() -> void:
 	contact_shadow = MeshInstance3D.new()
 	contact_shadow.top_level = true
 	var cplane := PlaneMesh.new()
-	cplane.size = Vector2(0.64, 0.58)
+	cplane.size = Vector2(0.74, 0.66)
 	contact_shadow.mesh = cplane
 	contact_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	contact_shadow_mat = ShaderMaterial.new()
@@ -241,7 +241,7 @@ func _build_hero_visual() -> void:
 func _build_nameplate() -> void:
 	name_label = Label3D.new()
 	name_label.text = dao_name
-	name_label.position = Vector3(0.0, 1.78, 0.0)
+	name_label.position = Vector3(0.0, 2.08, 0.0)
 	name_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	name_label.pixel_size = 0.0046
 	name_label.font_size = 38
@@ -404,9 +404,9 @@ func _process(delta: float) -> void:
 		hero_mat.set_shader_parameter("wind_speed", 5.8)
 		contact_shadow.visible = true
 	elif is_walking:
-		hover = 0.025 if (walk_frame_idx == 2 or walk_frame_idx == 5) else 0.0
+		hover = 0.0
 		hero_mat.set_shader_parameter("wind_amount", 0.004)
-		hero_mat.set_shader_parameter("wind_speed", 2.8)
+		hero_mat.set_shader_parameter("wind_speed", 3.6)
 		contact_shadow.visible = true
 	else:
 		hero_mat.set_shader_parameter("wind_amount", 0.003)
@@ -415,7 +415,7 @@ func _process(delta: float) -> void:
 	hero_mat.set_shader_parameter("hover_bob", hover)
 
 	if name_label != null:
-		name_label.position.y = (1.68 if is_orb_character else 1.78) + hover
+		name_label.position.y = (1.68 if is_orb_character else 2.08) + hover
 	if is_orb_character and spirit_orb_visual != null:
 		_app().animate_spirit_orb(spirit_orb_visual, anim_timer, is_flying, hover)
 	if chat_bubble_label != null and chat_bubble_label.visible:

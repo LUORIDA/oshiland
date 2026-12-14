@@ -306,7 +306,11 @@ func _on_dialogue_box_click(event: InputEvent) -> void:
 func open_dialogue_with_npc(npc: Node, instant_reveal: bool = false) -> void:
 	if npc == null:
 		return
+	if is_instance_valid(active_npc) and active_npc.has_method("set_talking_to"):
+		active_npc.set_talking_to(null)
 	active_npc = npc
+	if active_npc.has_method("set_talking_to"):
+		active_npc.set_talking_to(player)
 	showing_choices = false
 	_clear_choices()
 	prompt_panel.visible = false
@@ -331,6 +335,8 @@ func open_dialogue_with_npc(npc: Node, instant_reveal: bool = false) -> void:
 	_show_page(0, instant_reveal)
 
 func close_dialogue() -> void:
+	if is_instance_valid(active_npc) and active_npc.has_method("set_talking_to"):
+		active_npc.set_talking_to(null)
 	active_npc = null
 	showing_choices = false
 	_clear_choices()

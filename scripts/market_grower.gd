@@ -1,26 +1,35 @@
 extends StaticBody3D
 
 # A local ambient character. No account, networking, prompts or dialogue.
+# Minds her own produce stall autonomously without tracking passersby.
 var frames: Array[Texture2D]
 var figure: MeshInstance3D
 var cloth := ShaderMaterial.new()
 var direction := -1
 var facing := 0.0
-var visitor: Node3D
 var turn := 0.0
+var _t := 0.0
+var _step_idx := 0
+var _step_timer := 0.0
+const _STEPS := [
+	{"offset_deg": -125.0, "dur": 4.8, "busy": true},
+	{"offset_deg": -35.0,  "dur": 4.2, "busy": false},
+	{"offset_deg": 120.0,  "dur": 4.6, "busy": true},
+	{"offset_deg": 12.0,   "dur": 3.8, "busy": false},
+]
 
 func _ready() -> void:
 	frames = CharacterAppearance.load_sprite_pack("market_grower")["idle"]
 	var shape := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
-	capsule.height = 1.20
-	capsule.radius = 0.21
+	capsule.height = 1.38
+	capsule.radius = 0.24
 	shape.shape = capsule
-	shape.position.y = 0.60
+	shape.position.y = 0.69
 	add_child(shape)
 	var quad := QuadMesh.new()
-	quad.size = Vector2(1.58, 1.58)
-	quad.center_offset.y = 0.67
+	quad.size = Vector2(1.88, 1.88)
+	quad.center_offset.y = 0.80
 	cloth.shader = load("res://shaders/hd2d_pixel_hero.gdshader")
 	cloth.set_shader_parameter("sprite_tex", frames[0])
 	cloth.set_shader_parameter("breath", 0.011)
@@ -42,7 +51,7 @@ func _ready() -> void:
 			break
 	var shadow := MeshInstance3D.new()
 	var disc := PlaneMesh.new()
-	disc.size = Vector2(0.61, 0.54)
+	disc.size = Vector2(0.72, 0.64)
 	shadow.mesh = disc
 	shadow.position.y = 0.016
 	shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -52,22 +61,21 @@ func _ready() -> void:
 	add_child(shadow)
 
 func _process(delta: float) -> void:
+	_t += delta
 	var camera := get_viewport().get_camera_3d()
 	if not camera:
 		return
 	var offset := camera.global_position - global_position
 	figure.rotation.y = atan2(offset.x, offset.z)
-	# Only turn to visitors approaching the counter, never through the back wall.
-	if visitor == null:
-		visitor = get_tree().get_first_node_in_group("market_visitor") as Node3D
-	var desired := 0.0
-	if visitor:
-		var to_player := visitor.global_position - global_position
-		if to_player.length_squared() < 8.0 and absf(to_player.y) < 1.4:
-			var relative := wrapf(atan2(to_player.x, to_player.z) - facing, -PI, PI)
-			if absf(relative) < PI * 0.55:
-				desired = clampf(relative, -PI * 0.42, PI * 0.42)
-	turn = move_toward(turn, desired, 3.6 * delta)
+	var cur: Dictionary = _STEPS[_step_idx]
+	_step_timer += delta
+	if _step_timer >= float(cur["dur"]):
+		_step_timer = 0.0
+		_step_idx = (_step_idx + 1) % _STEPS.size()
+		cur = _STEPS[_step_idx]
+	var desired := deg_to_rad(float(cur["offset_deg"]))
+	turn = lerp_angle(turn, desired, minf(1.0, 2.2 * delta))
+	cloth.set_shader_parameter("hover_bob", maxf(0.0, sin(_t * 2.8)) * 0.008 if bool(cur["busy"]) else 0.0)
 	var angle := wrapf(facing + turn - camera.global_rotation.y, -PI, PI)
 	var sector := TAU / 8.0
 	if direction >= 0 and absf(wrapf(angle - direction * sector, -PI, PI)) < sector * 0.5 + deg_to_rad(5.0):
