@@ -85,3 +85,15 @@ Pixel Landscape 16-bit style modular low ancient-town street parapet planter wit
 - Saved to: `d:\project\XianxiaHD2D\assets\refs\ws_ground_flora_raw.png` -> `assets\textures\pixel\flora_atlas_pixel.png`
 - Swatches: `ws_steam_05.jpg`, `parapet_shrub_sprig.png`
 - Prompt: Wide 16:9 sprite sheet of FOUR separate 16-bit ground-cover flora clumps on pure `#FF00FF` (Wild Mountain Grass Tuft, Silvery Mountain Pampas Reeds/芦苇, Woodland Forest Fern, Low Wildflower Moss Bush) packed into a 2x2 atlas.
+
+## ws_aged_plaster_raw.png -> ws_aged_plaster.png (Wandering-Sword Town Architecture)
+- ChatGPT URL: `https://chatgpt.com/c/6b1f87f8-5244-83ee-a163-15ca4b89cb4a`
+- Saved to: `d:\project\XianxiaHD2D\assets\refs\ws_aged_plaster_raw.png` -> `assets\textures\pixel\ws_aged_plaster.png`
+- Swatches: `ws_steam_01.jpg`, `ws_steam_08.jpg`, `ws_plaza_flagstone.png`
+- Prompt: Square 1:1 full-bleed seamless 128x128 16-bit heavily weathered ancient Chinese mountain-town lime-plaster wall with dusty parchment-ash/taupe tones, vertical rainwater streaks, hairline cracks, and 2 small organic peeling plaster patches exposing worn clay bricks.
+
+## ws_dark_roof_tiles_raw.png -> ws_dark_roof_tiles.png (Wandering-Sword Town Architecture)
+- ChatGPT URL: `https://chatgpt.com/c/6b1f8800-cc74-83ee-9c09-90d82df1d85c`
+- Saved to: `d:\project\XianxiaHD2D\assets\refs\ws_dark_roof_tiles_raw.png` -> `assets\textures\pixel\ws_dark_roof_tiles.png`
+- Swatches: `ws_steam_08.jpg`, `ws_steam_01.jpg`, `inn_pan_tiles.png`
+- Prompt: Square 1:1 full-bleed seamless 128x128 16-bit 4x4 barrel-and-pan Chinese clay roof tiles in deep moody smoky charcoal-ink and weathered bronze-slate with dusty clay rims and sparse dark olive moss flecks.

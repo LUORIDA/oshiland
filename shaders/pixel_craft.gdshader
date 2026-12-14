@@ -25,11 +25,13 @@ uniform vec4 thread : source_color = vec4(0.94,0.77,0.49,1.0);
 varying vec3 pos;
 varying vec3 axis;
 varying vec3 world_pos;
+varying float building_seed;
 
 void vertex(){
 	pos = VERTEX;
 	axis = NORMAL;
 	world_pos = (MODEL_MATRIX * vec4(VERTEX,1.0)).xyz;
+	building_seed = fract(sin(dot(MODEL_MATRIX[3].xz, vec2(12.9898, 78.233))) * 43758.5453);
 	if(cloth && VERTEX.y > 2.0){
 		float free_edge = (1.0-smoothstep(0.7,1.45,abs(pos.x))) * smoothstep(0.18,0.90,abs(pos.z));
 		float phase = TIME*1.65+MODEL_MATRIX[3].x+pos.x*2.2;
@@ -78,13 +80,25 @@ void fragment(){
 			col = mix(col, vec3(0.11, 0.135, 0.145), band * 0.72);
 		}
 	} else if (plaster) {
-		// Mirror adjacent repeats so the plaster wash meets smoothly at the boundary.
-		vec2 mirrored = 1.0-abs(mod(uv,2.0)-1.0);
-		col = textureGrad(paint,mirrored,dFdx(uv),dFdy(uv)).rgb;
+		// Authentic 《逸剑风云决》 weathered ancient village lime-plaster wall:
+		// Crisp 16-bit cracked/aged plaster + damp rising plinth stain + deep under-eave shadow + per-building historic tone!
+		vec2 puv = uv + vec2(building_seed * 1.73, 0.0);
+		col = textureGrad(paint, puv, dFdx(uv), dFdy(uv)).rgb;
+		// Subtle per-building warm dusty ochre vs cool Huizhou ash variation (eliminates cookie-cutter white townhouses!)
+		vec3 wall_age = mix(vec3(0.86, 0.87, 0.84), vec3(0.96, 0.90, 0.79), building_seed);
+		col *= wall_age;
+		// Damp mossy stain creeping up from stone plinth (pos.y = 0.30..1.35)
+		vec2 wcell = floor(world_pos.xz * 10.0 + vec2(world_pos.y * 4.0));
+		float wnoise = sin(wcell.x * 1.3 + wcell.y * 0.9) * 0.5 + 0.5;
+		float plinth_damp = (1.0 - smoothstep(0.32, 1.18 + wnoise * 0.35, pos.y)) * (1.0 - a.y);
+		col = mix(col, col * vec3(0.68, 0.72, 0.65), plinth_damp * 0.65);
+		// Classic Wandering-Sword deep overhang soot/shadow band beneath eaves (1st & 2nd story rooflines)
+		float eave_band1 = smoothstep(2.15, 2.75, pos.y) * (1.0 - smoothstep(3.05, 3.35, pos.y));
+		float eave_band2 = smoothstep(4.85, 5.65, pos.y);
+		col *= 1.0 - 0.24 * max(eave_band1, eave_band2) * (1.0 - a.y);
 	} else if (timber) {
-		// Dressed architectural timber: calm straight planed grain (no mirrored bark swirls!)
-		// + crisp 48px/m staggered floorboards on horizontal decks, floors & tabletops.
-		vec3 timber_mid = lacquer ? vec3(0.48, 0.22, 0.16) : vec3(0.172, 0.0591, 0.0246);
+		// Deep weathered Chinese wuxia dark-walnut / aged-cedar architectural timber (matte, grounded, never glossy orange!)
+		vec3 timber_mid = lacquer ? vec3(0.48, 0.22, 0.16) : vec3(0.125, 0.072, 0.044);
 		if (!lacquer && a.y > 0.82) {
 			vec2 gp = floor(pos.xz * 48.0 + 0.5) / 48.0;
 			float pw = 0.30;
@@ -95,14 +109,14 @@ void fragment(){
 			float h = fract(sin(row * 78.233 + col_id * 37.719) * 43758.5453);
 			vec2 puv = vec2((gp.x + stag) * repeats * 0.62 + h * 3.17, gp.y * repeats * 1.15 + row * 0.37);
 			vec3 raw_w = textureGrad(paint, puv, dFdx(uv * 0.62), dFdy(uv * 1.15)).rgb;
-			col = mix(timber_mid, raw_w, 0.52);
-			col *= 0.92 + 0.16 * h;
+			col = mix(timber_mid, raw_w * vec3(0.72, 0.66, 0.60), 0.52);
+			col *= 0.90 + 0.16 * h;
 			float ry = fract(gp.y / pw) * pw;
 			float rx = fract((gp.x + stag) / pl) * pl;
 			float groove = float(ry < 0.022 || rx < 0.022);
 			float lip = float((ry >= 0.022 && ry < 0.044) || (rx >= 0.022 && rx < 0.044)) * (1.0 - groove);
-			col *= mix(1.0, 0.50, groove);
-			col *= mix(1.0, 1.10, lip);
+			col *= mix(1.0, 0.48, groove);
+			col *= mix(1.0, 1.08, lip);
 		} else {
 			vec2 tuv = vec2(uv.x * 0.72, uv.y * 1.18);
 			vec3 raw_w = textureGrad(paint, tuv, dFdx(tuv), dFdy(tuv)).rgb;
@@ -111,7 +125,10 @@ void fragment(){
 				float grain_l = dot(raw_w, vec3(0.30, 0.50, 0.20));
 				col = vec3(0.76 + (grain_l - 0.16) * 1.35);
 			} else {
-				col = mix(timber_mid, raw_w, 0.68);
+				// Weathered matte dark walnut timber with subtle damp darkening near footing
+				col = mix(timber_mid, raw_w * vec3(0.68, 0.62, 0.58), 0.66);
+				float wood_base_ao = mix(0.76, 1.0, smoothstep(0.0, 0.52, pos.y));
+				col *= wood_base_ao;
 			}
 		}
 	} else {
@@ -177,7 +194,7 @@ void fragment(){
 	// Cool bevel shade keeps small silhouettes clear against sunlit plaster.
 	float edge = pow(1.0-max(dot(normalize(NORMAL),VIEW),0.0),4.0);
 	ALBEDO = col*(1.0-(paving?0.06:0.22)*edge);
-	ROUGHNESS = gold || glaze ? 0.44 : (radial_roof ? 0.72 : (lacquer ? 0.56 : (roof ? 0.76 : (timber ? 0.74 : 0.90))));
-	SPECULAR = radial_roof ? 0.12 : (lacquer ? 0.22 : (timber ? 0.16 : sheen));
+	ROUGHNESS = gold || glaze ? 0.44 : (radial_roof ? 0.72 : (lacquer ? 0.56 : (roof ? 0.88 : (timber ? 0.88 : 0.92))));
+	SPECULAR = radial_roof ? 0.12 : (lacquer ? 0.22 : (timber ? 0.07 : sheen));
 	METALLIC = metal;
 }

@@ -424,13 +424,14 @@ func _run_market_tour() -> void:
 		player.cam_dist = shot[4]
 		player._apply_camera_offset(true)
 		player.sword_root.global_position = player._get_follow_sword_pos()
-		for frame in range(32):
+		for frame in range(12):
 			await RenderingServer.frame_post_draw
 		var indoors: bool = shot[0] == "hall" or shot[0] == "inside"
 		if world_builder._inn_cutaway != indoors:
 			push_error("Inn cutaway mismatch at %s" % shot[0])
 			inn_walk_ok = false
 		_save_verification("market_%s.png" % shot[0])
+		print("MARKET_SHOT ", shot[0])
 	get_tree().quit(0 if inn_walk_ok else 1)
 
 func _walk_inn_threshold() -> bool:

@@ -12,7 +12,7 @@ var _inn_lamp: OmniLight3D
 var _inn_visitor: Node3D
 var mat_inn_lime: ShaderMaterial
 var mat_inn_wood: ShaderMaterial
-var mat_inn_window: StandardMaterial3D
+var mat_inn_window: Material
 var mat_market_slate: ShaderMaterial
 var mat_pavers: ShaderMaterial
 var mat_pavilion_deck: ShaderMaterial
@@ -197,11 +197,6 @@ func _init_surfaces() -> void:
 	mat_stall_eggplant  = _make_matte_prop(Color(0.32, 0.18, 0.30), 0.52, 0.26)
 	mat_stall_radish    = _make_matte_prop(Color(0.78, 0.74, 0.62), 0.84, 0.12)
 	mat_stall_stems     = _make_matte_prop(Color(0.66, 0.66, 0.44), 0.86, 0.10)
-
-	mat_inn_window = _make_matte_prop(Color(0.78, 0.55, 0.29), 0.94, 0.05)
-	mat_inn_window.emission_enabled = true
-	mat_inn_window.emission = Color(1.0, 0.70, 0.33)
-	mat_inn_window.emission_energy_multiplier = 0.65
 
 	load("res://scripts/pixel_palette.gd").new().install(self)
 

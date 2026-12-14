@@ -2,9 +2,8 @@
 // Converts ChatGPT Images raw sheets into crisp nearest-neighbor Godot pixel assets:
 //   - assets/textures/pixel/ws_plaza_flagstone.png     (128x128 RGB seamless hand-painted flagstones)
 //   - assets/textures/pixel/ws_pavilion_flagstone.png  (128x128 RGB sunlit imperial stone deck)
-//   - assets/textures/pixel/tree_maple_pixel.png       (160x160 RGBA)
-//   - assets/textures/pixel/tree_pine_pixel.png        (160x160 RGBA)
-//   - assets/textures/pixel/tree_willow_pixel.png      (160x160 RGBA)
+//   - assets/textures/pixel/ws_aged_plaster.png        (128x128 RGB weathered ancient town plaster)
+//   - assets/textures/pixel/ws_dark_roof_tiles.png     (128x128 RGB smoky charcoal-bronze clay roof tiles)
 //   - assets/textures/pixel/flora_atlas_pixel.png      (128x128 RGBA 2x2 atlas: Grass, Silver Reeds, Fern, Wildflower)
 // Run: node blender_assets/slice_ws_pixel_flora.mjs
 
@@ -147,6 +146,30 @@ const clamp255 = v => Math.max(0, Math.min(255, Math.round(v)));
   console.log(`FLAGSTONE_DONE ${src.w}x${src.h} -> 128x128 ws_plaza_flagstone.png & ws_pavilion_flagstone.png`);
 }
 
+// ---- 1b. HAND-PAINTED 16-BIT WEATHERED TOWN PLASTER & DARK CLAY ROOF TILES ----
+for (const [rawName, outName] of [
+  ['ws_aged_plaster_raw.png',    'ws_aged_plaster.png'],
+  ['ws_dark_roof_tiles_raw.png', 'ws_dark_roof_tiles.png'],
+]) {
+  const src = decodePNG(readFileSync(new URL(rawName, REF_DIR)));
+  const OUT_SZ = 128;
+  const dst = new Uint8Array(OUT_SZ * OUT_SZ * 4);
+  for (let y = 0; y < OUT_SZ; y++) {
+    const sy = Math.min(src.h - 1, Math.floor((y + 0.5) * src.h / OUT_SZ));
+    for (let x = 0; x < OUT_SZ; x++) {
+      const sx = Math.min(src.w - 1, Math.floor((x + 0.5) * src.w / OUT_SZ));
+      const si = (sy * src.w + sx) * 4;
+      const di = (y * OUT_SZ + x) * 4;
+      dst[di]     = src.data[si];
+      dst[di + 1] = src.data[si + 1];
+      dst[di + 2] = src.data[si + 2];
+      dst[di + 3] = 255;
+    }
+  }
+  savePNG(new URL(outName, OUT_DIR), OUT_SZ, OUT_SZ, dst, false);
+  console.log(`ARCH_TEX_DONE ${rawName} (${src.w}x${src.h}) -> 128x128 ${outName}`);
+}
+
 // ---- Magenta Chroma-Key + Flood-Fill Background + Anti-Halo Despill Helper ----
 function extractKeyedSprite(src, x0, x1, y0, y1, outW, outH, padSide = 4, padTop = 4, padBot = 2) {
   const cw = x1 - x0;
@@ -259,22 +282,7 @@ function extractKeyedSprite(src, x0, x1, y0, y1, outW, outH, padSide = 4, padTop
   return { rgba: out, fw, fh, dstW, dstH };
 }
 
-// ---- 2. SLICE 3 PIXEL TREES (Maple / Pine / Willow -> 160x160 RGBA each!) ----
-{
-  const src = decodePNG(readFileSync(new URL('ws_pixel_trees_raw.png', REF_DIR)));
-  const thirds = [
-    ['tree_maple_pixel.png',  0,                    Math.floor(src.w * 0.32)],
-    ['tree_pine_pixel.png',   Math.floor(src.w * 0.32), Math.floor(src.w * 0.67)],
-    ['tree_willow_pixel.png', Math.floor(src.w * 0.67), src.w],
-  ];
-  for (const [fname, x0, x1] of thirds) {
-    const res = extractKeyedSprite(src, x0, x1, 0, src.h, 160, 160, 4, 4, 2);
-    savePNG(new URL(fname, OUT_DIR), 160, 160, res.rgba, true);
-    console.log(`TREE_DONE ${fname} bbox=${res.fw}x${res.fh} -> dst=${res.dstW}x${res.dstH}`);
-  }
-}
-
-// ---- 3. SLICE 4 GROUND FLORA VARIETIES -> 128x128 2x2 ATLAS (64x64 each cell!) ----
+// ---- 2. SLICE 4 GROUND FLORA VARIETIES -> 128x128 2x2 ATLAS (64x64 each cell!) ----
 {
   const src = decodePNG(readFileSync(new URL('ws_ground_flora_raw.png', REF_DIR)));
   const quarters = [

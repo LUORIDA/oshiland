@@ -61,17 +61,17 @@ func install(w: Node) -> void:
 	w.mat_bark_willow = _paint("bark", "9a9484", 0.36, "bark")
 	w.mat_bark_camphor = _paint("bark", "a89680", 0.30, "bark")
 
-	w.mat_cedar = _paint("aged_fir", "b2a59c", 0.43, "timber")
-	w.mat_inn_wood = _paint("aged_fir", "d8c4ae", 0.56, "timber")
-	w.mat_inn_lime = _paint("lime_plaster", "dccfc0", 0.32, "plaster")
+	w.mat_cedar = _paint("aged_fir", "8f7e70", 0.43, "timber")
+	w.mat_inn_wood = _paint("aged_fir", "a48a72", 0.56, "timber")
+	w.mat_inn_lime = _paint("ws_aged_plaster", "d8d2c5", 0.38, "plaster")
 	w.mat_vermilion = _paint("aged_fir", "cc4832", 0.45, "timber")
 	w.mat_vermilion.set_shader_parameter("lacquer", true)
 	w.mat_roof_tile = _paint("pavilion_jade_tiles", "ecf7f2", 0.62, "radial_roof")
-	w.mat_roof_ridge = _paint("tile", "d8e6f5", 0.40, "roof")
+	w.mat_roof_ridge = _paint("ws_dark_roof_tiles", "b8bec4", 0.42, "roof")
 	w.mat_pavilion_ridge = _paint("stone_masonry_wall", "4b615f", 0.55)
 	w.mat_inn_roof = ShaderMaterial.new()
 	w.mat_inn_roof.shader = load("res://shaders/inn_pan_tiles.gdshader")
-	w.mat_inn_roof.set_shader_parameter("tiles", load(ROOT + "inn_pan_tiles.png"))
+	w.mat_inn_roof.set_shader_parameter("tiles", load(ROOT + "ws_dark_roof_tiles.png"))
 	w.mat_enclosure_roof = w.mat_inn_roof.duplicate() as ShaderMaterial
 	w.mat_enclosure_roof.set_shader_parameter("use_mesh_uv", true)
 	var sh_atlas: Shader = load("res://shaders/pixel_town_atlas.gdshader")
@@ -174,7 +174,9 @@ func install(w: Node) -> void:
 	w.mat_stall_bokchoy_g.albedo_color = Color("508541")
 	w.mat_stall_bokchoy_l.albedo_color = Color("96b457")
 	w.mat_stall_eggplant.albedo_color = Color("58345a")
-	w.mat_inn_window.emission_energy_multiplier = 0.65
+	var win_px := ShaderMaterial.new()
+	win_px.shader = load("res://shaders/pixel_window_paper.gdshader")
+	w.mat_inn_window = win_px
 	var lamp_px := ShaderMaterial.new()
 	lamp_px.shader = load("res://shaders/pixel_lantern.gdshader")
 	lamp_px.set_shader_parameter("emit_strength", 1.55)
