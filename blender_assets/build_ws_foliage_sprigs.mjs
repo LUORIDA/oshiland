@@ -217,22 +217,32 @@ function makeCanvas(w, h) {
 }
 
 // =========================================================================
-// 4. CENTURY CAMPHOR PIXEL LEAF CLUSTER (32x32) — restrained natural village shade-tree green!
-//    Replaces blurry high-res blobs with crisp airy 16-bit square pixel leaf sprays!
+// 4. CENTURY CAMPHOR PIXEL LEAF CLUSTER (32x32) — authentic 《逸剑风云决》 ancient village shade tree!
+//    Zero black cartoon outline! Airy breathable 2x2 / 3x2 bold 16-bit square leaf bursts in
+//    restrained deep-jade / olive-moss / dusty-sage tones + subtle dark gnarled inner twig fork!
 // =========================================================================
 {
   const c = makeCanvas(32, 32);
-  const rng = makeRng(8044);
-  const pal = [0x152e20, 0x264b2b, 0x3f6b33, 0x60893d, 0x85a54c];
+  const rng = makeRng(8049);
+  const twig = 0x261d17;
+  // Subtle dark gnarled inner branch fork peeking organically through the open leaf clusters
+  for (let y = 16; y <= 27; y++) c.set(16 + Math.round((y - 21) * 0.14), y, twig);
+  for (let t = 0; t <= 6; t++) {
+    c.set(16 - t, 18 - Math.round(t * 0.45), twig);
+    c.set(16 + t, 17 - Math.round(t * 0.50), twig);
+  }
+  // Restrained historic 《逸剑风云决》 ancient camphor palette (deep ink-jade -> weathered olive-moss -> dusty sunlit sage)
+  const pal = [0x15281d, 0x233f27, 0x38582f, 0x547439, 0x769148];
   const leaves = [];
-  for (let k = 0; k < 86; k++) {
+  // 64 bold airy leaf-sprig bursts (leaving natural sky-breathing gaps matching maple & willow!)
+  for (let k = 0; k < 64; k++) {
     const ang = rng() * Math.PI * 2;
-    const rad = Math.pow(rng(), 0.54) * 12.8;
+    const rad = Math.pow(rng(), 0.56) * 12.4;
     const cx = 15.5 + Math.cos(ang) * rad;
-    const cy = 15.5 + Math.sin(ang) * rad * 0.92;
-    if (cx < 2 || cx > 29 || cy < 2 || cy > 29) continue;
-    const sun = (1.0 - (cy - 2) / 27) * 0.62 + (1.0 - (cx - 2) / 27) * 0.22 + rng() * 0.34;
-    const ci = Math.max(0, Math.min(4, Math.floor(sun * 4.4)));
+    const cy = 14.8 + Math.sin(ang) * rad * 0.88;
+    if (cx < 2 || cx > 29 || cy < 2 || cy > 28) continue;
+    const sun = (1.0 - (cy - 2) / 26) * 0.64 + (1.0 - (cx - 2) / 27) * 0.22 + rng() * 0.34;
+    const ci = Math.max(0, Math.min(4, Math.floor(sun * 4.35)));
     leaves.push({ cx, cy, ci });
   }
   leaves.sort((a, b) => a.ci - b.ci);
@@ -241,11 +251,22 @@ function makeCanvas(w, h) {
     const col = pal[lf.ci];
     const hi = pal[Math.min(4, lf.ci + 1)];
     const sh = pal[Math.max(0, lf.ci - 1)];
-    // Crisp 2x2 / 3x2 pixel camphor leaf clusters with subtle top sunlit pixel & shaded underside
-    c.rect(x, y, 2, 2, col);
-    if (rng() > 0.35) c.set(x + (rng() > 0.5 ? 2 : -1), y, hi);
-    if (rng() > 0.45) c.set(x, y - 1, hi);
-    if (rng() > 0.55) c.set(x + 1, y + 2, sh);
+    const shape = Math.floor(rng() * 3);
+    if (shape === 0) {
+      // Bold 3x2 jagged camphor leaf cluster (unmistakable 16-bit square pixel silhouette)
+      c.rect(x, y, 2, 2, col);
+      c.set(x + 2, y, hi);
+      c.set(x - 1, y + 1, sh);
+    } else if (shape === 1) {
+      // Star/tuft 5-pixel leaf spray
+      c.set(x, y, col); c.set(x - 1, y, sh); c.set(x + 1, y, hi);
+      c.set(x, y - 1, hi); c.set(x, y + 1, sh);
+    } else {
+      // Offset twin leaf block with warm tip
+      c.rect(x, y, 2, 2, col);
+      c.set(x + (rng() > 0.5 ? 2 : -1), y - 1, hi);
+      if (rng() > 0.5) c.set(x + 1, y + 2, sh);
+    }
   }
   saveRGBA('ws_sprig_camphor.png', 32, 32, c.buf);
 }

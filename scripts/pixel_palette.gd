@@ -59,7 +59,7 @@ func install(w: Node) -> void:
 	w.mat_bark_pine = _paint("bark", "8f877f", 0.38, "bark")
 	w.mat_bark_maple = _paint("bark", "967b72", 0.40, "bark")
 	w.mat_bark_willow = _paint("bark", "9a9484", 0.36, "bark")
-	w.mat_bark_camphor = _paint("bark", "a89680", 0.30, "bark")
+	w.mat_bark_camphor = _paint("bark", "6d5e4e", 0.42, "bark")
 
 	w.mat_cedar = _paint("aged_fir", "8f7e70", 0.43, "timber")
 	w.mat_inn_wood = _paint("aged_fir", "a48a72", 0.56, "timber")
@@ -114,7 +114,7 @@ func install(w: Node) -> void:
 	w.mat_parapet_shrub = ShaderMaterial.new()
 	w.mat_parapet_shrub.shader = load("res://shaders/pixel_shrub_sprig.gdshader")
 	w.mat_parapet_shrub.set_shader_parameter("sprig", load(ROOT + "parapet_shrub_sprig.png"))
-	w.mat_parapet_shrub.set_shader_parameter("tint", Color("f4f8e2"))
+	w.mat_parapet_shrub.set_shader_parameter("tint", Color("d2ddc2"))
 	w.mat_flora_atlas = ShaderMaterial.new()
 	w.mat_flora_atlas.shader = load("res://shaders/pixel_shrub_sprig.gdshader")
 	w.mat_flora_atlas.set_shader_parameter("sprig", load(ROOT + "flora_atlas_pixel.png"))
@@ -155,7 +155,7 @@ func install(w: Node) -> void:
 	w.mat_camphor_leaves = ShaderMaterial.new()
 	w.mat_camphor_leaves.shader = fol_sh
 	w.mat_camphor_leaves.set_shader_parameter("sprig", load(ROOT + "ws_sprig_camphor.png"))
-	w.mat_camphor_leaves.set_shader_parameter("tint", Color("f4f8ea"))
+	w.mat_camphor_leaves.set_shader_parameter("tint", Color("e4ecd9"))
 	w.mat_camphor_leaves.set_shader_parameter("sway", 0.024)
 	w.mat_grass_3d = _leaves(["254634","668443","a9b954"],Vector3(0,7,0),0.028,0.13)
 	w.mat_fallen_maple = _leaves(["712937","bd4b25","e99938"],Vector3(1,0.6,0),0.0)
