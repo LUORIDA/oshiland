@@ -682,9 +682,9 @@ func _build_mountain_foot_clearing() -> void:
 		ol.position = lp
 		add_child(ol)
 
-	# Flanking mountainside pines framing the 0° axial viewing platform (approaches 100% clear!)
-	_spawn_pine_solid(Vector3( 7.4, -5.8, 15.8), -22.0, 1.16)
-	_spawn_pine_solid(Vector3(-4.8, -5.8, 15.8),  28.0, 1.12)
+	# Flanking mountainside pines framing the 0° axial viewing platform (stately tall Wandering-Sword pines!)
+	_spawn_pine_solid(Vector3( 7.6, -5.8, 15.6),  25.0, 0.90)
+	_spawn_pine_solid(Vector3(-5.0, -5.8, 15.6), 145.0, 0.88)
 
 	var perimeter_rocks := [
 		# Mossy retaining boulders tucked organically outside the 0° symmetrical platform & stair flanks (0 clipping!)
@@ -713,8 +713,8 @@ func _build_entrance_market() -> void:
 	# =========================================================================
 	# 方向 2：山脚古镇·青石主街骨架 — Unified 0° Orthogonal Mountain-Foot Ancient Town!
 	# =========================================================================
-	# 1. CENTERPIECE: 百年古樟树 anchoring the expanded bluestone Central Town Square
-	var camphor_inst := _spawn_camphor_centerpiece(Vector3(3.60, -6.50, 31.80), -15.0, 0.76)
+	# 1. CENTERPIECE: 百年古樟树 dead-centered in the Town Square & South Town Gate axis (3.40, 33.40)!
+	var camphor_inst := _spawn_camphor_centerpiece(Vector3(3.40, -6.50, 33.40), -15.0, 0.72)
 
 	# 2. NORTH MOUNTAIN-GATE AXIS: Strict 0° 古镇木牌楼 welcoming the straight-South Mountain Stairs + Notice Board
 	var arch_inst := _spawn_market_archway(Vector3(1.40, -6.50, 24.40), 0.0, 1.0)
@@ -767,8 +767,8 @@ func _build_entrance_market() -> void:
 			gen_inst.add_child(el)
 	#    Steaming baozi/noodle stall neatly tucked by West shopfront curb before Archway approach (clean gap from ShopGeneral!)
 	var snack_inst := _spawn_market_stall(load("res://assets/models/snack_stall.glb"), Vector3(-1.35, -6.50, 29.85), 8.0, "snack")
-	#    Produce stall + Grower NPC backed cleanly against Inn-left white plaster courtyard wall (0 Inn block!)
-	var produce := _spawn_market_stall(load("res://assets/models/produce_stall.glb"), Vector3(6.90, -6.50, 28.60), 0.0, "produce")
+	#    Produce stall + Grower NPC backed cleanly against Inn-left white plaster courtyard wall (generous square margin!)
+	var produce := _spawn_market_stall(load("res://assets/models/produce_stall.glb"), Vector3(7.45, -6.50, 28.60), 0.0, "produce")
 	if produce:
 		var stand := produce.to_global(Vector3(0.82, 0.0, 1.43))
 		var foot := _sample_ground_footprint(stand, 0.20)
@@ -1063,10 +1063,10 @@ func _build_town_edge_foliage() -> void:
 
 	# Framing village pixel trees tucked neatly outside the 2nd-row cottages (adds rich mountain-village silhouette!)
 	if scene_maple != null:
-		_spawn_maple_solid(Vector3(-14.60, -6.50, 19.60), 12.0, 0.92)
+		_spawn_maple_solid(Vector3(-14.60, -6.50, 19.60), 32.0, 0.98)
 	if scene_pine != null:
-		_spawn_pine_solid(Vector3( 27.40, -6.50, 33.40), -18.0, 0.96)
-		_spawn_pine_solid(Vector3(-20.40, -6.50, 32.80),  15.0, 0.92)
+		_spawn_pine_solid(Vector3( 27.40, -6.50, 33.40), 110.0, 0.86)
+		_spawn_pine_solid(Vector3(-20.40, -6.50, 32.80),  45.0, 0.84)
 
 func _build_market_verges() -> void:
 	# Reuse the grass and leaf meshes without any extra rock or collision.
@@ -1735,8 +1735,8 @@ func _build_smooth_stair_ramps() -> void:
 	)
 
 func _build_true3d_trees_and_grounded_foliage() -> void:
-	# Symmetrical Wudang Peak Framing: Crimson Autumn Maple (West wing) + Ancient Dragon Stele & Huangshan Pines (East/NW flanks)!
-	_spawn_maple_solid(Vector3(-7.45, -0.15, -3.60), 12.0, 1.16)
+	# Symmetrical Wudang Peak Framing: Airy Autumn Maple (West wing) + Ancient Dragon Stele & Tall Mountain Pines (East/NW flanks)!
+	_spawn_maple_solid(Vector3(-7.35, -0.15, -3.50), 18.0, 1.12)
 
 	# Monumental Ancient Mossy Dragon Stone Stele facing strictly 0° South on East wing of Taiji Courtyard!
 	var stele_pos := Vector3(5.85, -0.02, -3.45)
@@ -1750,9 +1750,9 @@ func _build_true3d_trees_and_grounded_foliage() -> void:
 	stele_body.add_child(stele_col)
 	add_child(stele_body)
 
-	# Twin Xianxia Huangshan Cliff Pines cradling the Pavilion Terrace & East cliff wing (roots 100% clear of balustrades!)
-	_spawn_pine_solid(Vector3(10.45, -0.15, -4.40), -12.0, 1.18)
-	_spawn_pine_solid(Vector3(-6.20,  0.35, -10.80),  16.0, 1.08)
+	# Twin Stately Tall Mountain Pines cradling the Pavilion Terrace & East cliff wing!
+	_spawn_pine_solid(Vector3(10.35, -0.15, -4.40),  40.0, 0.94)
+	_spawn_pine_solid(Vector3(-6.20,  0.35, -10.80), 155.0, 0.88)
 
 	# Grounded Lichen-Mossy Boulders tucked cleanly outside the 0° balustrades (ZERO clipping!)
 	var grounded_foliage := [
@@ -1824,54 +1824,54 @@ func _build_summit_cliff_foliage() -> void:
 		_spawn_flora_clump(rim_root, card_mesh, bs[0], bs[1], bs[2], rng)
 
 func _build_distant_ridge_pines() -> void:
-	# Lush forested 16-bit Wandering-Sword pine mountain range crowning the North/NW/NE ridges behind Asking-the-Dao Pavilion!
-	# (Each lightweight pixel pine GLB is only ~40 tris -> 32 ridge pines cost practically zero FPS while eliminating bare green hills!)
+	# Stately Wandering-Sword tall mountain pine forest crowning the North/NW/NE ridges behind Asking-the-Dao Pavilion!
+	# Every tree rotates freely in 360° & varies naturally in scale -> organic ink-painting forest, ZERO clone look!
 	if scene_pine == null:
 		return
 	var ridge_spots := [
 		# Mid-distance pine belt framing behind & beside the Pavilion Terrace (Z = -18 .. -24)
-		[Vector3(-16.5, -2.0, -17.5),  12.0, 1.24],
-		[Vector3(-11.2, -1.5, -18.5),  -8.0, 1.32],
-		[Vector3( -6.4, -1.2, -19.8),  16.0, 1.18],
-		[Vector3( 10.2, -1.5, -18.5), -14.0, 1.26],
-		[Vector3( 15.8, -2.0, -17.8),  10.0, 1.30],
-		[Vector3( 21.4, -3.5, -17.0), -12.0, 1.22],
-		[Vector3(-22.4, -2.5, -15.2),  18.0, 1.28],
+		[Vector3(-16.5, -2.0, -17.5),  38.0, 0.92],
+		[Vector3(-11.2, -1.5, -18.5), 142.0, 0.98],
+		[Vector3( -6.4, -1.2, -19.8), 265.0, 0.88],
+		[Vector3( 10.2, -1.5, -18.5),  84.0, 0.94],
+		[Vector3( 15.8, -2.0, -17.8), 210.0, 0.98],
+		[Vector3( 21.4, -3.5, -17.0), 315.0, 0.90],
+		[Vector3(-22.4, -2.5, -15.2), 118.0, 0.96],
 		# Upper North mountain ridge horizon forest (Z = -24 .. -35, melts softly into tilt-shift DoF bokeh!)
-		[Vector3(-29.0,  0.0, -25.0),  -6.0, 1.48],
-		[Vector3(-23.5, -0.5, -26.5),  14.0, 1.54],
-		[Vector3(-18.2, -0.8, -25.2), -10.0, 1.42],
-		[Vector3(-13.4, -1.0, -27.4),   8.0, 1.56],
-		[Vector3( -8.6, -1.4, -26.2), -14.0, 1.38],
-		[Vector3( -4.2, -1.6, -28.5),  10.0, 1.46],
-		[Vector3(  1.2, -1.8, -29.2),  -8.0, 1.50],
-		[Vector3(  6.4, -1.6, -28.2),  12.0, 1.44],
-		[Vector3( 11.4, -1.2, -26.8), -16.0, 1.52],
-		[Vector3( 16.8, -1.0, -25.6),   6.0, 1.46],
-		[Vector3( 22.2, -1.2, -26.5), -12.0, 1.50],
-		[Vector3( 28.0, -1.8, -25.2),  14.0, 1.42],
+		[Vector3(-29.0,  0.0, -25.0),  52.0, 1.14],
+		[Vector3(-23.5, -0.5, -26.5), 174.0, 1.18],
+		[Vector3(-18.2, -0.8, -25.2), 288.0, 1.06],
+		[Vector3(-13.4, -1.0, -27.4),  22.0, 1.22],
+		[Vector3( -8.6, -1.4, -26.2), 196.0, 1.04],
+		[Vector3( -4.2, -1.6, -28.5), 310.0, 1.12],
+		[Vector3(  1.2, -1.8, -29.2),  76.0, 1.16],
+		[Vector3(  6.4, -1.6, -28.2), 232.0, 1.08],
+		[Vector3( 11.4, -1.2, -26.8), 115.0, 1.18],
+		[Vector3( 16.8, -1.0, -25.6), 340.0, 1.12],
+		[Vector3( 22.2, -1.2, -26.5), 158.0, 1.16],
+		[Vector3( 28.0, -1.8, -25.2),  44.0, 1.08],
 		# Far misty summit crest silhouettes (Z = -32 .. -36)
-		[Vector3(-26.0,  1.5, -33.5),  10.0, 1.68],
-		[Vector3(-19.5,  1.2, -34.2), -12.0, 1.72],
-		[Vector3(-12.5,  0.8, -33.8),  16.0, 1.64],
-		[Vector3( -5.5,  0.5, -34.6),  -8.0, 1.66],
-		[Vector3(  1.8,  0.4, -35.2),  12.0, 1.70],
-		[Vector3(  9.2,  0.6, -34.5), -14.0, 1.66],
-		[Vector3( 16.5,  0.8, -33.8),   8.0, 1.68],
-		[Vector3( 24.0,  0.5, -33.2), -10.0, 1.62],
-		[Vector3( 31.5, -0.5, -32.0),  14.0, 1.56],
-		# Western flank ridge pines (fills far-left summit flight vista so ZERO bare green hills show!)
-		[Vector3(-34.5,  1.2, -28.0),   8.0, 1.66],
-		[Vector3(-39.0,  2.2, -23.5), -10.0, 1.72],
-		[Vector3(-32.0,  0.6, -19.5),  12.0, 1.52],
-		[Vector3(-36.5,  2.5, -34.5),  -8.0, 1.76],
-		[Vector3(-27.5,  0.2, -16.0),  14.0, 1.44],
-		[Vector3(-34.0,  0.8, -11.5), -12.0, 1.48],
-		[Vector3(-28.0, -0.5,  -7.0),  10.0, 1.38],
-		# Scattered red autumn maple accents tucked among the pine ridges (authentic Wandering-Sword color pops!)
-		[Vector3(-15.0, -1.2, -21.8),  14.0, 1.12],
-		[Vector3( 14.2, -1.4, -22.2), -12.0, 1.10],
-		[Vector3(-31.0,  1.0, -24.0),  10.0, 1.32],
+		[Vector3(-26.0,  1.5, -33.5), 205.0, 1.28],
+		[Vector3(-19.5,  1.2, -34.2),  68.0, 1.32],
+		[Vector3(-12.5,  0.8, -33.8), 295.0, 1.24],
+		[Vector3( -5.5,  0.5, -34.6), 132.0, 1.26],
+		[Vector3(  1.8,  0.4, -35.2), 348.0, 1.30],
+		[Vector3(  9.2,  0.6, -34.5),  92.0, 1.26],
+		[Vector3( 16.5,  0.8, -33.8), 244.0, 1.28],
+		[Vector3( 24.0,  0.5, -33.2), 160.0, 1.22],
+		[Vector3( 31.5, -0.5, -32.0),  18.0, 1.18],
+		# Western flank ridge pines (fills far-left summit flight vista)
+		[Vector3(-34.5,  1.2, -28.0), 125.0, 1.26],
+		[Vector3(-39.0,  2.2, -23.5), 275.0, 1.32],
+		[Vector3(-32.0,  0.6, -19.5),  56.0, 1.14],
+		[Vector3(-36.5,  2.5, -34.5), 188.0, 1.34],
+		[Vector3(-27.5,  0.2, -16.0), 312.0, 1.10],
+		[Vector3(-34.0,  0.8, -11.5),  82.0, 1.12],
+		[Vector3(-28.0, -0.5,  -7.0), 220.0, 1.04],
+		# Scattered autumn red maple accents tucked among the pine ridges
+		[Vector3(-15.0, -1.2, -21.8),  42.0, 1.18],
+		[Vector3( 14.2, -1.4, -22.2), 165.0, 1.16],
+		[Vector3(-31.0,  1.0, -24.0), 285.0, 1.28],
 	]
 	for i in range(ridge_spots.size()):
 		var rs: Array = ridge_spots[i]

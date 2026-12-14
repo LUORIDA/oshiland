@@ -90,7 +90,7 @@ const apronBoxes = [
 function paint(i, x, z) {
   if (x < -19.5 || x > 29.5 || z < 17.5 || z > 47.0) return;
 
-  const tx = x - 3.60, tz = z - 31.80; // Century Camphor Tree center (3.60, 31.80)
+  const tx = x - 3.40, tz = z - 33.40; // Century Camphor Tree dead-centered in Town Square & South Gate axis (3.40, 33.40)
   const treeRad = max(abs(tx), abs(tz), 0.707107 * (abs(tx) + abs(tz)));
   const grain = hash(floor(x * 14 + z * 6), floor(z * 26 - x * 3));
   const wear = (grain - 0.5) * 0.09 + sin(x * 5.8 + z * 7.2) * 0.045 + sin(z * 13.0 - x * 4.5) * 0.038;

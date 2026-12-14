@@ -210,17 +210,21 @@ func _setup_environment() -> void:
 	add_child(we)
 
 func _setup_lighting() -> void:
-	# 2-Split 2048px CSM Key Sun focused cleanly on 42m active diorama radius
+	# 4-Split 4096px PCF13 Key Sun -> silky zero-sawtooth shadows across every stair tread & balustrade!
 	var sun := DirectionalLight3D.new()
 	sun.light_color = Color("#ffe0a4")
 	sun.light_energy = 2.52
-	sun.light_angular_distance = 1.2
+	sun.light_angular_distance = 1.4
 	sun.shadow_enabled = true
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.directional_shadow_max_distance = 44.0
-	sun.shadow_bias = 0.025
-	sun.shadow_normal_bias = 1.35
-	sun.shadow_blur = 0.85
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	sun.directional_shadow_max_distance = 48.0
+	sun.directional_shadow_split_1 = 0.14
+	sun.directional_shadow_split_2 = 0.32
+	sun.directional_shadow_split_3 = 0.60
+	sun.directional_shadow_blend_splits = true
+	sun.shadow_bias = 0.015
+	sun.shadow_normal_bias = 0.32
+	sun.shadow_blur = 1.25
 	sun.rotation_degrees = Vector3(-19.0, -34.0, 0.0)
 	add_child(sun)
 
@@ -344,14 +348,14 @@ func _run_market_tour() -> void:
 	player.set_physics_process(false)
 	await get_tree().physics_frame
 	await get_tree().physics_frame
-	# 1. Sweep the player's capsule from the Mountain Archway past both sides of the Camphor Tree to South Town Gate.
+	# 1. Sweep the player's capsule from the Mountain Archway past both sides of the centered Camphor Tree (3.40, 33.40) to South Town Gate.
 	for side in [-1, 1]:
-		var path := PackedVector2Array([Vector2(1.40, 24.40), Vector2(2.60, 27.60)])
+		var path := PackedVector2Array([Vector2(1.40, 24.40), Vector2(1.60, 28.00)])
 		if side < 0:
-			path.append_array(PackedVector2Array([Vector2(0.85, 30.20), Vector2(0.95, 33.40), Vector2(2.40, 36.20)]))
+			path.append_array(PackedVector2Array([Vector2(1.10, 31.20), Vector2(1.10, 35.00), Vector2(2.60, 37.00)]))
 		else:
-			path.append_array(PackedVector2Array([Vector2(4.60, 29.20), Vector2(6.30, 32.00), Vector2(6.50, 34.40)]))
-		path.append_array(PackedVector2Array([Vector2(4.20, 37.20), Vector2(3.80, 41.20)]))
+			path.append_array(PackedVector2Array([Vector2(4.80, 29.80), Vector2(5.80, 33.20), Vector2(5.60, 35.80)]))
+		path.append_array(PackedVector2Array([Vector2(3.80, 37.40), Vector2(3.60, 41.20)]))
 		for i in range(1, path.size()):
 			var origin := Vector3(path[i - 1].x, -6.44, path[i - 1].y)
 			var target := Vector3(path[i].x, -6.44, path[i].y)
@@ -363,8 +367,8 @@ func _run_market_tour() -> void:
 		print("MARKET_LANE side=", side, " clear=true")
 	# 2. Sweep the entire 38m East-West Ancient Town Main Street end-to-end!
 	var main_street := PackedVector2Array([
-		Vector2(-14.0, 33.4), Vector2(-4.0, 33.4), Vector2(1.2, 34.8),
-		Vector2(7.6, 34.0), Vector2(12.6, 32.6), Vector2(22.0, 32.6),
+		Vector2(-14.0, 33.4), Vector2(-4.0, 33.4), Vector2(0.4, 35.6),
+		Vector2(5.8, 35.6), Vector2(8.6, 33.4), Vector2(12.6, 32.6), Vector2(22.0, 32.6),
 	])
 	for i in range(1, main_street.size()):
 		var origin := Vector3(main_street[i - 1].x, -6.44, main_street[i - 1].y)
@@ -489,11 +493,12 @@ func _run_summit_tour() -> void:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	var shots := [
-		["summit_ground",       Vector3(3.60, 0.02, 0.90),   Vector3(1.40, 1.35, -1.60),  0.0, 23.5, 24.5, 25.0],
-		["summit_pavilion",     Vector3(1.40, 1.32, -5.55),  Vector3(1.40, 3.60, -9.80),  0.0, 19.5, 18.5, 25.0],
-		["summit_stele",        Vector3(4.35, 0.02, -2.05),  Vector3(5.65, 1.45, -3.45),  0.0, 18.5, 11.0, 25.0],
-		["summit_cliff_stairs", Vector3(1.40, -3.52, 15.15), Vector3(1.40, -2.20, 13.80), 0.0, 24.5, 22.5, 25.0],
-		["summit_flight",       Vector3(7.40, 5.20, 3.40),   Vector3(1.40, 1.80, -3.50), 36.0, 24.0, 30.0, 32.5],
+		["summit_ground",        Vector3(3.60, 0.02, 0.90),   Vector3(1.40, 1.35, -1.60),  0.0, 23.5, 24.5, 25.0],
+		["summit_stairs_closeup",Vector3(3.60, 0.02, 0.90),   Vector3(1.40, 0.72, -3.95),  0.0, 24.5,  8.6, 25.0],
+		["summit_pavilion",      Vector3(1.40, 1.32, -5.55),  Vector3(1.40, 3.60, -9.80),  0.0, 19.5, 18.5, 25.0],
+		["summit_stele",         Vector3(4.35, 0.02, -2.05),  Vector3(5.65, 1.45, -3.45),  0.0, 18.5, 11.0, 25.0],
+		["summit_cliff_stairs",  Vector3(1.40, -3.52, 15.15), Vector3(1.40, -2.20, 13.80), 0.0, 24.5, 22.5, 25.0],
+		["summit_flight",        Vector3(7.40, 5.20, 3.40),   Vector3(1.40, 1.80, -3.50), 36.0, 24.0, 30.0, 32.5],
 	]
 	for sh in shots:
 		var is_fly: bool = sh[0] == "summit_flight"

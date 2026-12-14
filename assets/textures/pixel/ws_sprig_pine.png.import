@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://gaxajdwvjyog"
-path="res://.godot/imported/tree_willow_pixel.png-d0c08b98d2b1353ddcb88584ba49719b.ctex"
+uid="uid://cxgig5w3xgcpq"
+path="res://.godot/imported/ws_sprig_pine.png-bb43a5b97ee0ed8f7769904ee7194f6e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/pixel/tree_willow_pixel.png"
-dest_files=["res://.godot/imported/tree_willow_pixel.png-d0c08b98d2b1353ddcb88584ba49719b.ctex"]
+source_file="res://assets/textures/pixel/ws_sprig_pine.png"
+dest_files=["res://.godot/imported/ws_sprig_pine.png-bb43a5b97ee0ed8f7769904ee7194f6e.ctex"]
 
 [params]
 

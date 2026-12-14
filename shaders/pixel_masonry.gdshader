@@ -35,43 +35,28 @@ void fragment() {
 		float front = half_run - dot(offset, down);
 		float course = floor(dot(tread_frame.xy, vec2(7.0, 13.0)));
 		float variant = fract(course * 0.618034);
-		surface = vec2(along, mix(local.y, front, top) + variant * 3.0);
 
-		// Staggered chiseled granite step blocks (3-4 dressed blocks across stair width, matching ws_steam_09.jpg!)
-		float block_w = 0.88;
-		float block_u = along / block_w + 0.35 + step(0.5, variant) * 0.42;
-		float block_id = floor(block_u);
-		float block_hash = fract(sin(block_id * 127.1 + course * 311.7) * 43758.5453);
+		// Authentic Wandering-Sword 16-bit hand-painted stone treads (ws_pavilion_flagstone) & chiseled stone risers (stone_masonry_wall)!
+		// Let the hand-painted staggered stone block joints in the 16-bit textures lead naturally (ZERO duplicate vertical lines!).
+		vec2 tread_uv = vec2(along * 0.44 + variant * 1.73 + course * 0.37, front * 0.56 + course * 0.29);
+		vec3 tread_tex = texture(top_pavers, tread_uv).rgb;
+		vec2 riser_uv = vec2(along * 0.56 + variant * 1.31 + course * 0.41, local.y * 0.92 + course * 0.19);
+		vec3 riser_tex = texture(masonry, riser_uv).rgb * vec3(0.68, 0.71, 0.75);
 
-		// Restrained weathered stone tread + cool deep shadow riser (ZERO harsh aliased lines!)
-		vec3 tread_col = mix(vec3(0.215, 0.228, 0.225), vec3(0.275, 0.275, 0.258), block_hash);
-		vec3 riser_col = mix(vec3(0.112, 0.126, 0.136), vec3(0.145, 0.156, 0.162), block_hash);
+		vec3 tread_col = tread_tex * vec3(0.95, 0.94, 0.91);
+		vec3 riser_col = riser_tex;
 		vec3 stone = mix(riser_col, tread_col, top);
 
-		// Neutral mip bias (0.0) prevents diagonal stair aliasing/shimmer!
-		float ink = texture(wash, surface * vec2(0.42, 0.62)).g;
-		stone *= 0.88 + ink * 0.24;
+		// Crisp weathered pale front nosing highlight (smoothly anti-aliased -> ZERO horizontal sawtooth!)
+		float aa_front = max(0.014, 1.40 * fwidth(front));
+		float lip = 1.0 - smoothstep(0.036 - aa_front, 0.036 + aa_front, front);
+		stone = mix(stone, tread_col * 1.16 + vec3(0.04, 0.04, 0.03), lip * smoothstep(0.30, 0.78, n.y) * 0.65);
 
-		// Softly anti-aliased worn pale granite front nosing lip (smooth transition -> ZERO horizontal sawtooth!)
-		float aa_front = max(0.016, 1.45 * fwidth(front));
-		float lip = 1.0 - smoothstep(0.042 - aa_front, 0.042 + aa_front, front);
-		stone = mix(stone, vec3(0.365, 0.360, 0.325), lip * smoothstep(0.28, 0.72, n.y) * 0.82);
-
-		// Subtle overhang shadow band directly beneath step lip on riser face
-		float riser_ao = (1.0 - top) * smoothstep(0.24, 0.0, fract(local.y * 4.5));
-		stone *= mix(1.0, 0.78, riser_ao * 0.60);
-
-		// Subtle darker outer curb stone flank (NO razor-thin shimmering gold/white edge lines!)
+		// Subtle recessed edge shadow where step meets cheek stringers
 		float side = tread_width * 0.5 - abs(along);
-		float aa_side = max(0.018, 1.45 * fwidth(side));
-		float border = 1.0 - smoothstep(0.15 - aa_side, 0.15 + aa_side, side);
-		stone = mix(stone, vec3(0.145, 0.165, 0.170), border * 0.55);
-
-		// Smooth anti-aliased block-to-block mortar joint across each stair tread
-		float seam = abs(fract(block_u) - 0.5) * block_w;
-		float aa_seam = max(0.014, 1.45 * fwidth(along));
-		float joint_mask = (1.0 - border) * (1.0 - smoothstep(0.004, 0.012 + aa_seam, seam));
-		stone *= 1.0 - 0.34 * joint_mask;
+		float aa_side = max(0.016, 1.35 * fwidth(side));
+		float border = 1.0 - smoothstep(0.10 - aa_side, 0.10 + aa_side, side);
+		stone *= mix(1.0, 0.85, border * 0.70);
 
 		ALBEDO = stone;
 	} else {

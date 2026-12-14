@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cklsmajh1afct"
-path="res://.godot/imported/tree_pine_pixel.png-a884e48d1d92d0f8225cf08ebd2ce1c5.ctex"
+uid="uid://c2i8m34qsoqup"
+path="res://.godot/imported/ws_sprig_maple.png-7ccc4ced640c19062e46253c8935e844.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/pixel/tree_pine_pixel.png"
-dest_files=["res://.godot/imported/tree_pine_pixel.png-a884e48d1d92d0f8225cf08ebd2ce1c5.ctex"]
+source_file="res://assets/textures/pixel/ws_sprig_maple.png"
+dest_files=["res://.godot/imported/ws_sprig_maple.png-7ccc4ced640c19062e46253c8935e844.ctex"]
 
 [params]
 

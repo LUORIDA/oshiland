@@ -83,7 +83,8 @@ export/convert_text_resources_to_binary=false
 
 camera/depth_of_field/depth_of_field_bokeh_shape=0
 camera/depth_of_field/depth_of_field_use_jitter=true
-lights_and_shadows/directional_shadow/size=2048
+lights_and_shadows/directional_shadow/size=4096
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
 environment/glow/upscale_mode=0
 environment/ssao/blur_passes=0
 environment/ssao/quality=1
