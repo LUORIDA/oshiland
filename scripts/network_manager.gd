@@ -1091,7 +1091,7 @@ func _append_chat_line(sender: String, color_hex: String, text: String, hhmm: St
 # =========================================================================
 # BUILD XIANXIA UI: LOGIN OVERLAY + CHAT BOX + TAB ACCOUNT PANEL
 # =========================================================================
-func install_settings(apply_style: Callable) -> void:
+func install_settings() -> void:
 	# Avoid a global menu class dependency in dedicated server builds.
 	var menu_script := load("res://scripts/settings_menu.gd") as GDScript
 	if menu_script == null or not menu_script.can_instantiate():
@@ -1099,7 +1099,6 @@ func install_settings(apply_style: Callable) -> void:
 		return
 	_settings = menu_script.new()
 	add_child(_settings)
-	_settings.style_changed.connect(apply_style)
 	_settings.setup(local_player)
 	_settings.visibility_changed.connect(func():
 		_ui_layer.visible = not _settings.visible

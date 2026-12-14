@@ -4,9 +4,6 @@ var world_builder: XianxiaWorldBuilder
 var player: CultivatorPlayer
 var network_manager: XianxiaNetworkManager
 var shared_cam_attr: CameraAttributesPractical
-var _landscape_env: Environment
-var _sun: DirectionalLight3D
-var _bounce: DirectionalLight3D
 
 func _ready() -> void:
 	var user_args := OS.get_cmdline_user_args()
@@ -64,14 +61,10 @@ func _ready() -> void:
 	_setup_environment()
 	_setup_lighting()
 	var is_auto_test := run_mp_test or _has_automated_test_arg(user_args)
-	var use_pixels := true
-	var prefs := ConfigFile.new()
-	if not is_auto_test and prefs.load("user://display_controls.cfg") == OK:
-		use_pixels = prefs.get_value("client", "pixel_style", true) != false
 
 	world_builder = XianxiaWorldBuilder.new()
 	add_child(world_builder)
-	world_builder.build_world(use_pixels)
+	world_builder.build_world()
 
 
 	# Place hero cleanly on the right courtyard overlook (locked 《逸剑风云决》 Plan B framing right from Frame 0!)
@@ -85,13 +78,12 @@ func _ready() -> void:
 	add_child(player)
 	player.add_to_group("market_visitor")
 
-	set_pixel_style(use_pixels)
 	network_manager = XianxiaNetworkManager.new()
 	network_manager.persistence_enabled = not is_auto_test
 	add_child(network_manager)
 	network_manager.attach_scene_context(player, self)
 	if not is_auto_test and DisplayServer.get_name() != "headless":
-		network_manager.install_settings(set_pixel_style)
+		network_manager.install_settings()
 	if network_manager.persistence_enabled and cli_login == "":
 		# Restore exact last logout position & character right on Frame 0 (zero flash!)
 		network_manager.apply_local_save_to_player(player)
@@ -146,26 +138,9 @@ func _parse_host_port(raw: String, fallback_port: int) -> Dictionary:
 		return {"host": s.substr(0, colon), "port": maxi(1, int(s.substr(colon + 1)))}
 	return {"host": s, "port": fallback_port}
 
-func set_pixel_style(enabled: bool) -> void:
-	world_builder.set_pixel_style(enabled)
-	player.pixel_style = enabled
-	shared_cam_attr.dof_blur_amount = 0.026 if enabled else 0.055
-	_landscape_env.fog_light_color = Color("#b4cdd1") if enabled else Color(0.94, 0.86, 0.76)
-	_landscape_env.fog_density = 0.00135 if enabled else 0.0017
-	_landscape_env.fog_height_density = 0.012 if enabled else 0.025
-	_landscape_env.glow_bloom = 0.085 if enabled else 0.18
-	_landscape_env.adjustment_contrast = 1.13 if enabled else 1.07
-	_landscape_env.adjustment_saturation = 1.13 if enabled else 1.08
-	_landscape_env.ambient_light_energy = 0.62 if enabled else 0.72
-	_sun.light_color = Color("#ffe3ae") if enabled else Color(1.0, 0.84, 0.58)
-	_sun.light_energy = 2.24 if enabled else 2.05
-	_bounce.light_color = Color("#8bbbe7") if enabled else Color(0.56, 0.74, 0.96)
-	_bounce.light_energy = 0.49 if enabled else 0.36
-
 func _setup_environment() -> void:
 	var we := WorldEnvironment.new()
 	var env := Environment.new()
-	_landscape_env = env
 	# Warm Golden Sunrise Sky with Cool Azure High-Altitude Shadows (《逸剑风云决》 HD-2D Harmony!)
 	var sky := Sky.new()
 	var sky_mat := ProceduralSkyMaterial.new()
@@ -180,15 +155,15 @@ func _setup_environment() -> void:
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.72
+	env.ambient_light_energy = 0.62
 	env.ambient_light_sky_contribution = 0.92
 
-	# 1. AgX Cinematic Tonemapping + cohesive warm Xianxia color grading
+	# 1. AgX Cinematic Tonemapping + cohesive 《逸剑风云决》 warm-cool color grading
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
 	env.tonemap_exposure = 1.05
 	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.07
-	env.adjustment_saturation = 1.08
+	env.adjustment_contrast = 1.13
+	env.adjustment_saturation = 1.13
 
 	# 2. Silky Painterly SSAO (soft contact shadows, ZERO black pepper micro-stipple!)
 	env.ssao_enabled = true
@@ -202,26 +177,25 @@ func _setup_environment() -> void:
 	env.ssil_enabled = false
 	env.sdfgi_enabled = false
 
-	# 3. Soft Dreamy HD-2D Sunrise Bloom (lanterns, Taiji gold lines, jade flying sword glow!)
+	# 3. Crisp HD-2D Sunrise Bloom (lanterns, Taiji gold lines, jade flying sword glow!)
 	env.glow_enabled = true
 	env.glow_intensity = 0.42
 	env.glow_strength = 0.78
-	env.glow_bloom = 0.18
+	env.glow_bloom = 0.085
 	env.glow_hdr_threshold = 1.05
 
-	# 4. Warm Mountain Valley Mist
+	# 4. Crisp Cool-Mist Mountain Valley Haze
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.94, 0.86, 0.76)
+	env.fog_light_color = Color("#b4cdd1")
 	env.fog_light_energy = 0.86
-	env.fog_density = 0.0017
+	env.fog_density = 0.00135
 	env.fog_sky_affect = 0.24
 	env.fog_height = -12.0
-	env.fog_height_density = 0.025
+	env.fog_height_density = 0.012
 
 	we.environment = env
 
-
-	# Authentic 《逸剑风云决》 Smooth Dual-Sided Tilt-Shift Miniature Depth-of-Field (High-Quality Silky Bokeh!)
+	# Authentic 《逸剑风云决》 Smooth Dual-Sided Tilt-Shift Miniature Depth-of-Field
 	shared_cam_attr = CameraAttributesPractical.new()
 	shared_cam_attr.dof_blur_near_enabled = true
 	shared_cam_attr.dof_blur_near_distance = 13.5
@@ -229,17 +203,16 @@ func _setup_environment() -> void:
 	shared_cam_attr.dof_blur_far_enabled = true
 	shared_cam_attr.dof_blur_far_distance = 34.0
 	shared_cam_attr.dof_blur_far_transition = 16.0
-	shared_cam_attr.dof_blur_amount = 0.055
+	shared_cam_attr.dof_blur_amount = 0.026
 	we.camera_attributes = shared_cam_attr
 
 	add_child(we)
 
 func _setup_lighting() -> void:
-	# 2-Split 2048px CSM Key Sun focused cleanly on 40m active diorama radius -> identical texel sharpness at 4x less shadow fillrate!
+	# 2-Split 2048px CSM Key Sun focused cleanly on 40m active diorama radius
 	var sun := DirectionalLight3D.new()
-	_sun = sun
-	sun.light_color = Color(1.0, 0.84, 0.58)
-	sun.light_energy = 2.05
+	sun.light_color = Color("#ffe3ae")
+	sun.light_energy = 2.24
 	sun.light_angular_distance = 1.2
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
@@ -252,9 +225,8 @@ func _setup_lighting() -> void:
 
 	# Zero-cost unshadowed cool-azure sky fill bounce
 	var bounce := DirectionalLight3D.new()
-	_bounce = bounce
-	bounce.light_color = Color(0.56, 0.74, 0.96)
-	bounce.light_energy = 0.36
+	bounce.light_color = Color("#8bbbe7")
+	bounce.light_energy = 0.49
 	bounce.shadow_enabled = false
 	bounce.rotation_degrees = Vector3(-52.0, 145.0, 0.0)
 	add_child(bounce)

@@ -1,6 +1,6 @@
 # 欧世兰德传奇（XianxiaHD2D）美术风格与素材制作规范
 
-> 新场景资产以像素角色为尺度，用真实三维结构、原创点阵贴图和实时光影统一画面。旧资产保留原有绑定和维护说明。性能测试与优化由用户决定。
+> **统一画风声明（2026-12-14 修订）**：本项目已正式舍弃早期「原版写实 PBR」画风，全场景唯一采用 **《逸剑风云决》16-bit HD-2D 像素仙侠风**（像素角色 + 真实三维结构 + 原创 16-bit 像素贴图/图集 + Godot 实时光影）。旧扫描 PBR 贴图与双画风切换逻辑已彻底下线（保留于 Git 标签 `v0.19-dual-style-baseline`）。性能测试与优化由用户决定。
 
 > **文档约定（2026-12-13 修订）**
 > - 集市整景改造先看[目标图与评审流程](MARKET_ART_PLAN.md)。本文负责可复用的制作规范和当前材质实现。
@@ -20,13 +20,13 @@
   - 集市是"人间烟火"，必须**比仙山更朴素**：粗麻、靛蓝、土陶、竹编、铁器、旧杉木、灰陶瓦；
   - 集市以靛蓝、灰瓦、旧杉木和灰泥为主。局部暖色集中在灯笼、炉火与窗纸，朱砂漆、鎏金和琉璃翠瓦留给山顶。暖色点光源保持 `shadow_enabled = false`。
   - 围栏高度 `≤ 0.86m`、手推车等前景物 `≤ 0.82m`，**绝不遮挡 25° 移轴镜头的视线**。
-- **两套画风的光影**。`scripts/main.gd` 的 `_setup_environment()` 和 `_setup_lighting()` 提供初始值，`set_pixel_style()` 应用画风差异。对比时固定机位、画风与景深开关。
-  - 主太阳光方向为 `(-18°, -34°, 0°)`。像素山水使用 `#ffe3ae`，能量 `2.24`。原版写实使用 `Color(1.0, 0.84, 0.58)`，能量 `2.05`。
-  - 冷色补光在像素山水中使用 `#8bbbe7`，能量 `0.49`。原版写实使用 `Color(0.56, 0.74, 0.96)`，能量 `0.36`。
-  - 暖灯笼光（石灯/亭内/集市）：`Color(1.0, 0.70~0.74, 0.28~0.34)`，**必须 `shadow_enabled = false`**；
-  - 炉火/灶火（集市专属）：`Color(1.0, 0.38~0.42, 0.08~0.10)`，能量 `1.35~2.35`，同样零阴影；
-  - 两者都使用 AgX，曝光 `1.05`。像素山水的对比度和饱和度均为 `1.13`，原版写实分别为 `1.07`、`1.08`。
-  - 开启景深时，`player_controller.gd::_update_dynamic_tilt_shift_dof()` 按地面和御剑镜头分别调整模糊强度。像素山水的两个目标值为 `0.032 / 0.018`，原版写实为 `0.075 / 0.048`。切换画风时的初始值不代表最终强度。
+- **统一光影基准**（`scripts/main.gd::_setup_environment()` / `_setup_lighting()`）：
+  - 主太阳光方向 `(-18°, -34°, 0°)`，色值 `#ffe3ae`，能量 `2.24`；
+  - 冷色天空补光 `#8bbbe7`，能量 `0.49`，零阴影；
+  - 暖灯笼光（石灯/亭内/古镇）：`Color(1.0, 0.70~0.74, 0.28~0.34)`，**必须 `shadow_enabled = false`**；
+  - 炉火/灶火（铁匠铺/小吃摊）：`Color(1.0, 0.38~0.42, 0.08~0.10)`，能量 `1.35~2.35`，同样零阴影；
+  - 后处理：AgX 曝光 `1.05`，对比度 `1.13`，饱和度 `1.13`，环境光 `0.62`，雾色 `#b4cdd1`（密度 `0.00135`），Bloom `0.085`；
+  - 移轴景深（`player_controller.gd::_update_dynamic_tilt_shift_dof()`）：地面锁定视角模糊强度 `0.032`，御剑飞行视角 `0.018`。
 
 ---
 
@@ -63,17 +63,16 @@
 **显卡负担。** 评审时记录三角面、材质槽、独立贴图尺寸与数量、投影对象及叶簇重叠。共享贴图只计一次。少用扫描贴图可以减少资源占用，但大面积透明叶簇层层重叠也会增加重复绘制，见 [Godot 3D 渲染建议](https://docs.godotengine.org/en/stable/tutorials/performance/optimizing_3d_performance.html)。这些记录用于选材，不能证明帧率提升或最低显卡要求降低。
 
 <a id="tea-pilot"></a>
-### 1.2 像素山水与蓝布茶摊
+### 1.2 统一《逸剑》16-bit 像素材质体系（`scripts/pixel_palette.gd`）
 
-当前默认启用「像素山水」。本次改造保留现有 GLB、角色序列帧、碰撞及阴影代理。树冠采用现有几何和顶点色分阶着色，尚未逐棵重建分层模型。按 Esc 选择「原版写实」并保存可对照。
+全项目唯一启用 `pixel_palette.gd` 安装的 16-bit 像素材质体系（无双画风切换），核心遵守 **四层石木地面分离原则**（外街浅青石 ≠ 门口深青錾石台阶 ≠ 铁匠铺烟熏红砖地 ≠ 客栈/布庄老胡桃木地板）：
 
-1. 茶摊沿用 [原始设定图](../assets/refs/tea_stall_ref.png) 和 `tea_stall.glb`，保留靛蓝篷布、旧木、陶壶、青瓷与暖灯。`pixel_craft.gdshader` 绘制双边菱纹、釉色与编织细节。
-2. `scripts/pixel_palette.gd` 绑定新材质。`pixel_hills.gdshader` 根据地表分区混合草坡、泥土、山岩；`pixel_canopy.gdshader` 结合原树冠体积、叶簇明暗和风动。`main.gd::set_pixel_style()` 负责光照、雾与景深。
-   - 人工石材用 `pixel_masonry.gdshader`，保留浅青灰踏面、暗立面和细亮阶沿。天然岩壁继续用 `pixel_craft.gdshader`。楼梯尺寸或朝向变更时同步 `world_builder.gd::_set_tread_frame()` 的局部下坡方向、半深度和宽度，半深度含隐藏的重叠部分。通行仍由独立斜坡碰撞承载。
-   - 客栈主屋和门檐使用经确认的生图稿 `assets/textures/pixel/inn_pan_tiles.png`，提示词见 `blender_assets/market_review/inn_roof_pixel_a4ac11c8.txt`。此图独立于生成脚本。保留 `market_inn_RoofRidge` 网格名和独立的 `mat_inn_roof`。修改屋面尺寸或瓦数时同步 `inn_pan_tiles.gdshader` 的主坡 29×9、门檐 27×3 及檐口偏移，并检查屋顶碰撞。
-   - `assets/textures/pixel/` 中另有三张确认过的生图稿，独立于程序生成脚本。`market_bluestone.png` 用于观景台和太极广场的大石板，五排一组错缝铺设。太极阵外缘为青灰围边。人工台阶继续使用专用石材。`aged_fir.png` 用于杉木结构和木格，树皮仍独立绑定。`lime_plaster.png` 用于客栈灰泥墙面。原稿与提示词分别见 `blender_assets/market_review/` 的 `slate_pixel_ebaa5c39`、`cedar_pixel_1e5bd6b8`、`plaster_pixel_200c2496`。
-3. 地面常用视角看主角和摊位是否协调，近景看壶嘴出汽与杯碗落桌，御剑侧后方和俯视看棚顶、背面与支撑。检查茶桌旁通行和摊位碰撞。保持光照、镜头和景深一致，用小尺寸对照图评审，查看后清理临时拼图。
-4. 贴图来自项目内原创生成脚本 `blender_assets/build_pixel_tiles.mjs`。需要重绘或重建山脚地形时，在项目根目录运行 `node blender_assets/build_pixel_tiles.mjs`，随后按 AGENTS.md 3.1 重导。脚本会重写 9 张底色图和 `clearing_mask.png`。现有 `mountain_foot_clearing.glb` 的 `COLOR_0` 为白色，`COLOR_1` 保存地面分区。若重新导出后通道或网格尺寸改变，一并核对生成器和地形着色器的坐标换算。
+1. 摊位与沿街商铺（`shop_blacksmith` / `shop_general` / `town_parapet*` / `tea_stall` 等）使用 `pixel_town_atlas.gdshader`（`town_shop_atlas.png` + `smithy_floor_pixel.png` + `step_granite_pixel.png` + `stone_masonry_wall.png`）与 `pixel_craft.gdshader`（`aged_fir.png` / `lime_plaster.png` / `weave.png`）。
+2. `pixel_hills.gdshader` 负责连续山地草坡、泥土、岩壁与 `market_paving.png`（覆盖 `X ∈ [-20, 30], Z ∈ [16, 48]`，每米 48 像素）主街铺装；`pixel_canopy.gdshader` 与 `pixel_shrub_sprig.gdshader` 负责树冠与双面镂空雏菊灌木；`pixel_lantern.gdshader` 与 `market_lantern.gdshader` 统一负责全镇暖金竹骨灯笼。
+   - 人工石作与台阶使用 `pixel_masonry.gdshader`（墙基/墩台用 `stone_masonry_wall.png` + 接地底部 AO，台阶用深青錾石踏面 + 磨损亮边 + 阴影踢面）。楼梯尺寸或朝向变更时同步 `world_builder.gd::_set_tread_frame()`。
+   - 客栈、商铺、民居屋瓦使用 `inn_pan_tiles.gdshader` + `inn_pan_tiles.png`（青灰筒瓦）。
+3. 地面常用视角看主角和摊位是否协调，御剑侧后方和俯视看屋顶、背面与灌木立体感。保持光照、镜头和景深一致。
+4. 程序生成的底色图与图集脚本：`blender_assets/build_pixel_tiles.mjs`、`build_market_paving.mjs`、`build_town_shop_atlas.mjs`；手绘/生图稿独立存放于 `assets/textures/pixel/`（`inn_pan_tiles.png`、`market_bluestone.png`、`aged_fir.png`、`lime_plaster.png`、`stone_masonry_wall.png`）。
 
 ---
 
@@ -240,7 +239,7 @@
 
    目前像素山水仍为四种树共用 `bark.png` 并分别调色。独立树皮先做单品评审，避免把建筑用的 `aged_fir.png` 当树皮。
    - 地面、侧后方和御剑俯视都要看到完整树冠。控制叶簇透明留白与重叠，禁止整棵树用单面或十字纸片代替。现有红枫折叶、松针簇和弯曲草片保留。
-   - 在 Blender 中为叶片写入 **`Col` 顶点色 AO 渐变**（树冠内部深酒红/深墨绿 → 外层受光朱砂橙/翡翠青），并用包络球壳通过 `DATA_TRANSFER` 传递平滑云团法线，让 Godot 的 `stylized_foliage.gdshader` 呈现蓬松温润的背光体积感。
+   - 在 Blender 中为叶片写入 **`Col` 顶点色 AO 渐变**（树冠内部深酒红/深墨绿 → 外层受光朱砂橙/翡翠青），并用包络球壳通过 `DATA_TRANSFER` 传递平滑云团法线，由 Godot 的 `pixel_canopy.gdshader` 做三阶像素分色与微风摆动。
 2. **全向埋地盘根与贴坡规范**：
    - 树干底部与外展根须必须呈弧形向下扎入地下 **`-0.85m ~ -1.52m`**（红枫护石延展至 `-1.38m`，青苔石延展至 `-0.70m`），保证在 `30°` 陡坡上树干笔直竖立且零悬空；
    - 附着在石头周围的草丛与落叶需收紧在石边半径 `≤ 1.3m` 内并入土 `-0.05m`，在 Godot 内由 `_spawn_boulder_solid()` 按 9 点真实地形法线自动贴坡倾角（上限 `36°`）。
@@ -248,68 +247,60 @@
    - 树干和叶簇按第 3.5 节上限审查。新树根据剪影分配面数，无需逐叶建模。
    - 树冠使用独立的 `*_CanopyShadowProxy`，只负责投影。现有松枫的代理约 `1,200 ~ 2,000` 面，内缩 `0.22m`。新树按轮廓制作并检查 `world_builder.gd` 的投影设置，确保可见叶簇不重复投影，树顶不被压黑。
 4. **百年古樟（`camphor_tree.glb`）专项规范**：
-   - 当前 GLB 的叶片材质共 **14,304 个三角面**，做成多簇"云垫"体积（`multi-rosette volumetric foliage cushions`），禁止单片大平面；
-   - 主干必须是**有机 S 形 Y 形分叉**（`subdiv=5`，零折角），树皮 UV 竖向裂纹朝向正确，根部外展并入暖苔土丘；
-   - 必须包含：**闭合编织麻绳环 + 朱红布条 + 蜜白灯笼**（村民祈福挂饰）、**逐块手切的八角风化石灰岩树池**（埋深 `-0.62m`）；
-   - 叶片材质走**独立着色器 `camphor_foliage.gdshader`**（贴图叶片 `camphor_sprig_albedo/normal.png`，`alpha_scissor=0.44`、`normal_strength=0.34`、`roughness_base=0.64`、`clearcoat=0.03`），不要套 `stylized_foliage`；
+   - 主干为有机 S 形分叉、下层树冠抬升至 `z ≥ 3.58m` 以通透展示红绳祈福挂饰与树池；
+   - 包含逐块切石的八角树池（`Mat_PixelStoneWall`）、4 条休憩木长凳（`Mat_DarkCedar`）与树根像素雏菊花环（`Mat_ParapetShrub`）；
+   - 叶片由 `pixel_canopy.gdshader`（`camphor = true` + `camphor_sprig_albedo.png`）渲染三阶像素叶簇；
    - 导出走 `build_camphor_from_triview.py -- --game-export`（零内嵌贴图 + 自动生成 `CanopyShadowProxy`）。
 5. **茶摊旁的垂柳（`willow.glb`）专项规范**：
-   - 叶片材质复用 `stylized_foliage.gdshader`（参数从松针材质 `duplicate()` 后改：`backlight_color=(0.27,0.45,0.19)`、`roughness_val=0.91`、`wind_strength=0.028`）；
-   - **垂枝必须可穿行**：`world_builder.gd::_spawn_willow_solid()` 只给弯曲树干挂两段重叠圆柱碰撞，不要给垂枝加碰撞；
-   - 树皮材质 `Mat_WillowBark`（`uv_scale=0.72`、`normal_strength=0.74`、`moss_max_height=1.55`）。
+   - 叶片由 `pixel_canopy.gdshader` 统一渲染三阶像素垂枝；
+   - **垂枝必须可穿行**：`world_builder.gd::_spawn_willow_solid()` 只给弯曲树干挂两段重叠圆柱碰撞，不要给垂枝加碰撞。
 
 ---
 
-## 五、像素贴图与现有 PBR 材质绑定、去噪规范
+## 五、统一 16-bit 像素贴图与材质绑定规范
 
 ### 5.1 贴图存放与命名
-新像素环境贴图建议单独存放在 `assets/textures/pixel/`，按第 1.1 节确定像素密度并记录来源。现有扫描材质和确有需要的新增 PBR 套图选用 Poly Haven / ambientCG 免费 CC0 资源，现有 2K 套图包含以下三张：
-- `<prefix>_albedo.jpg`（颜色，sRGB）
-- `<prefix>_normal.png`（OpenGL 法线，Non-Color）
-- `<prefix>_arm.jpg`（R=AO, G=Roughness, B=Metallic）
+所有场景像素底色与图集统一存放在 `assets/textures/pixel/`（旧 `assets/textures/pbr/` 扫描贴图已下线删除）：
+- 手绘/生图像素平铺稿：`inn_pan_tiles.png`（灰陶筒瓦）、`market_bluestone.png`（青石板）、`aged_fir.png`（老杉木直纹）、`lime_plaster.png`（灰泥墙）、`stone_masonry_wall.png`（4 层错缝切石）；
+- 镇街与材质专用图集：`town_shop_atlas.png`（4×4 铺面道具图集）、`parapet_shrub_sprig.png`（雏菊灌木镂空簇）、`smithy_floor_pixel.png`（铁匠铺烟熏砖地）、`step_granite_pixel.png`（深青錾石台阶）；
+- 地形与铺装：`market_paving.png`（`50m × 32m` 主街连续铺装）、`clearing_mask.png`、`meadow.png`、`earth.png`、`granite.png`、`bark.png`、`weave.png`、`wash.png`、`tile.png`。
+- 古樟叶簇：`assets/textures/foliage/camphor_sprig_albedo.png`。
 
-当前库内可用前缀：`courtyard_slate`、`carved_stone`、`cliff_granite`、`moss_overlay`、`pine_bark`、`maple_bark`、`pavilion_lacquer`、`pavilion_wood`、`roof_ceramic`、`rough_linen`（集市布料共享套图）。
+> **所有建筑/集市/地形 GLB 一律不内嵌贴图**，仅保留 Blender 材质名，由 Godot `world_builder.gd::_resolve_material()` 与 `scripts/pixel_palette.gd` 统一接管。
 
-- **禁用**：`boulder_lichen`（原图带密集小白点地衣噪斑）。【现状债】文件仍留在 `assets/textures/pbr/` 内，确认无引用后移至 `blender_assets/` 归档；在此之前新石头严禁绑定它。
-- **法线图格式**：必须是 PNG（JPG 有损压缩会在法线图上产生块状瑕疵，被 25° 长焦放大成噪点）。【现状债】`rough_linen_normal.jpg` 违反此条，下次替换布料贴图时改为 PNG。
-- **来源登记**：新增扫描套图在 `assets/textures/pbr/SOURCES.md` 记录前缀、来源网站、原始资产名、URL 与许可证（CC0）。项目生成的像素底色图见第 1.2 节。ChatGPT 参考图与精灵按资产规则保留提示词或会话。
+### 5.2 GLB 材质名与像素着色器映射（`world_builder.gd` + `pixel_palette.gd`）
+保留精确匹配的客栈名称及 `Cut_` 前缀。
 
-另有非 PBR 套图的独立贴图：
-- `assets/textures/foliage/camphor_sprig_albedo.png` / `camphor_sprig_normal.png` —— 古樟叶片专用（配合 `camphor_foliage.gdshader`）；
-- `assets/textures/*_albedo/normal/roughness.png` —— 地形与石板快速采样贴图（供 `terrain_splat` / `weathered_pbr` 使用）。
-
-> **集市模型一律不内嵌贴图**。旧材质按 5.2 节绑定，新像素材质按 1.1 节制作并单独核对绑定。
-
-### 5.2 现有 GLB 材质名与原版着色器（`world_builder.gd::_resolve_material()`）
-两套画风沿用相同的材质名。下表着色器和参数对应「原版写实」。默认「像素山水」在 `_init_surfaces()` 中改用 `pixel_palette.gd` 提供的材质。保留精确匹配的客栈名称及 `Cut_` 前缀。
-
-| Blender 材质名 | Godot 着色器与视觉效果 | 适用场景 |
+| Blender 材质名 | Godot 像素着色器与视觉效果 | 适用场景 |
 |---|---|---|
-| `Mat_TerrainSplat` | `terrain_splat.gdshader`（草/路/岩三层顶点色+坡度自动混合） | 大面积可走山地与空地 |
-| `Mat_CourtyardPavers` | `weathered_pbr`（青灰老石板，平面单轴快速投影） | 太极广场、观景台面、石板路 |
-| `Mat_CarvedStone` / `Mat_PavilionStone*` | `weathered_pbr`（浅暖风化汉白玉/青石） | 石阶、莲花栏杆、石灯、牌坊、台基 |
-| `Mat_CliffRock` | `weathered_pbr`（黄山层状花岗岩 + 顶部柔苔） | 崖体、实心青石挡墙（若网格名含 `AnchorRock/Boulder` 自动转青苔山石） |
-| `Mat_MossyRock` | `weathered_pbr`（温润深苔山石，已去白点噪斑） | 独立青苔巨石、护树石 |
-| `Mat_MapleBark` / `Mat_PineBark` | `mossy_pbr`（真实老树皮 + 根部 1.4m 以下青苔） | 红枫/古松树干 |
-| `Mat_WillowBark` | `mossy_pbr`（`uv_scale=0.72`、`moss_max_height=1.55`） | 垂柳树干 |
-| `Mat_CamphorBark` | `mossy_pbr`（`uv_scale=0.84`、`moss_max_height=1.35`） | 百年古樟树干 |
-| `Mat_VermilionWood` / `Mat_DarkCedar` | `aged_pavilion`（做旧朱漆立柱 / 暗色古杉木梁格） | 亭台楼阁、山门木构 |
-| `Mat_GlazedRoofTile` / `Mat_RoofRidge` | `aged_pavilion`（碧玉琉璃瓦清漆 + 檐顶微苔 / 灰陶脊瓦） | 古建重檐屋顶 |
-| `Mat_AntiqueGold` | `aged_pavilion`（拉丝古铜金，金属度 `0.90`，非塑料黄） | 宝顶、檐角鎏金、浑天仪 |
-| `Mat_LanternPaper` | 自发光暖黄宣纸（`emission_energy = 3.2`） | 宫灯、石灯灯芯和模型自带的灯笼 |
-| `Mat_True3D_MapleLeaves` / `PineNeedles` / `WillowLeaves` / `Grass` / `FallenMaple` | `stylized_foliage`（平滑云团法线 + 透光 + 微风摆动） | 真 3D 枫/松/柳/草与落叶 |
-| `Mat_True3D_CamphorLeaves` | **`camphor_foliage`**（贴图叶片 + 清漆高光 + 背光透射） | 百年古樟叶片 |
+| `Mat_TerrainSplat` | `pixel_hills.gdshader`（草/土/岩 + `market_paving.png` 连续主街铺装） | 山脚空地与山地地形 |
+| `Mat_CourtyardPavers` | `pixel_craft.gdshader`（`market_bluestone.png`，`paving` 模式） | 太极广场、观景台面 |
+| `Mat_CarvedStone` / `Mat_PavilionStone*` | `pixel_masonry.gdshader`（切石墙基 + 深青錾石台阶） | 山道石阶、莲花栏杆、石灯、牌坊、台基 |
+| `Mat_PixelStoneWall` | `pixel_town_atlas.gdshader`（`stone_masonry_wall.png`，`stone_shade`） | 商铺/客栈/民居石基、南栏杆墙、古樟树池 |
+| `Mat_StepGranite` | `pixel_town_atlas.gdshader`（`step_granite_pixel.png`） | 铁匠铺、布庄、客栈、民居门口深青錾石台阶 |
+| `Mat_SmithyFloor` | `pixel_town_atlas.gdshader`（`smithy_floor_pixel.png`） | 铁匠铺室内烟熏暗砖地面 |
+| `Mat_TownAtlas` / `Mat_TownAtlasEmit` | `pixel_town_atlas.gdshader`（`town_shop_atlas.png`） | 商铺布匹/瓷器/伞桶/铁砧/炉火/石灯窗格 |
+| `Mat_ParapetShrub` | `pixel_shrub_sprig.gdshader`（`parapet_shrub_sprig.png`，双面镂空微风） | 南栏杆花篱、外侧雏菊灌木、古樟树根花环、院墙盆栽 |
+| `Mat_CliffRock` / `Mat_MossyRock` | `pixel_craft.gdshader`（`granite.png`，`rock` 模式） | 崖壁与山石 |
+| `Mat_MapleBark` / `PineBark` / `WillowBark` / `CamphorBark` | `pixel_craft.gdshader`（`bark.png`，`bark` 模式） | 各类树木树干 |
+| `Mat_VermilionWood` / `Mat_DarkCedar` / `Mat_InnJoinery` | `pixel_craft.gdshader`（`aged_fir.png` / `wash.png`，`timber` 模式） | 问道亭柱梁、客栈商铺民居深胡桃木构与地板 |
+| `Mat_InnLime` | `pixel_craft.gdshader`（`lime_plaster.png`，`plaster` 模式） | 客栈、商铺、民居暖米白灰泥墙 |
+| `Mat_PixelTileRoof` / `market_inn_RoofRidge` | `inn_pan_tiles.gdshader`（`inn_pan_tiles.png`） | 客栈、商铺、民居、石灯顶青灰筒瓦 |
+| `Mat_GlazedRoofTile` / `Mat_RoofRidge` | `pixel_craft.gdshader`（`tile.png`，`roof` 模式） | 问道亭翠绿琉璃瓦（阶段二升级手绘像素瓦） |
+| `Mat_AntiqueGold` | `pixel_craft.gdshader`（`gold` 模式） | 宝顶、檐角鎏金、浑天仪 |
+| `Mat_LanternPaper` | `pixel_lantern.gdshader`（竹骨条纹 + 暖金杏色自发光） | 全镇 40+ 盏檐下灯笼、灯杆灯笼、宫灯 |
+| `Mat_True3D_MapleLeaves` / `PineNeedles` / `WillowLeaves` / `CamphorLeaves` / `Grass` / `FallenMaple` | `pixel_canopy.gdshader`（三阶像素叶簇分色 + 微风摆动） | 全部树冠、草丛与落叶 |
 
-集市灯串使用 `market_lantern.gdshader` 绘制暖纸、竹骨和暗边，不增加点光源。布篷沿本地 X 两侧织入菱形双边纹，使用 `aged_pavilion` 的 `woven_border` 开关。原版写实沿用独立石板。像素山水使用 `pixel_hills.gdshader` 读取 `market_paving.png`，将主街小砖、树池围边、摊前碎石、客栈横铺条石和南门土路绘制在连续地形上。
+集市高空灯串使用 `market_lantern.gdshader` 绘制暖纸、竹骨和暗边，不增加点光源。布篷使用 `pixel_craft.gdshader` 的 `cloth` 模式织入菱形双边纹。
 
 **集市专属材质（全部为低饱和"人间烟火"色，禁止用仙山点睛色）**：
 
 | Blender 材质名 | 视觉用途 |
 |---|---|
-| `Mat_InnLime` / `Mat_InnJoinery` / `Mat_InnWindow` / `Mat_InnLane` | 客栈灰泥、木格、暖窗纸和青石巷。`Mat_InnRoofShadow` 合并屋顶薄壳与倒角前的木构、石材、灰泥和窗纸，仅参与投影。游戏版的 `Cut_` 前缀用于入室隐藏，绑定材质前由脚本移除。 |
-| `Mat_Stall_Indigo` / `Mat_Stall_Flax` / `Mat_Stall_Binding` / `Mat_Stall_Linen` | 靛蓝 / 亚麻 / 捆扎带 / 粗麻布遮阳棚（共享 `rough_linen` PBR → 0 额外显存） |
+| `Mat_InnLime` / `Mat_InnJoinery` / `Mat_InnWindow` / `Mat_InnLane` | 客栈灰泥、木格、暖窗纸（`Mat_InnLane` 已隐藏，由连续地形 `market_paving.png` 接管）。`Cut_` 前缀用于入室隐藏。 |
+| `Mat_Stall_Indigo` / `Mat_Stall_Flax` / `Mat_Stall_Binding` / `Mat_Stall_Linen` | 靛蓝 / 亚麻 / 捆扎带 / 粗麻布遮阳棚 |
 | `Mat_Stall_Terracotta` / `Mat_Stall_Charcoal` / `Mat_Stall_Ochre` / `Mat_ClothRed` | 土陶 / 炭黑 / 赭石 / 红布 |
-| `Mat_Stall_Hemp` / `Mat_Stall_Wicker` / `Mat_BambooSteamer` | 麻绳（也用于头顶彩带）/ 柳编 / 竹蒸笼 |
+| `Mat_Stall_Hemp` / `Mat_Stall_Wicker` / `Mat_BambooSteamer` | 麻绳 / 柳编 / 竹蒸笼 |
 | `Mat_Stall_Celadon` / `Mat_Stall_DarkClay` / `Mat_Stall_JarClay` / `Mat_Stall_Iron` | 青瓷茶具 / 深陶 / 坛罐 / 铁器 |
 | `Mat_ForgeCoal` / `Mat_ForgeEmbers` | 铁匠炉炭 / 余烬（配合 `forge_fire_light` 动态光源） |
 | `Mat_Stall_BokChoyGreen` / `BokChoyDark` / `BokChoyLight` / `Carrot` / `Eggplant` / `Radish` / `PaleStems` | 菜摊蔬果 |
@@ -317,45 +308,22 @@
 > ⚠️ **集市摊位模型改动后必须同步 `_spawn_market_stall()` 里的 `solids`（AABB 列表）**，否则会出现空气墙或穿模。
 > ⚠️ **集市所有点光源必须 `shadow_enabled = false`**；挂绳/灯笼/粒子一律 `cast_shadow = OFF`。
 
-> **未命中材质名的后果**：`_resolve_material()` 匹配不到时会保留 GLB 自带材质（通常是 Godot 默认灰），**不会报错**。新模型导入后，必须把模型内所有材质名与上两张表逐一核对；建议后续在 `_resolve_material()` 末尾对未命中的 `Mat_*` 名字 `push_warning()`，把"静默变灰"改成可见报错。
-
-### 5.3 防噪点硬性参数红线（极其重要！）
-以下法线强度和 `tex_mip_bias` 条款针对使用对应参数的 PBR 材质。像素山水按第 1.1 节检查色块和移动闪烁，无需给纯底色图补法线。两套画风都要检查高光、阴影和后处理噪点。
-- **法线强度上限**：建筑雕石 `0.45~0.55`，地面石板/山石/崖岩 `0.60~0.78`，树皮 `0.75~0.85`，大地形 `0.20~0.30`（**严禁拉到 `1.2+`**）；
-- **强制加 `tex_mip_bias`**：石材/山岩 `0.70~1.25`，大地形 `1.35~1.50` 并随相机距离进一步衰减法线强度，消灭远景闪烁；
-- **压低非金属高光**：石头、土地、树皮、草地 `SPECULAR ≤ 0.14`、`ROUGHNESS ≥ 0.85`，杜绝太阳反射白色噪点；
-- **线性空间调色提醒**：在 Godot `.gdshader` 的 `fragment()` 中 `ALBEDO` 是**线性空间**（不是 sRGB）！深绿苔藓草地线性值应在 `vec3(0.09~0.18, 0.15~0.24, 0.05~0.09)` 左右，切忌直接把 sRGB 的 `0.35~0.50` 写进去导致地面发灰发白；
+### 5.3 防噪点与清晰度硬性红线
+- **采样过滤**：像素贴图在斜视大面/屋瓦/地面使用 `filter_nearest_mipmap` 配合 `-0.25 ~ -0.35` LOD 偏移保持锐利且不闪烁；角色精灵强制 `filter_nearest` + 禁用 Mipmap；
+- **压低非金属高光**：石材、土地、木材、草地 `SPECULAR ≤ 0.14`、`ROUGHNESS ≥ 0.84`，杜绝太阳反射白色噪点；
+- **线性空间调色提醒**：在 Godot `.gdshader` 的 `fragment()` 中 `ALBEDO` 是**线性空间**（不是 sRGB）；
 - **后处理防麻点**：保持 `env.ssao_detail ≤ 0.08`、`env.ssao_intensity ≤ 1.25`、`env.ssao_horizon ≥ 0.12`，配合 `use_taa = true` 与硬件粗糙度抗锯齿。
 
 ### 5.4 Godot 贴图导入设置（`.import` 文件）
-上面的 `tex_mip_bias` 等去噪手段**全部依赖 Mipmap**；导入设置错了，参数守得再严也会闪烁。
 
 | 贴图类型 | `compress/mode` | `mipmaps/generate` | 其他 |
 |---|---|---|---|
-| PBR `*_albedo` | `VRAM Compressed`（2） | `true` | 保持 sRGB |
-| PBR `*_normal` | `VRAM Compressed`（2） | `true` | `compress/normal_map = Enable`（1），`roughness/mode` 可配合粗糙度限制器 |
-| PBR `*_arm` | `VRAM Compressed`（2） | `true` | 作为线性数据使用，着色器 uniform 必须声明 `hint_default_white` 等非 `source_color` 提示 |
-| 植被叶片 / 地形采样贴图 | `VRAM Compressed`（2） | `true` | 带 Alpha 的叶片开启 `process/fix_alpha_border` |
-| 新场景像素底色 | 优先 `Lossless` | 视距离及斜视闪烁决定 | 保留整格边界与图集扩边，见 1.1 |
-| 像素角色精灵 | `Lossless`（0） | `false` | 见 2.5 |
+| 场景像素底色与图集（`assets/textures/pixel/`） | `Lossless`（0） | `true`（斜视防闪） | 保留整格边界与图集扩边 |
+| 植被镂空叶簇（`camphor_sprig_albedo` / `parapet_shrub_sprig`） | `Lossless`（0） | `true` | 开启 `process/fix_alpha_border` |
+| 像素角色精灵（`assets/sprites/`） | `Lossless`（0） | `false` | 见 2.5 |
 
-> 2026-12-12 已为主场景使用的 29 张 PBR 贴图和 2 张樟树贴图启用高质量显存压缩与 Mipmap。地形法线从 RG 重建 Z 后再混合。未使用的 boulder_lichen 和 moss_overlay_arm 保留原设置。新增 3D 贴图时检查 .import 设置，重导后按 AGENTS.md 第 3.2 节复测并对照截图。
-
-### 5.5 原版材质色值速查
-
-默认像素山水的配色见 `scripts/pixel_palette.gd`。下表中的原版材质值取自 `world_builder.gd`，两套画风的环境光见第一节。
-
-| 色彩角色 | 值 | 定义位置 |
-|---|---|---|
-| 朱砂漆柱（仙山点睛） | 底色 `(0.54, 0.135, 0.088)` / 磨损 `(0.28, 0.11, 0.075)` | `world_builder.gd` → `mat_vermilion` |
-| 暗杉木梁 | `(0.24, 0.145, 0.095)` / `(0.14, 0.09, 0.06)` | `mat_cedar` |
-| 琉璃翠瓦（仙山点睛） | `(0.15, 0.30, 0.28)` / `(0.11, 0.20, 0.19)` | `mat_roof_tile` |
-| 灰陶脊瓦 | `(0.32, 0.36, 0.34)` / `(0.22, 0.26, 0.24)` | `mat_roof_ridge` |
-| 古铜鎏金（仙山点睛） | `(0.92, 0.71, 0.28)` / `(0.46, 0.33, 0.14)`，金属度 `0.90` | `mat_gold` |
-| 宣纸灯笼 | 底色 `(1.0, 0.78, 0.36)`，自发光 `(1.0, 0.62, 0.18)` × `3.2` | `mat_lantern` |
-| 集市靛蓝 / 亚麻 / 土陶 / 炭黑 / 赭石 | `(0.24,0.35,0.48)` / `(0.76,0.68,0.54)` / `(0.56,0.24,0.16)` / `(0.21,0.24,0.27)` / `(0.66,0.44,0.19)` | `_make_aged_linen(...)` 调用处 |
-
-> 新增材质的主色应从本表取色或在其色相附近微调；**仙山点睛色（朱砂 / 琉璃翠 / 鎏金）的饱和度是全场上限**，任何新材质不得比它们更艳。修改代码色值后必须同步本表。
+### 5.5 统一像素色板速查（以 `scripts/pixel_palette.gd` 为准）
+全场景统一配色定义在 `scripts/pixel_palette.gd`：**仙山点睛色（朱砂 `#c14a33` / 琉璃翠 `#87e4ce` / 古铜鎏金 `#ffbf56`）的饱和度是全场上限**，山脚古镇保持低饱和人间烟火色。
 
 ---
 

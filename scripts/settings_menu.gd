@@ -2,8 +2,7 @@ extends CanvasLayer
 
 const FILE := "user://display_controls.cfg"
 const SIZES := [Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080), Vector2i(2560, 1440)]
-signal style_changed(enabled: bool)
-const DEFAULTS := {"fullscreen": false, "size": 1, "vsync": true, "dof": true, "speed": 100, "invert": false, "pixel_style": true}
+const DEFAULTS := {"fullscreen": false, "size": 1, "vsync": true, "dof": true, "speed": 100, "invert": false}
 const GOLD := Color("#e7c68b")
 const PAPER := Color("#ede9d9")
 const JADE := Color("#a2d8c9")
@@ -11,7 +10,6 @@ const JADE := Color("#a2d8c9")
 var player: CultivatorPlayer
 var saved := DEFAULTS.duplicate()
 var mode := OptionButton.new()
-var art := OptionButton.new()
 var resolution := OptionButton.new()
 var vsync := Button.new()
 var dof := Button.new()
@@ -43,7 +41,6 @@ func _on_visibility() -> void:
 		mode.grab_focus()
 
 func _fill(values: Dictionary) -> void:
-	art.select(0 if values.pixel_style else 1)
 	mode.select(int(values.fullscreen))
 	resolution.select(values["size"])
 	resolution.disabled = values.fullscreen
@@ -57,15 +54,13 @@ func _fill(values: Dictionary) -> void:
 func _save() -> void:
 	var values := {"fullscreen": mode.selected == 1, "size": resolution.selected,
 		"vsync": vsync.button_pressed, "dof": dof.button_pressed,
-		"speed": int(sensitivity.value), "invert": invert.button_pressed, "pixel_style": art.selected == 0}
+		"speed": int(sensitivity.value), "invert": invert.button_pressed}
 	var cfg := ConfigFile.new()
 	for key in values:
 		cfg.set_value("client", key, values[key])
 	if cfg.save(FILE) != OK:
 		status.text = "保存失败，请检查目录权限"
 		return
-	if saved.pixel_style != values.pixel_style:
-		style_changed.emit(values.pixel_style)
 	saved = values
 	_apply()
 	hide()
@@ -172,9 +167,6 @@ func _build() -> void:
 	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	status = _text(header, "", 14, Color("#b0bfb6"))
 	_section(body, "画面")
-	art.add_item("像素山水")
-	art.add_item("原版写实")
-	_row(body, "场景画风", art)
 	mode.add_item("窗口")
 	mode.add_item("全屏")
 	mode.item_selected.connect(func(index: int): resolution.disabled = index == 1)

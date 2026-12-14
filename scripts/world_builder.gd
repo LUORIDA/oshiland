@@ -4,7 +4,7 @@ class_name XianxiaWorldBuilder
 var cloud_mat: ShaderMaterial
 var aura_taiji_mat: ShaderMaterial
 
-# REAL CC0 2K PHOTOSCANNED PBR MATERIAL SUITES (Poly Haven + World-Space Weathering Shaders!)
+# 《逸剑风云决》 16-bit HD-2D Pixel Art Material Suite (installed by pixel_palette.gd)
 var market_inn: Node3D
 var _inn_exterior: Array[MeshInstance3D] = []
 var _inn_cutaway := false
@@ -14,7 +14,6 @@ var mat_inn_lime: ShaderMaterial
 var mat_inn_wood: ShaderMaterial
 var mat_inn_window: StandardMaterial3D
 var mat_market_slate: ShaderMaterial
-var _legacy_paving: Array[MeshInstance3D] = []
 var mat_pavers: ShaderMaterial
 var mat_carved_stone: ShaderMaterial
 var mat_cliff_rock: ShaderMaterial
@@ -106,10 +105,7 @@ var _ground_tri_buckets: Dictionary = {}
 var _ground_snap_hits := 0
 var _ground_snap_total := 0
 
-var pixel_style := true
-
-func build_world(use_pixels := true) -> void:
-	pixel_style = use_pixels
+func build_world() -> void:
 	_load_3d_assets()
 	_init_materials()
 	_build_silky_cloud_sea()
@@ -150,54 +146,6 @@ func _load_3d_assets() -> void:
 	scene_dragon_stele      = load("res://assets/models/dragon_stele.glb")
 	scene_mountain_clearing = load("res://assets/models/mountain_foot_clearing.glb")
 
-func _make_weathered_stone(sh: Shader, prefix: String, moss_alb: Texture2D, moss_nrm: Texture2D,
-		tint: Color, uv_sc: float, nrm_str: float, moss_amt: float, moss_slope: float,
-		damp_h: float, damp_str: float, rough_m: float, rough_b: float, macro_v: float) -> ShaderMaterial:
-	var m := ShaderMaterial.new()
-	m.shader = sh
-	m.set_shader_parameter("albedo_tex", load("res://assets/textures/pbr/%s_albedo.jpg" % prefix))
-	m.set_shader_parameter("normal_tex", load("res://assets/textures/pbr/%s_normal.png" % prefix))
-	m.set_shader_parameter("arm_tex",    load("res://assets/textures/pbr/%s_arm.jpg" % prefix))
-	m.set_shader_parameter("moss_albedo_tex", moss_alb)
-	m.set_shader_parameter("moss_normal_tex", moss_nrm)
-	m.set_shader_parameter("tint_color", tint)
-	m.set_shader_parameter("moss_tint", Color(0.56, 0.76, 0.34))
-	m.set_shader_parameter("uv_scale", uv_sc)
-	m.set_shader_parameter("moss_uv_scale", 0.38)
-	m.set_shader_parameter("normal_strength", nrm_str)
-	m.set_shader_parameter("moss_amount", moss_amt)
-	m.set_shader_parameter("moss_slope_min", moss_slope)
-	m.set_shader_parameter("damp_height", damp_h)
-	m.set_shader_parameter("damp_strength", damp_str)
-	m.set_shader_parameter("roughness_mult", rough_m)
-	m.set_shader_parameter("roughness_bias", rough_b)
-	m.set_shader_parameter("macro_variation", macro_v)
-	m.set_shader_parameter("ao_strength", 0.88)
-	m.set_shader_parameter("crevice_darken", 0.28)
-	return m
-
-func _make_aged_pavilion(sh: Shader, prefix: String, base_c: Color, wear_c: Color,
-		tint_b: float, uv_sc: float, nrm_str: float, r_min: float, r_max: float,
-		metal: float, coat: float, coat_r: float, wear_amt: float, moss_r: float) -> ShaderMaterial:
-	var m := ShaderMaterial.new()
-	m.shader = sh
-	m.set_shader_parameter("albedo_tex", load("res://assets/textures/pbr/%s_albedo.jpg" % prefix))
-	m.set_shader_parameter("normal_tex", load("res://assets/textures/pbr/%s_normal.png" % prefix))
-	m.set_shader_parameter("arm_tex",    load("res://assets/textures/pbr/%s_arm.jpg" % prefix))
-	m.set_shader_parameter("base_tint", base_c)
-	m.set_shader_parameter("wear_tint", wear_c)
-	m.set_shader_parameter("tint_blend", tint_b)
-	m.set_shader_parameter("uv_scale", uv_sc)
-	m.set_shader_parameter("normal_strength", nrm_str)
-	m.set_shader_parameter("roughness_min", r_min)
-	m.set_shader_parameter("roughness_max", r_max)
-	m.set_shader_parameter("metallic_val", metal)
-	m.set_shader_parameter("clearcoat_val", coat)
-	m.set_shader_parameter("clearcoat_rough", coat_r)
-	m.set_shader_parameter("wear_amount", wear_amt)
-	m.set_shader_parameter("moss_roof_amount", moss_r)
-	return m
-
 func _init_materials() -> void:
 	cloud_mat = ShaderMaterial.new()
 	cloud_mat.shader = load("res://shaders/cloud_sea.gdshader")
@@ -208,31 +156,6 @@ func _init_materials() -> void:
 	aura_taiji_mat.set_shader_parameter("emission_strength", 1.38)
 
 	_init_surfaces()
-
-func set_pixel_style(enabled: bool) -> void:
-	if enabled == pixel_style:
-		return
-	# Switch the material references in place, including hidden inn sections.
-	# Never respawn geometry, rebuild collisions or reset animated props.
-	var names := {}
-	for prop in get_script().get_script_property_list():
-		var key := String(prop.name)
-		if key.begins_with("mat_") and get(key) is Material:
-			names[get(key)] = key
-	pixel_style = enabled
-	for slab in _legacy_paving:
-		slab.visible = not enabled
-	_init_surfaces()
-	for item: GeometryInstance3D in find_children("*", "GeometryInstance3D", true, false):
-		if names.has(item.material_override):
-			item.material_override = get(names[item.material_override])
-		elif item is MeshInstance3D:
-			for i in item.get_surface_override_material_count():
-				var old: Material = item.get_surface_override_material(i)
-				if names.has(old):
-					item.set_surface_override_material(i, get(names[old]))
-					if enabled and names[old] == "mat_carved_stone":
-						_set_tread_frame(item)
 
 # Half-runs include the hidden overlap in the Blender meshes. They affect
 # only the painted edge. Physics continues to use the smooth stair ramps.
@@ -257,11 +180,6 @@ func _set_tread_frame(mesh: MeshInstance3D) -> void:
 
 func _init_surfaces() -> void:
 	mat_stall_hemp      = _make_matte_prop(Color(0.52, 0.41, 0.27), 0.94, 0.08)
-	mat_stall_wicker    = _make_matte_prop(Color(0.54, 0.39, 0.22), 0.90, 0.10)
-	mat_bamboo_steamer  = _make_matte_prop(Color(0.66, 0.50, 0.29), 0.85, 0.12)
-	mat_stall_darkclay  = _make_matte_prop(Color(0.28, 0.21, 0.16), 0.78, 0.18)
-	mat_stall_jarclay   = _make_matte_prop(Color(0.44, 0.30, 0.19), 0.80, 0.18)
-	mat_stall_iron      = _make_matte_prop(Color(0.22, 0.20, 0.19), 0.62, 0.35, 0.72)
 	mat_forge_coal      = _make_matte_prop(Color(0.06, 0.055, 0.052), 0.96, 0.04)
 	mat_forge_embers    = StandardMaterial3D.new()
 	mat_forge_embers.albedo_color = Color(1.0, 0.36, 0.05)
@@ -269,7 +187,6 @@ func _init_surfaces() -> void:
 	mat_forge_embers.emission_enabled = true
 	mat_forge_embers.emission = Color(1.0, 0.26, 0.02)
 	mat_forge_embers.emission_energy_multiplier = 3.8
-	mat_stall_celadon   = _make_matte_prop(Color(0.55, 0.66, 0.56), 0.32, 0.35, 0.0, 0.55)
 	mat_stall_bokchoy_g = _make_matte_prop(Color(0.24, 0.42, 0.18), 0.82, 0.12)
 	mat_stall_bokchoy_l = _make_matte_prop(Color(0.42, 0.54, 0.28), 0.84, 0.12)
 	mat_stall_carrot    = _make_matte_prop(Color(0.72, 0.36, 0.14), 0.82, 0.12)
@@ -277,252 +194,12 @@ func _init_surfaces() -> void:
 	mat_stall_radish    = _make_matte_prop(Color(0.78, 0.74, 0.62), 0.84, 0.12)
 	mat_stall_stems     = _make_matte_prop(Color(0.66, 0.66, 0.44), 0.86, 0.10)
 
-	var lamp_std := StandardMaterial3D.new()
-	lamp_std.albedo_color = Color(1.0, 0.78, 0.36)
-	lamp_std.emission_enabled = true
-	lamp_std.emission = Color(1.0, 0.62, 0.18)
-	lamp_std.emission_energy_multiplier = 3.2
-	mat_lantern = lamp_std
-
 	mat_inn_window = _make_matte_prop(Color(0.78, 0.55, 0.29), 0.94, 0.05)
 	mat_inn_window.emission_enabled = true
 	mat_inn_window.emission = Color(1.0, 0.70, 0.33)
-	mat_inn_window.emission_energy_multiplier = 0.85
+	mat_inn_window.emission_energy_multiplier = 0.65
 
-	if pixel_style:
-		load("res://scripts/pixel_palette.gd").new().install(self)
-		return
-
-	var sh_stone: Shader   = load("res://shaders/weathered_pbr.gdshader")
-	var sh_bark: Shader    = load("res://shaders/mossy_pbr.gdshader")
-	var sh_pav: Shader     = load("res://shaders/aged_pavilion.gdshader")
-	var sh_foliage: Shader = load("res://shaders/stylized_foliage.gdshader")
-
-	var moss_alb: Texture2D = load("res://assets/textures/pbr/moss_overlay_albedo.jpg")
-	var moss_nrm: Texture2D = load("res://assets/textures/pbr/moss_overlay_normal.png")
-
-	# 1. Courtyard ancient weathered bluestone slate flagstones (clean calm normal -> ZERO pixel sparkle!)
-	mat_pavers = _make_weathered_stone(
-		sh_stone, "courtyard_slate", moss_alb, moss_nrm,
-		Color(0.86, 0.94, 0.98), 0.40, 0.72, 0.18, 0.72, -1.5, 0.14, 0.90, 0.04, 0.14
-	)
-	mat_pavers.set_shader_parameter("desaturate_base", 0.78)
-	mat_pavers.set_shader_parameter("crevice_darken", 0.34)
-	mat_pavers.set_shader_parameter("tex_mip_bias", 0.70)
-	mat_pavers.set_shader_parameter("top_projection_only", true)
-
-	# Cool, slightly mossy lane stones against warm rammed earth.
-	mat_market_slate = mat_pavers.duplicate()
-	mat_market_slate.set_shader_parameter("tint_color", Color(0.92, 1.13, 1.19))
-	mat_market_slate.set_shader_parameter("moss_amount", 0.42)
-	mat_market_slate.set_shader_parameter("damp_strength", 0.06)
-
-	# 2. Carved pale weathered limestone for balustrades, posts, stairs & pavilion plinth (silky clean carving!)
-	mat_carved_stone = _make_weathered_stone(
-		sh_stone, "carved_stone", moss_alb, moss_nrm,
-		Color(1.06, 1.04, 0.98), 0.40, 0.48, 0.12, 0.74, -0.35, 0.20, 0.94, 0.04, 0.12
-	)
-	mat_carved_stone.set_shader_parameter("desaturate_base", 0.45)
-	mat_carved_stone.set_shader_parameter("tex_mip_bias", 0.85)
-
-	# 3. Stratified Huangshan granite cliff massif & retaining ashlar (sculptural clean stone, zero sandy static!)
-	mat_cliff_rock = _make_weathered_stone(
-		sh_stone, "cliff_granite", moss_alb, moss_nrm,
-		Color(0.95, 0.97, 0.94), 0.20, 0.74, 0.44, 0.56, -2.2, 0.30, 0.94, 0.04, 0.20
-	)
-	mat_cliff_rock.set_shader_parameter("desaturate_base", 0.32)
-	mat_cliff_rock.set_shader_parameter("tex_mip_bias", 1.15)
-
-	# 4. Velvety weathered mossy mountain boulders (replaces noisy white-speckled lichen photo with smooth warm granite + moss!)
-	mat_boulder_rock = _make_weathered_stone(
-		sh_stone, "cliff_granite", moss_alb, moss_nrm,
-		Color(0.84, 0.80, 0.72), 0.30, 0.62, 0.50, 0.54, -0.4, 0.24, 0.94, 0.05, 0.18
-	)
-	mat_boulder_rock.set_shader_parameter("desaturate_base", 0.22)
-	mat_boulder_rock.set_shader_parameter("tex_mip_bias", 1.25)
-
-	# 5. Real Photoscanned Ancient Tree Bark (calm normal strength -> rich bark without micro-pixel buzz!)
-	mat_bark_pine = ShaderMaterial.new()
-	mat_bark_pine.shader = sh_bark
-	mat_bark_pine.set_shader_parameter("albedo_tex", load("res://assets/textures/pbr/pine_bark_albedo.jpg"))
-	mat_bark_pine.set_shader_parameter("normal_tex", load("res://assets/textures/pbr/pine_bark_normal.png"))
-	mat_bark_pine.set_shader_parameter("arm_tex",    load("res://assets/textures/pbr/pine_bark_arm.jpg"))
-	mat_bark_pine.set_shader_parameter("moss_albedo_tex", moss_alb)
-	mat_bark_pine.set_shader_parameter("moss_normal_tex", moss_nrm)
-	mat_bark_pine.set_shader_parameter("tint_color", Color(1.06, 0.98, 0.90))
-	mat_bark_pine.set_shader_parameter("moss_tint", Color(0.54, 0.75, 0.32))
-	mat_bark_pine.set_shader_parameter("uv_scale", 0.82)
-	mat_bark_pine.set_shader_parameter("normal_strength", 0.78)
-	mat_bark_pine.set_shader_parameter("tex_mip_bias", 0.85)
-	mat_bark_pine.set_shader_parameter("moss_max_height", 1.30)
-	mat_bark_pine.set_shader_parameter("moss_strength", 0.60)
-
-	mat_bark_maple = ShaderMaterial.new()
-	mat_bark_maple.shader = sh_bark
-	mat_bark_maple.set_shader_parameter("albedo_tex", load("res://assets/textures/pbr/maple_bark_albedo.jpg"))
-	mat_bark_maple.set_shader_parameter("normal_tex", load("res://assets/textures/pbr/maple_bark_normal.png"))
-	mat_bark_maple.set_shader_parameter("arm_tex",    load("res://assets/textures/pbr/maple_bark_arm.jpg"))
-	mat_bark_maple.set_shader_parameter("moss_albedo_tex", moss_alb)
-	mat_bark_maple.set_shader_parameter("moss_normal_tex", moss_nrm)
-	mat_bark_maple.set_shader_parameter("tint_color", Color(1.08, 1.02, 0.95))
-	mat_bark_maple.set_shader_parameter("moss_tint", Color(0.52, 0.72, 0.30))
-	mat_bark_maple.set_shader_parameter("uv_scale", 0.78)
-	mat_bark_maple.set_shader_parameter("normal_strength", 0.80)
-	mat_bark_maple.set_shader_parameter("tex_mip_bias", 0.85)
-	mat_bark_maple.set_shader_parameter("moss_max_height", 1.50)
-	mat_bark_maple.set_shader_parameter("moss_strength", 0.62)
-
-	mat_bark_willow = mat_bark_maple.duplicate() as ShaderMaterial
-	mat_bark_willow.set_shader_parameter("tint_color", Color(0.92, 0.89, 0.82))
-	mat_bark_willow.set_shader_parameter("uv_scale", 0.72)
-	mat_bark_willow.set_shader_parameter("normal_strength", 0.74)
-	mat_bark_willow.set_shader_parameter("moss_max_height", 1.55)
-	mat_bark_willow.set_shader_parameter("moss_strength", 0.68)
-
-	mat_bark_camphor = mat_bark_maple.duplicate() as ShaderMaterial
-	mat_bark_camphor.set_shader_parameter("tint_color", Color(0.96, 0.90, 0.82))
-	mat_bark_camphor.set_shader_parameter("uv_scale", 0.84)
-	mat_bark_camphor.set_shader_parameter("normal_strength", 0.76)
-	mat_bark_camphor.set_shader_parameter("moss_max_height", 1.35)
-	mat_bark_camphor.set_shader_parameter("moss_strength", 0.64)
-
-	# 5b. Weathered Woven Rough-Linen Canopies & Artisanal Market Goods (shares rough_linen PBR -> 0 extra VRAM!)
-	var linen_alb: Texture2D = load("res://assets/textures/pbr/rough_linen_albedo.jpg")
-	var linen_nrm: Texture2D = load("res://assets/textures/pbr/rough_linen_normal.jpg")
-	var linen_arm: Texture2D = load("res://assets/textures/pbr/rough_linen_arm.jpg")
-	mat_stall_indigo     = _make_aged_linen(sh_pav, linen_alb, linen_nrm, linen_arm, Color(0.24, 0.35, 0.48), Color(0.35, 0.43, 0.52), 0.74)
-	mat_stall_flax       = _make_aged_linen(sh_pav, linen_alb, linen_nrm, linen_arm, Color(0.76, 0.68, 0.54), Color(0.58, 0.50, 0.38), 0.68)
-	mat_stall_binding    = _make_aged_linen(sh_pav, linen_alb, linen_nrm, linen_arm, Color(0.66, 0.44, 0.34), Color(0.50, 0.34, 0.26), 0.72)
-	mat_stall_linen      = _make_aged_linen(sh_pav, linen_alb, linen_nrm, linen_arm, Color(0.74, 0.66, 0.52), Color(0.56, 0.48, 0.36), 0.66)
-	mat_stall_terracotta = _make_aged_linen(sh_pav, linen_alb, linen_nrm, linen_arm, Color(0.56, 0.24, 0.16), Color(0.42, 0.19, 0.13), 0.74)
-	mat_stall_charcoal   = _make_aged_linen(sh_pav, linen_alb, linen_nrm, linen_arm, Color(0.21, 0.24, 0.27), Color(0.30, 0.32, 0.34), 0.76)
-	mat_stall_ochre      = _make_aged_linen(sh_pav, linen_alb, linen_nrm, linen_arm, Color(0.66, 0.44, 0.19), Color(0.52, 0.34, 0.16), 0.72)
-	mat_cloth_red        = _make_aged_linen(sh_pav, linen_alb, linen_nrm, linen_arm, Color(0.56, 0.17, 0.12), Color(0.42, 0.14, 0.10), 0.76)
-
-	# 6. Aged Photoscanned Pavilion Architecture (ZERO flat single-color CG plastic!)
-	#    - Vermilion Lacquer Pillars: vertical weathered wood grain + warm cinnabar lacquer coat + subtle peeling patina
-	mat_vermilion = _make_aged_pavilion(
-		sh_pav, "pavilion_lacquer",
-		Color(0.54, 0.135, 0.088), Color(0.28, 0.11, 0.075),
-		0.72, 0.85, 0.82, 0.34, 0.72, 0.0, 0.38, 0.28, 0.28, 0.0
-	)
-	mat_vermilion.set_shader_parameter("vertical_grain", true)
-	#    - Dark Aged Cedar Beams, Eave Brackets & Lattice Railings: real Japanese cedar planks grain!
-	mat_cedar = _make_aged_pavilion(
-		sh_pav, "pavilion_wood",
-		Color(0.24, 0.145, 0.095), Color(0.14, 0.09, 0.06),
-		0.55, 0.95, 1.05, 0.58, 0.88, 0.0, 0.05, 0.55, 0.26, 0.0
-	)
-	#    - Glazed Jade-Teal Ceramic Roof Tiles: real ceramic roof tiles + clearcoat glaze + subtle weathered moss!
-	mat_roof_tile = _make_aged_pavilion(
-		sh_pav, "roof_ceramic",
-		Color(0.15, 0.30, 0.28), Color(0.11, 0.20, 0.19),
-		0.68, 0.65, 1.15, 0.24, 0.56, 0.06, 0.55, 0.22, 0.24, 0.22
-	)
-	#    - Carved Stone/Grey Ceramic Roof Ridges
-	mat_roof_ridge = _make_aged_pavilion(
-		sh_pav, "carved_stone",
-		Color(0.32, 0.36, 0.34), Color(0.22, 0.26, 0.24),
-		0.62, 0.65, 0.95, 0.62, 0.88, 0.0, 0.0, 0.5, 0.24, 0.15
-	)
-	#    - Antique Tarnished Temple Gold (spire, eave trim, armillary sphere — brushed worn metal, NOT toy plastic!)
-	mat_inn_roof = mat_roof_ridge.duplicate() as ShaderMaterial
-	mat_enclosure_roof = mat_roof_ridge.duplicate() as ShaderMaterial
-	mat_pixel_stone = mat_carved_stone.duplicate() as ShaderMaterial
-	mat_smithy_floor = mat_market_slate.duplicate() as ShaderMaterial
-	mat_step_granite = mat_carved_stone.duplicate() as ShaderMaterial
-	var sh_town_atlas: Shader = load("res://shaders/pixel_town_atlas.gdshader")
-	var tex_town_atlas: Texture2D = load("res://assets/textures/pixel/town_shop_atlas.png")
-	mat_town_atlas = ShaderMaterial.new()
-	mat_town_atlas.shader = sh_town_atlas
-	mat_town_atlas.set_shader_parameter("atlas", tex_town_atlas)
-	mat_town_atlas.set_shader_parameter("rough", 0.84)
-	mat_town_atlas.set_shader_parameter("edge_ink", 0.22)
-	mat_town_atlas_emit = mat_town_atlas.duplicate() as ShaderMaterial
-	mat_town_atlas_emit.set_shader_parameter("emissive_mode", true)
-	mat_town_atlas_emit.set_shader_parameter("emit_strength", 1.95)
-	mat_town_atlas_emit.set_shader_parameter("edge_ink", 0.14)
-	mat_parapet_shrub = ShaderMaterial.new()
-	mat_parapet_shrub.shader = load("res://shaders/pixel_shrub_sprig.gdshader")
-	mat_parapet_shrub.set_shader_parameter("sprig", load("res://assets/textures/pixel/parapet_shrub_sprig.png"))
-	mat_gold = _make_aged_pavilion(
-		sh_pav, "carved_stone",
-		Color(0.92, 0.71, 0.28), Color(0.46, 0.33, 0.14),
-		0.80, 1.20, 0.55, 0.20, 0.48, 0.90, 0.12, 0.28, 0.26, 0.0
-	)
-
-	mat_inn_lime = mat_carved_stone.duplicate()
-	mat_inn_lime.set_shader_parameter("tint_color", Color(1.22, 1.13, 0.97))
-	mat_inn_lime.set_shader_parameter("normal_strength", 0.24)
-	mat_inn_lime.set_shader_parameter("moss_amount", 0.0)
-	mat_inn_lime.set_shader_parameter("damp_strength", 0.0)
-	mat_inn_wood = mat_cedar.duplicate()
-	mat_inn_wood.set_shader_parameter("base_tint", Color(0.34, 0.20, 0.11))
-	# 7. Stylized True-3D Foliage Shaders (Smooth Cloud-Dome Normals + Backlight Glow + Mountain Breeze!)
-	mat_maple_leaves = ShaderMaterial.new()
-	mat_maple_leaves.shader = sh_foliage
-	mat_maple_leaves.set_shader_parameter("tint_color", Color(1.04, 1.00, 0.96))
-	mat_maple_leaves.set_shader_parameter("backlight_color", Color(0.85, 0.22, 0.05))
-	mat_maple_leaves.set_shader_parameter("roughness_val", 0.72)
-	mat_maple_leaves.set_shader_parameter("specular_val", 0.12)
-	mat_maple_leaves.set_shader_parameter("wind_strength", 0.036)
-
-	mat_pine_needles = ShaderMaterial.new()
-	mat_pine_needles.shader = sh_foliage
-	mat_pine_needles.set_shader_parameter("tint_color", Color(1.02, 1.06, 0.96))
-	mat_pine_needles.set_shader_parameter("backlight_color", Color(0.24, 0.46, 0.12))
-	mat_pine_needles.set_shader_parameter("roughness_val", 0.76)
-	mat_pine_needles.set_shader_parameter("specular_val", 0.10)
-	mat_pine_needles.set_shader_parameter("wind_strength", 0.020)
-
-	mat_willow_leaves = mat_pine_needles.duplicate() as ShaderMaterial
-	mat_willow_leaves.set_shader_parameter("backlight_color", Color(0.27, 0.45, 0.19))
-	mat_willow_leaves.set_shader_parameter("roughness_val", 0.91)
-	mat_willow_leaves.set_shader_parameter("micro_vein_strength", 0.035)
-	mat_willow_leaves.set_shader_parameter("wind_strength", 0.028)
-
-	mat_camphor_leaves = ShaderMaterial.new()
-	mat_camphor_leaves.shader = load("res://shaders/camphor_foliage.gdshader")
-	mat_camphor_leaves.set_shader_parameter("albedo_tex", load("res://assets/textures/foliage/camphor_sprig_albedo.png"))
-	mat_camphor_leaves.set_shader_parameter("normal_tex", load("res://assets/textures/foliage/camphor_sprig_normal.png"))
-	mat_camphor_leaves.set_shader_parameter("tint_color", Color(1.06, 1.12, 0.96))
-	mat_camphor_leaves.set_shader_parameter("backlight_color", Color(0.30, 0.52, 0.13))
-	mat_camphor_leaves.set_shader_parameter("alpha_scissor", 0.44)
-	mat_camphor_leaves.set_shader_parameter("normal_strength", 0.34)
-	mat_camphor_leaves.set_shader_parameter("roughness_base", 0.64)
-	mat_camphor_leaves.set_shader_parameter("specular_val", 0.16)
-	mat_camphor_leaves.set_shader_parameter("clearcoat_val", 0.03)
-	mat_camphor_leaves.set_shader_parameter("clearcoat_rough", 0.52)
-	mat_camphor_leaves.set_shader_parameter("wind_strength", 0.022)
-
-	mat_grass_3d = ShaderMaterial.new()
-	mat_grass_3d.shader = sh_foliage
-	mat_grass_3d.set_shader_parameter("tint_color", Color(1.0, 1.04, 0.95))
-	mat_grass_3d.set_shader_parameter("backlight_color", Color(0.28, 0.50, 0.14))
-	mat_grass_3d.set_shader_parameter("roughness_val", 0.70)
-	mat_grass_3d.set_shader_parameter("specular_val", 0.12)
-	mat_grass_3d.set_shader_parameter("wind_strength", 0.028)
-
-	mat_fallen_maple = ShaderMaterial.new()
-	mat_fallen_maple.shader = sh_foliage
-	mat_fallen_maple.set_shader_parameter("tint_color", Color(1.02, 0.96, 0.92))
-	mat_fallen_maple.set_shader_parameter("backlight_color", Color(0.55, 0.15, 0.05))
-	mat_fallen_maple.set_shader_parameter("roughness_val", 0.75)
-	mat_fallen_maple.set_shader_parameter("specular_val", 0.10)
-	mat_fallen_maple.set_shader_parameter("wind_strength", 0.0)
-
-	# 8. Real CC0 Poly Haven 3-Layer World-Space PBR Terrain Splat Material (Meadow + Path + Auto-Slope Granite!)
-	mat_terrain_splat = ShaderMaterial.new()
-	mat_terrain_splat.shader = load("res://shaders/terrain_splat.gdshader")
-	mat_terrain_splat.set_shader_parameter("grass_albedo", moss_alb)
-	mat_terrain_splat.set_shader_parameter("grass_normal", moss_nrm)
-	mat_terrain_splat.set_shader_parameter("path_albedo",  load("res://assets/textures/pbr/courtyard_slate_albedo.jpg"))
-	mat_terrain_splat.set_shader_parameter("path_normal",  load("res://assets/textures/pbr/courtyard_slate_normal.png"))
-	mat_terrain_splat.set_shader_parameter("rock_albedo",  load("res://assets/textures/pbr/cliff_granite_albedo.jpg"))
-	mat_terrain_splat.set_shader_parameter("rock_normal",  load("res://assets/textures/pbr/cliff_granite_normal.png"))
-	mat_terrain_splat.set_shader_parameter("grass_tint",   Color(1.06, 1.22, 0.72))
-	mat_terrain_splat.set_shader_parameter("path_tint",    Color(1.12, 1.06, 0.96))
-	mat_terrain_splat.set_shader_parameter("rock_tint",    Color(0.96, 0.96, 0.92))
+	load("res://scripts/pixel_palette.gd").new().install(self)
 
 func _spawn_glb(packed: PackedScene, pos: Vector3, yaw_deg: float, sc: float, add_collision: bool = false) -> Node3D:
 	if packed == null:
@@ -573,12 +250,10 @@ func _apply_pbr_overrides(root: Node, add_collision: bool) -> void:
 					var m := _resolve_material(mname, mi.name)
 					if m:
 						mi.set_surface_override_material(si, m)
-						# The pixel layout lives directly on the terrain. Both old
-						# decorative meshes remain available for the original style.
+						# The town bluestone lives directly on the terrain (market_paving.png).
 						if m == mat_market_slate:
-							_legacy_paving.append(mi)
-							mi.visible = not pixel_style
-						if pixel_style and m == mat_carved_stone:
+							mi.visible = false
+						if m == mat_carved_stone:
 							_set_tread_frame(mi)
 						# Keep the market trees, ground cover and shadow proxies at their original bias.
 						if m == mat_maple_leaves or m == mat_pine_needles or m == mat_bark_maple or m == mat_bark_pine:
@@ -601,27 +276,6 @@ func _apply_pbr_overrides(root: Node, add_collision: bool) -> void:
 				mi.create_trimesh_collision()
 		for c in n.get_children():
 			stack.append(c)
-
-func _make_aged_linen(sh: Shader, alb: Texture2D, nrm: Texture2D, arm: Texture2D,
-		base_c: Color, wear_c: Color, tint_b: float) -> ShaderMaterial:
-	var m := ShaderMaterial.new()
-	m.shader = sh
-	m.set_shader_parameter("albedo_tex", alb)
-	m.set_shader_parameter("normal_tex", nrm)
-	m.set_shader_parameter("arm_tex", arm)
-	m.set_shader_parameter("base_tint", base_c)
-	m.set_shader_parameter("wear_tint", wear_c)
-	m.set_shader_parameter("tint_blend", tint_b)
-	m.set_shader_parameter("woven_border", true)
-	m.set_shader_parameter("uv_scale", 1.55)
-	m.set_shader_parameter("normal_strength", 0.52)
-	m.set_shader_parameter("roughness_min", 0.86)
-	m.set_shader_parameter("roughness_max", 0.96)
-	m.set_shader_parameter("metallic_val", 0.0)
-	m.set_shader_parameter("clearcoat_val", 0.0)
-	m.set_shader_parameter("wear_amount", 0.36)
-	m.set_shader_parameter("moss_roof_amount", 0.0)
-	return m
 
 func _make_matte_prop(col: Color, rough: float, spec: float, metal: float = 0.0, coat: float = 0.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()

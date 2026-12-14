@@ -1,8 +1,8 @@
 # AGENTS.md — 欧世兰德传奇（XianxiaHD2D）Agent 接手必读指南
 
-> **当前美术重点**　先看[山脚集市美术方案](docs/MARKET_ART_PLAN.md)。下一项交付是带主角的街景目标图，等用户确认后再拆分单品。保留茶摊旁的柳树、集市古樟和山上的一枫两松。新增铺面与民居仍在提案阶段。
+> **当前美术重点（2026-12-14 全面对标《逸剑风云决》）**　已正式下线「原版写实」画风与 259 MB 扫描 PBR 包，全项目统一采用 **《逸剑风云决》16-bit HD-2D 像素仙侠风** 作为唯一画风。山脚古镇（0° 正交主街 + 铁匠铺/布庄/客栈/民居/古樟广场/南门石栏）已完成 v3 像素统一；当前重点推进山顶问道峰/太极广场/崖壁地形像素化，随后重制松枫柳与补全镇民 NPC。
 >
-> [开发与交接指南](docs/DEV_GUIDE.md) · [美术制作规范](docs/ART_PIPELINE.md) · [资产工作流](.agents/rules/asset-workflow.md) · [专用服部署](docs/SERVER_DEPLOY.md)
+> [开发与交接指南](docs/DEV_GUIDE.md) · [美术制作规范](docs/ART_PIPELINE.md) · [山脚古镇改造方案](docs/MARKET_ART_PLAN.md) · [资产工作流](.agents/rules/asset-workflow.md) · [专用服部署](docs/SERVER_DEPLOY.md)
 
 ---
 
@@ -18,7 +18,7 @@
 
 ## 2. 不可违背的硬性约束（Hard Constraints）
 
-1. **严禁调用腾讯混元 3D API**（见 [资产规则](.agents/rules/asset-workflow.md)）。禁止调用 `gen_hunyuan3d*.mjs` 或任何混元接口。3D 资产纯本地免费制作。新场景资产按 [美术规范第 1.1 节](docs/ART_PIPELINE.md#pixel-environment) 执行，用原创像素设定图、Blender 5.2 Python 轮廓建模、像素贴图与 Godot 实时光影。保留现有 PBR 资产，新增时按需使用免费 CC0 材质。
+1. **严禁调用腾讯混元 3D API**（见 [资产规则](.agents/rules/asset-workflow.md)）。禁止调用 `gen_hunyuan3d*.mjs` 或任何混元接口。3D 资产纯本地免费制作，统一按 [美术规范第 1.1 节](docs/ART_PIPELINE.md#pixel-environment) 执行：原创 16-bit 像素设定图、Blender 5.2 Python 轮廓建模、像素贴图/图集与 Godot 实时光影，严禁再引入写实照片扫描 PBR 套图。
 2. **严禁使用平面贴图天空盒 / 假远景纸片墙**：用户明确要求 **100% 真实可探索 3D 实景地形**，禁止重新添加全景圆柱贴图（`XianxiaVistaPanoramaCylinder` 已废弃）或低模圆锥远山。
 3. **禁止擅自添加多余文字 UI / Debug HUD**：在用户明确要求做游戏 UI 之前，保持纯实景无文字遮挡画面。
 4. **GPT 可以直接生图**。GPT 可用内置生图工具制作概念图、三视图和像素素材，无需经 ego-browser。直出同系列素材时须附原参考图并沿用已确认设计。使用网页版时同角色/同系列素材必须复用原 ChatGPT 会话：主角像素图会话存档在 `assets/refs/hero_ws_chatgpt_url.txt`（`https://chatgpt.com/c/6b1776e8-f9dc-83ec-a649-ee8841a59598`），主角续画新动作仍须回到该会话。
@@ -98,12 +98,12 @@
 | 模块 | 活跃文件（LIVE） | 职责 |
 |---|---|---|
 | 启动与环境 | `scenes/boot.tscn`、`scripts/boot.gd`、`scripts/main.gd`、`scenes/main.tscn` | 天空/光照/AgX/SSAO/DoF/雾效 + 自动化回归测试套件 |
-| 场景与物理 | `scripts/world_builder.gd` | 加载 GLB、PBR 材质覆写、3D 网格贴地采样、光滑斜坡、树木/山石实体碰撞、粒子与浑天仪动画 |
+| 场景与物理 | `scripts/world_builder.gd` | 加载 GLB、像素材质绑定、3D 网格贴地采样、光滑斜坡、树木/山石实体碰撞、粒子与浑天仪动画 |
 | 角色与飞剑 | `scripts/character_appearance.gd`、 `scripts/player_controller.gd`、`scripts/remote_player.gd` | 8 方向 112 帧像素主角、跳跃、御剑飞行(`F`)、飞剑月牙斩(`LMB/J`)、Plan B 镜头、远端同门渲染与平滑插值 |
 | 多人联机 | `scripts/network_manager.gd`、`docs/SERVER_DEPLOY.md` | ENet(UDP 7777) 专用服(`--server`) / 预建账号登录 / `Tab` 联机面板 / 目标 25Hz 状态与技能同步 |
-| 沿街客栈 | `blender_assets/build_market_inn.py`、`scripts/world_builder.gd::_build_market_inn()` | 游戏版用 `-- --game-export` 导出，保留 `Cut_` 分组和门前石路。 |
+| 沿街客栈 | `blender_assets/build_market_inn.py`、`scripts/world_builder.gd::_build_market_inn()` | 游戏版用 `-- --game-export` 导出，保留 `Cut_` 分组与深青錾石台阶。 |
 | 集市人物 | `scripts/market_grower.gd`、`assets/sprites/market_grower/` | 果蔬摊本地环境人物，八向待机、朝向访客、胶囊碰撞。 |
-| 客户端设置 | `scripts/settings_menu.gd`、`scripts/network_manager.gd` | Esc、登录页或仙籍面板打开，保存至 `user://display_controls.cfg`。客户端动态加载，专用服不依赖菜单类。游戏音效已移除。 |
-| 像素山水（默认） | `scripts/pixel_palette.gd`、`shaders/pixel_craft.gdshader`、`pixel_masonry.gdshader`、`pixel_hills.gdshader`、`pixel_canopy.gdshader` | `blender_assets/build_pixel_tiles.mjs` 生成 `assets/textures/pixel/`。Esc → 场景画风 → 保存设置，可切回原版写实。 |
-| 原版及共用着色器 | `terrain_splat`、`weathered_pbr`、`mossy_pbr`、`aged_pavilion`、`stylized_foliage`、`camphor_foliage`、`market_lantern`、`hd2d_pixel_hero`、`hd2d_hero_xray`、`contact_shadow`、`aura_ring`、`cloud_sea` | `distant_* / mountain_ink / xianxia_vista_dome` 为历史废弃实验着色器，**不要修改也不要启用** |
-| 活跃模型 | `cliff_terrace_base.glb`、`pavilion_hero_v1.glb`、`mountain_foot_clearing.glb`、`huangshan_pine.glb`、`maple_tree.glb`、`mossy_rock_grass.glb`、`dragon_stele.glb`、`flying_spirit_sword.glb`、`willow.glb`、`camphor_tree.glb`、`market_*.glb`、`*_stall.glb` | `cultivator.glb`、`distant_peaks.glb` 为历史旧资产，**未在主场景加载** |
+| 客户端设置 | `scripts/settings_menu.gd`、`scripts/network_manager.gd` | Esc、登录页或仙籍面板打开，保存至 `user://display_controls.cfg`（窗口/分辨率/垂直同步/景深/灵敏度）。客户端动态加载，专用服不依赖菜单类。 |
+| 统一像素画风 | `scripts/pixel_palette.gd`、`shaders/pixel_*.gdshader`、`shaders/inn_pan_tiles.gdshader`、`shaders/market_lantern.gdshader` | 唯一官方画风（对标《逸剑风云决》16-bit HD-2D）。贴图位于 `assets/textures/pixel/`，由 `build_pixel_tiles.mjs` / `build_market_paving.mjs` / `build_town_shop_atlas.mjs` 及已确认手绘稿提供。 |
+| 角色与氛围着色器 | `hd2d_pixel_hero`、`hd2d_hero_xray`、`contact_shadow`、`aura_ring`、`cloud_sea` | 旧写实 PBR 与历史实验着色器已彻底移除。 |
+| 活跃模型 | `cliff_terrace_base.glb`、`pavilion_hero_v1.glb`、`mountain_foot_clearing.glb`、`huangshan_pine.glb`、`maple_tree.glb`、`mossy_rock_grass.glb`、`dragon_stele.glb`、`flying_spirit_sword.glb`、`willow.glb`、`camphor_tree.glb`、`shop_blacksmith.glb`、`shop_general.glb`、`town_parapet*.glb`、`market_*.glb`、`*_stall.glb` | 所有新增/改造模型均遵循零内嵌贴图 + Godot `pixel_palette.gd` 统一接管原则。 |

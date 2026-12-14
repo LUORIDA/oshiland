@@ -1,7 +1,7 @@
 # 欧世兰德传奇（XianxiaHD2D）完整开发与交接文档
 
-> **文档版本**　2026-12-13
-> **当前里程碑**　[集市整景设计](MARKET_ART_PLAN.md)。下一项交付是同机位目标效果图。目前已接入两套画风和分区铺装，待确认的是街区构图、像素尺度和建筑调整。
+> **文档版本**　2026-12-14
+> **当前里程碑**　已正式下线「原版写实」画风与 259 MB 扫描 PBR 包，全面对齐《逸剑风云决》16-bit HD-2D 像素仙侠风。山脚古镇（0° 正交主街 + 铁匠铺/布庄/客栈/民居/古樟广场/南门石栏）已完成 v3 像素统一，下一步推进山顶问道峰像素化升级。
 > **快速规则入口**：[`../AGENTS.md`](../AGENTS.md) ｜ **美术风格与素材制作全规范**：[`./ART_PIPELINE.md`](./ART_PIPELINE.md)
 
 ---
@@ -30,7 +30,7 @@
    - 2 棵松树（树干圆柱碰撞，树冠下可走）、1 棵红枫（可跳上的根部护石 + 树干双层碰撞）、22 处青苔山石（仅石体凸包碰撞，不卡草叶）、盘龙石碑、全部栏杆石灯、观景台实心挡墙（网格碰撞 + 内部圆柱石芯双保险）均具实体碰撞。
 5. **客户端设置（`scripts/settings_menu.gd`）**
    - 游戏内按 Esc 或在登录页、Tab 仙籍面板选择「游戏设置」。聊天输入框和仙籍面板优先响应 Esc。设置打开时屏蔽角色操作，联机继续运行。
-   - 「场景画风」默认选择「像素山水」，可切回「原版写实」。保存设置后立即切换材质和光照，不重建碰撞、不重置角色。窗口、垂直同步、景深和镜头选项独立保存至 `user://display_controls.cfg`。恢复默认也需要保存。游戏已移除环境和动作音效。
+   - 窗口、分辨率、垂直同步、景深和镜头选项独立保存至 `user://display_controls.cfg`。恢复默认也需要保存。已移除旧「原版写实」画风选项及环境/动作音效。
    - 仅交互式客户端动态加载菜单。主场景和网络脚本不能声明依赖菜单全局类的类型，专用服启动不需要菜单文件。
 6. **画质降噪与 165Hz 优化管线**：
    - 去除白点地衣与过度法线噪点，柔化 SSAO（`detail=0.06`），启用 TAA + 粗糙度抗锯齿，移除冗余 4x MSAA；
@@ -57,22 +57,24 @@ d:\project\XianxiaHD2D\
 │   ├── player_controller.gd          # 主角移动/跳跃/御剑/飞剑斩/Plan B 镜头/阴影代理/X-Ray
 │   ├── pixel_palette.gd              # 像素山水材质、叶簇分色、场景配色
 │   └── settings_menu.gd              # 客户端画面和镜头设置
-├── shaders\                          # 下方为活跃着色器
-│   ├── terrain_splat.gdshader        # 三层世界空间地形混合（草/路/岩，带分支跳过与距离mip）
-│   ├── weathered_pbr.gdshader        # 建筑石阶/崖岩/青苔石 PBR（主轴单次采样优化 + 苔藓潮湿）
-│   ├── mossy_pbr.gdshader            # 树皮 PBR + 根部青苔（快速 2D 噪声 + 零值跳过）
-│   ├── aged_pavilion.gdshader        # 问道亭做旧朱漆/暗杉木/琉璃瓦/古铜金 PBR
-│   ├── market_lantern.gdshader       # 集市灯串纸罩、竹骨与暖光渐变
-│   ├── camphor_foliage.gdshader     # 樟树叶簇裁剪及法线
-│   ├── stylized_foliage.gdshader     # 真 3D 枫叶/松针/草丛背光透射与微风摆动
+├── shaders\                          # 14 个活跃像素与氛围着色器（旧写实 PBR 已彻底清理）
+│   ├── pixel_hills.gdshader          # 山地草坡/泥土/岩壁 + market_paving 连续主街铺装
+│   ├── pixel_craft.gdshader          # 木构/灰泥/石板/布篷/陶器/山岩像素着色器
+│   ├── pixel_masonry.gdshader        # 切石墙基 + 深青錾石山阶
+│   ├── pixel_town_atlas.gdshader     # 商铺图集、切石墙基、烟熏砖地、深青錾石台阶
+│   ├── pixel_canopy.gdshader         # 三阶像素树冠与草丛微风摆动
+│   ├── pixel_shrub_sprig.gdshader    # 双面镂空雏菊灌木
+│   ├── pixel_lantern.gdshader        # 全镇竹骨纸灯笼暖金自发光
+│   ├── inn_pan_tiles.gdshader        # 青灰像素筒瓦
+│   ├── market_lantern.gdshader       # 集市高空灯串纸罩、竹骨与暖光渐变
 │   ├── hd2d_pixel_hero.gdshader      # 像素主角锐利渲染（邻近采样 + 微边光）
 │   ├── hd2d_hero_xray.gdshader       # Reverse-Z 遮挡青玉轮廓透视
 │   ├── contact_shadow.gdshader       # 跳跃动态贴地软阴影圆斑
 │   ├── aura_ring.gdshader            # 太极阵法与御剑脚下灵气阵发光圈
 │   └── cloud_sea.gdshader            # 东侧低谷流动云海（Y=-16.5m / -23.5m）
 ├── assets\
-│   ├── models\                       # 22 个活跃 GLB（见 AGENTS.md 清单）
-│   ├── textures\pbr\                 # Poly Haven CC0 2K Albedo/Normal/ARM 贴图
+│   ├── models\                       # 活跃 GLB（见 AGENTS.md 清单）
+│   ├── textures\pixel\               # 16-bit 像素底色、手绘平铺稿与商铺图集
 │   ├── sprites\hero_ws\              # 112 张《逸剑》风像素主角序列帧（活跃）
 │   └── refs\                         # ChatGPT 三视图/建筑参考图与对话 URL 存档
 └── blender_assets\                   # Blender 源工程、生成脚本与原版备份（含 .gdignore）
@@ -88,7 +90,7 @@ d:\project\XianxiaHD2D\
     └── backup_pre_165hz\             # 165Hz 合批前 GLB 备份
 ```
 
-> **注意**：`shaders/` 中的 `distant_mountain.gdshader`、`distant_waterfall.gdshader`、`mountain_ink.gdshader`、`xianxia_vista_dome.gdshader` 以及 `assets/models/cultivator.glb`、`distant_peaks.glb`、`assets/sprites/hero/`、`hero_q/` 均为早期废弃原型，主流程未加载，清理前需检查联机账号的 character_id 和其他引用，切勿误改它们以为在改线上效果。
+> **注意**：`assets/sprites/hero/`、`hero_q/` 仅为早期旧主角回退留档（清理前需核对联机账号的 `character_id`）。旧写实 PBR 贴图与废弃原型模型/着色器已在 2026-12-14 全面像素化时彻底清理（历史归档见 Git 标签 `v0.19-dual-style-baseline`）。
 
 ---
 
@@ -124,7 +126,7 @@ d:\project\XianxiaHD2D\
 
 #### 集市道路铺装
 
-像素山水模式下，`world_builder.gd` 隐藏 `ClearingFlagstone_Path` 和 `market_inn_InnLane`，原版写实时恢复。碰撞和采样始终沿用实际地形。道路底色图覆盖 X = -10 至 22、Z = 16 至 48，每米 48 像素。移动牌楼、古樟、店铺或出入口后，更新 `blender_assets/build_market_paving.mjs` 的道路和摊位坐标，在项目根目录执行 `node blender_assets/build_market_paving.mjs`，随后执行 Godot 无头重导。切换两种画风时核对路面与门槛衔接。
+`world_builder.gd` 直接隐藏旧独立石板 `ClearingFlagstone_Path` 与 `market_inn_InnLane`，碰撞和采样始终沿用实际地形。道路底色图 `market_paving.png` 覆盖 `X ∈ [-20, 30], Z ∈ [16, 48]`，每米 48 像素。移动牌楼、古樟、店铺或出入口后，更新 `blender_assets/build_market_paving.mjs` 的道路和摊位坐标，在项目根目录执行 `node blender_assets/build_market_paving.mjs`，随后执行 Godot 无头重导。
 
 #### 集市实机验收
 

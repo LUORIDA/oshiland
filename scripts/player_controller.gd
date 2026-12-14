@@ -74,7 +74,6 @@ var contact_shadow_mat: ShaderMaterial
 var camera_pivot: Node3D
 var camera: Camera3D
 var cam_attributes: CameraAttributesPractical
-var pixel_style := true
 
 # 8 directions x (1 idle + 6 alternating walk + 4 sword-seal attack + 2 jump + 1 flight cmd) = 112 dot-art sprites!
 var idle_frames: Array[Texture2D] = []
@@ -419,14 +418,14 @@ func _update_dynamic_tilt_shift_dof() -> void:
 		cam_attributes.dof_blur_near_transition = 7.0
 		cam_attributes.dof_blur_far_distance = focus_d + 24.0
 		cam_attributes.dof_blur_far_transition = 22.0
-		cam_attributes.dof_blur_amount = lerpf(cam_attributes.dof_blur_amount, 0.018 if pixel_style else 0.048, 0.08)
+		cam_attributes.dof_blur_amount = lerpf(cam_attributes.dof_blur_amount, 0.018, 0.08)
 	else:
 		# Authentic 《逸剑风云决》 tight miniature diorama focal band centered on pixel hero!
 		cam_attributes.dof_blur_near_distance = maxf(2.0, focus_d - 6.5)
 		cam_attributes.dof_blur_near_transition = 6.0
 		cam_attributes.dof_blur_far_distance = focus_d + 9.5
 		cam_attributes.dof_blur_far_transition = 14.0
-		cam_attributes.dof_blur_amount = lerpf(cam_attributes.dof_blur_amount, 0.032 if pixel_style else 0.075, 0.08)
+		cam_attributes.dof_blur_amount = lerpf(cam_attributes.dof_blur_amount, 0.032, 0.08)
 
 func _setup_trail() -> void:
 	trail_mesh = ImmediateMesh.new()
