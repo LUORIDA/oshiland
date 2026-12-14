@@ -67,3 +67,21 @@ Pixel Landscape 16-bit style modular low ancient-town street parapet planter wit
 - Saved to: `d:\project\XianxiaHD2D\assets\textures\pixel\stone_masonry_wall.png`
 - Swatches: `market_bluestone.png` + `town_parapet_ref.png`
 - Prompt: Native 128x128 16-bit pixel-art seamless 4-course dressed Chinese limestone/granite ashlar wall blocks (warm dove-grey & cool slate-grey, 1-2px dark ink mortar joints, pale sunlit chipped top bevels, matching `market_bluestone.png` & `inn_pan_tiles.png`).
+
+## ws_handpainted_flagstone_raw.png -> ws_plaza_flagstone.png & ws_pavilion_flagstone.png (Wandering-Sword Overhaul)
+- ChatGPT URL: `https://chatgpt.com/c/6b1f7f93-77e8-83e8-8e40-1f0dc20b79ef`
+- Saved to: `d:\project\XianxiaHD2D\assets\refs\ws_handpainted_flagstone_raw.png` -> `assets\textures\pixel\ws_plaza_flagstone.png` & `ws_pavilion_flagstone.png`
+- Swatches: `ws_steam_09.jpg` + `stone_masonry_wall.png`
+- Prompt: Square 1:1 full-bleed seamless top-down 16-bit hand-painted ancient Chinese mountain temple courtyard bluestone/slate flagstones in 5 horizontal staggered courses of irregular hand-hewn stone slabs, deep charcoal-moss mortar grooves, chipped bevels, hairline cracks, sparse sage-green moss intersections.
+
+## ws_pixel_trees_raw.png -> tree_maple_pixel.png, tree_pine_pixel.png, tree_willow_pixel.png (Wandering-Sword Overhaul)
+- ChatGPT URL: `https://chatgpt.com/c/6b1f7fa0-f1a4-83e8-b691-50607ac84a56`
+- Saved to: `d:\project\XianxiaHD2D\assets\refs\ws_pixel_trees_raw.png` -> `assets\textures\pixel\tree_{maple,pine,willow}_pixel.png`
+- Swatches: `ws_steam_05.jpg`, `ws_steam_07.jpg`, `ws_steam_02.jpg`
+- Prompt: Wide 16:9 sprite sheet of THREE separate full-height 16-bit Chinese wuxia pixel-art trees on pure `#FF00FF` (Autumn Crimson Red Maple, Ancient Huangshan Cliff Pine, Village Weeping Willow) with bold chunky pixel leaf clusters, dark 1px outlines, and gnarled flared roots.
+
+## ws_ground_flora_raw.png -> flora_atlas_pixel.png (Wandering-Sword Overhaul)
+- ChatGPT URL: `https://chatgpt.com/c/6b1f7fa4-ed14-83ee-aff1-1a38a5796411`
+- Saved to: `d:\project\XianxiaHD2D\assets\refs\ws_ground_flora_raw.png` -> `assets\textures\pixel\flora_atlas_pixel.png`
+- Swatches: `ws_steam_05.jpg`, `parapet_shrub_sprig.png`
+- Prompt: Wide 16:9 sprite sheet of FOUR separate 16-bit ground-cover flora clumps on pure `#FF00FF` (Wild Mountain Grass Tuft, Silvery Mountain Pampas Reeds/芦苇, Woodland Forest Fern, Low Wildflower Moss Bush) packed into a 2x2 atlas.

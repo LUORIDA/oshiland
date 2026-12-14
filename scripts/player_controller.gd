@@ -27,8 +27,8 @@ var diag_hold_timer := 0.0
 var diag_hold_yaw := 0.0
 var walk_stop_timer := 1.0
 var walk_start_half := 0
-const GROUND_LOCKED_YAW := deg_to_rad(-16.0)
-const GROUND_LOCKED_PITCH := deg_to_rad(23.0)
+const GROUND_LOCKED_YAW := deg_to_rad(0.0)
+const GROUND_LOCKED_PITCH := deg_to_rad(23.5)
 const GROUND_PEEK_YAW_MAX := deg_to_rad(12.0)
 const GROUND_PEEK_PITCH_MIN := deg_to_rad(-4.5)
 const GROUND_PEEK_PITCH_MAX := deg_to_rad(6.5)
@@ -418,14 +418,14 @@ func _update_dynamic_tilt_shift_dof() -> void:
 		cam_attributes.dof_blur_near_transition = 7.0
 		cam_attributes.dof_blur_far_distance = focus_d + 24.0
 		cam_attributes.dof_blur_far_transition = 22.0
-		cam_attributes.dof_blur_amount = lerpf(cam_attributes.dof_blur_amount, 0.018, 0.08)
+		cam_attributes.dof_blur_amount = lerpf(cam_attributes.dof_blur_amount, 0.022, 0.08)
 	else:
-		# Authentic 《逸剑风云决》 tight miniature diorama focal band centered on pixel hero!
-		cam_attributes.dof_blur_near_distance = maxf(2.0, focus_d - 6.5)
-		cam_attributes.dof_blur_near_transition = 6.0
-		cam_attributes.dof_blur_far_distance = focus_d + 9.5
-		cam_attributes.dof_blur_far_transition = 14.0
-		cam_attributes.dof_blur_amount = lerpf(cam_attributes.dof_blur_amount, 0.032, 0.08)
+		# Authentic 《逸剑风云决》 strong miniature tilt-shift diorama bokeh centered on pixel hero!
+		cam_attributes.dof_blur_near_distance = maxf(2.0, focus_d - 4.8)
+		cam_attributes.dof_blur_near_transition = 5.2
+		cam_attributes.dof_blur_far_distance = focus_d + 7.2
+		cam_attributes.dof_blur_far_transition = 11.5
+		cam_attributes.dof_blur_amount = lerpf(cam_attributes.dof_blur_amount, 0.068, 0.08)
 
 func _setup_trail() -> void:
 	trail_mesh = ImmediateMesh.new()

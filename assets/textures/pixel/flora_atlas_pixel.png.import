@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bm5odsm5r8qyd"
-path="res://.godot/imported/maple_tree_cliff_rock_albedo.png-d4d1eb9d669f4c300b1ac66abb2a36e4.ctex"
+uid="uid://cbmrbwy0pdfvs"
+path="res://.godot/imported/flora_atlas_pixel.png-3fa9258efe5aca4bf4f19f78bdbcf52f.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "25234dba278136b4fb03cd84cec4dd3b"
 }
 
 [deps]
 
-source_file="res://assets/models/maple_tree_cliff_rock_albedo.png"
-dest_files=["res://.godot/imported/maple_tree_cliff_rock_albedo.png-d4d1eb9d669f4c300b1ac66abb2a36e4.ctex"]
+source_file="res://assets/textures/pixel/flora_atlas_pixel.png"
+dest_files=["res://.godot/imported/flora_atlas_pixel.png-3fa9258efe5aca4bf4f19f78bdbcf52f.ctex"]
 
 [params]
 
@@ -26,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

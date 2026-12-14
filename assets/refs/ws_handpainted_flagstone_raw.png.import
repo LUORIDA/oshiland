@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dfndygrfa5rwj"
-path="res://.godot/imported/huangshan_pine_bark_fissured_albedo.png-3ed92d068362662fd4794154e2114538.ctex"
+uid="uid://byd0ok3tc7gay"
+path="res://.godot/imported/ws_handpainted_flagstone_raw.png-96d29f19499f16efb36b41cb3261189d.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "545e7b024fd4fafc42141f24cc0c2029"
 }
 
 [deps]
 
-source_file="res://assets/models/huangshan_pine_bark_fissured_albedo.png"
-dest_files=["res://.godot/imported/huangshan_pine_bark_fissured_albedo.png-3ed92d068362662fd4794154e2114538.ctex"]
+source_file="res://assets/refs/ws_handpainted_flagstone_raw.png"
+dest_files=["res://.godot/imported/ws_handpainted_flagstone_raw.png-96d29f19499f16efb36b41cb3261189d.ctex"]
 
 [params]
 
@@ -26,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

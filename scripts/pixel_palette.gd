@@ -115,6 +115,11 @@ func install(w: Node) -> void:
 	w.mat_parapet_shrub.shader = load("res://shaders/pixel_shrub_sprig.gdshader")
 	w.mat_parapet_shrub.set_shader_parameter("sprig", load(ROOT + "parapet_shrub_sprig.png"))
 	w.mat_parapet_shrub.set_shader_parameter("tint", Color("f4f8e2"))
+	w.mat_flora_atlas = ShaderMaterial.new()
+	w.mat_flora_atlas.shader = load("res://shaders/pixel_shrub_sprig.gdshader")
+	w.mat_flora_atlas.set_shader_parameter("sprig", load(ROOT + "flora_atlas_pixel.png"))
+	w.mat_flora_atlas.set_shader_parameter("atlas_2x2", true)
+	w.mat_flora_atlas.set_shader_parameter("tint", Color("f6f5ea"))
 	w.mat_gold = _paint("wash", "ffbf56", 0.31, "gold")
 	w.mat_gold.set_shader_parameter("metal", 0.45)
 	w.mat_gold.set_shader_parameter("sheen", 0.36)
@@ -127,9 +132,28 @@ func install(w: Node) -> void:
 	w.mat_stall_ochre = _cloth("de9940", "fed897")
 	w.mat_cloth_red = _cloth("bc4936", "ffe0a6")
 
-	w.mat_maple_leaves = _leaves(["612336","ce4930","ff9a38"], Vector3(1.04,0.4,0), 0.036,0.06)
-	w.mat_pine_needles = _leaves(["102e36","265647","789855"], Vector3(0,11,0),0.020,0.08)
-	w.mat_willow_leaves = _leaves(["234a46","718f46","c4bd58"],Vector3(0,5.2,0),0.028,-0.43)
+	var tree_sh: Shader = load("res://shaders/pixel_tree_sprite.gdshader")
+	w.mat_maple_leaves = ShaderMaterial.new()
+	w.mat_maple_leaves.shader = tree_sh
+	w.mat_maple_leaves.set_shader_parameter("sprite_tex", load(ROOT + "tree_maple_pixel.png"))
+	w.mat_maple_leaves.set_shader_parameter("tint", Color("fff4ea"))
+	w.mat_maple_leaves.set_shader_parameter("sway", 0.048)
+	w.mat_maple_leaves.set_shader_parameter("canopy_center_y", 3.6)
+
+	w.mat_pine_needles = ShaderMaterial.new()
+	w.mat_pine_needles.shader = tree_sh
+	w.mat_pine_needles.set_shader_parameter("sprite_tex", load(ROOT + "tree_pine_pixel.png"))
+	w.mat_pine_needles.set_shader_parameter("tint", Color("f2f7ec"))
+	w.mat_pine_needles.set_shader_parameter("sway", 0.028)
+	w.mat_pine_needles.set_shader_parameter("canopy_center_y", 3.5)
+
+	w.mat_willow_leaves = ShaderMaterial.new()
+	w.mat_willow_leaves.shader = tree_sh
+	w.mat_willow_leaves.set_shader_parameter("sprite_tex", load(ROOT + "tree_willow_pixel.png"))
+	w.mat_willow_leaves.set_shader_parameter("tint", Color("f5f8e6"))
+	w.mat_willow_leaves.set_shader_parameter("sway", 0.056)
+	w.mat_willow_leaves.set_shader_parameter("canopy_center_y", 3.3)
+
 	w.mat_camphor_leaves = _leaves(["143a40","39714a","97b151"],Vector3(0,1,0),0.022)
 	w.mat_camphor_leaves.set_shader_parameter("camphor",true)
 	w.mat_camphor_leaves.set_shader_parameter("sprig",load("res://assets/textures/foliage/camphor_sprig_albedo.png"))

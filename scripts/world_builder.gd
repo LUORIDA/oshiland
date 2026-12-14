@@ -64,6 +64,7 @@ var mat_step_granite: ShaderMaterial
 var mat_town_atlas: ShaderMaterial
 var mat_town_atlas_emit: ShaderMaterial
 var mat_parapet_shrub: ShaderMaterial
+var mat_flora_atlas: ShaderMaterial
 var mat_gold: ShaderMaterial
 var mat_lantern: Material
 
@@ -166,12 +167,12 @@ func _set_tread_frame(mesh: MeshInstance3D) -> void:
 	var down: Vector2
 	var width := 3.20
 	if mesh.name.begins_with("MtnStair1_Step_"):
-		down = Vector2(-1.4, 6.4).normalized() * ((8.10 / 18.0 + 0.16) * 0.5)
+		down = Vector2(0.0, (8.10 / 18.0 + 0.16) * 0.5)
 	elif mesh.name.begins_with("MtnStair2_Step_"):
-		down = Vector2.DOWN.rotated(deg_to_rad(-34.0)) * ((5.85 / 12.0 + 0.16) * 0.5)
+		down = Vector2(0.0, (5.40 / 12.0 + 0.16) * 0.5)
 	elif mesh.name.begins_with("PavConnectStep_"):
-		down = Vector2.DOWN.rotated(deg_to_rad(-42.0)) * 0.23
-		width = 2.65
+		down = Vector2(0.0, 0.23)
+		width = 3.20
 	elif mesh.name.begins_with("Stair_Step_"):
 		down = Vector2(0.0, 0.22)
 		width = 1.85
@@ -431,12 +432,12 @@ func _index_ground_meshes(root: Node) -> void:
 							a = xf * verts[ti * 3]
 							b = xf * verts[ti * 3 + 1]
 							c = xf * verts[ti * 3 + 2]
-						# Only index playable mountain & peak zone (skip far distant mountain rim for instant boot!)
+						# Index playable mountain, town & northern forested ridge horizon so all ridge pines snap cleanly!
 						var min_x := minf(a.x, minf(b.x, c.x))
 						var max_x := maxf(a.x, maxf(b.x, c.x))
 						var min_z := minf(a.z, minf(b.z, c.z))
 						var max_z := maxf(a.z, maxf(b.z, c.z))
-						if max_x < -28.0 or min_x > 36.0 or max_z < -16.0 or min_z > 52.0:
+						if max_x < -42.0 or min_x > 46.0 or max_z < -38.0 or min_z > 52.0:
 							continue
 						var fn := (b - a).cross(c - a)
 						if fn.y < 0.0:
@@ -665,11 +666,12 @@ func _build_mountain_foot_clearing() -> void:
 	_index_ground_meshes(clearing_root)
 	_install_terrain_tiles(clearing_root)
 
-	# 3 zero-shadow warm Xianxia stone lantern point lights (aligned cleanly to integrated W_1 pier & twin entry lanterns!)
+	# 4 zero-shadow warm Xianxia stone lantern point lights (symmetrical Mid-Platform piers & twin entry lanterns!)
 	var lantern_lights := [
-		Vector3(-7.92, -2.12, 13.70), # Integrated W_1 Corner Pier Stone Lantern
-		Vector3(-2.07, -5.00, 23.76), # Lower Clearing Entry West Lantern
-		Vector3( 2.01, -5.00, 21.01), # Lower Clearing Entry East Lantern
+		Vector3(-1.70, -2.12, 13.75), # Integrated West Corner Pier Stone Lantern
+		Vector3( 4.50, -2.12, 13.75), # Integrated East Corner Pier Stone Lantern
+		Vector3(-1.15, -5.00, 23.25), # Lower Clearing Entry West Lantern
+		Vector3( 3.95, -5.00, 23.25), # Lower Clearing Entry East Lantern
 	]
 	for lp in lantern_lights:
 		var ol := OmniLight3D.new()
@@ -680,26 +682,27 @@ func _build_mountain_foot_clearing() -> void:
 		ol.position = lp
 		add_child(ol)
 
-	# Single landmark beside the lower stairs. Keep the approaches clear.
-	_spawn_pine_solid(Vector3(3.4, -5.9, 15.8), -22.0, 1.18)
+	# Flanking mountainside pines framing the 0° axial viewing platform (approaches 100% clear!)
+	_spawn_pine_solid(Vector3( 7.4, -5.8, 15.8), -22.0, 1.16)
+	_spawn_pine_solid(Vector3(-4.8, -5.8, 15.8),  28.0, 1.12)
 
 	var perimeter_rocks := [
-		# Mossy retaining boulders & lush wild fern tufts tucked organically around platform & stair flanks (0 clipping!)
-		[Vector3( -8.8, -5.55, 17.2),  20.0, 1.18],
-		[Vector3( -7.4, -5.85, 19.2), -45.0, 1.00],
-		[Vector3( -0.6, -4.85, 14.6),  65.0, 1.02],
-		[Vector3( -0.1, -5.60, 16.8), -20.0, 0.92],
-		[Vector3( -4.8, -6.48, 22.8),  40.0, 1.02],
-		[Vector3(  3.5, -6.48, 20.0), -65.0, 0.98],
-		[Vector3( -7.6, -3.45,  9.6),  15.0, 1.00],
-		[Vector3( -0.3, -2.95,  8.8), -75.0, 0.95],
+		# Mossy retaining boulders tucked organically outside the 0° symmetrical platform & stair flanks (0 clipping!)
+		[Vector3( -3.8, -5.55, 17.6),  20.0, 1.12],
+		[Vector3( -3.4, -5.95, 19.8), -45.0, 0.98],
+		[Vector3(  6.5, -5.55, 17.6),  65.0, 1.08],
+		[Vector3(  6.1, -5.95, 19.8), -20.0, 0.94],
+		[Vector3( -3.6, -6.48, 22.4),  40.0, 0.96],
+		[Vector3(  5.6, -6.48, 20.8), -65.0, 0.96],
+		[Vector3( -3.2, -3.15,  9.6),  15.0, 1.00],
+		[Vector3(  6.0, -3.15,  9.6), -75.0, 0.98],
 		# Outer town perimeter boulders (kept cleanly outside the 42m x 26m orthogonal town plateau!)
 		[Vector3(-22.0, -6.50, 24.5),  75.0, 1.25],
 		[Vector3(-10.5, -6.50, 43.2), 130.0, 1.15],
 		[Vector3(  8.8, -6.50, 43.4), -15.0, 1.10],
 		[Vector3( 29.2, -6.50, 35.8),  55.0, 1.08],
 		[Vector3( 11.1, -6.52, 14.7), -85.0, 1.05],
-		[Vector3(  6.2, -6.52, 11.4),  32.0, 1.12],
+		[Vector3(  8.8, -6.52, 11.4),  32.0, 1.12],
 	]
 	for r in perimeter_rocks:
 		_spawn_boulder_solid(r[0], r[1], r[2])
@@ -713,10 +716,10 @@ func _build_entrance_market() -> void:
 	# 1. CENTERPIECE: 百年古樟树 anchoring the expanded bluestone Central Town Square
 	var camphor_inst := _spawn_camphor_centerpiece(Vector3(3.60, -6.50, 31.80), -15.0, 0.76)
 
-	# 2. NORTH MOUNTAIN-GATE AXIS: 古镇木牌楼 welcoming the Mountain Stairs + Notice Board
-	var arch_inst := _spawn_market_archway(Vector3(1.40, -6.50, 24.40), 10.0, 1.0)
+	# 2. NORTH MOUNTAIN-GATE AXIS: Strict 0° 古镇木牌楼 welcoming the straight-South Mountain Stairs + Notice Board
+	var arch_inst := _spawn_market_archway(Vector3(1.40, -6.50, 24.40), 0.0, 1.0)
 	var scene_notice: PackedScene = load("res://assets/models/market_notice_board.glb")
-	_spawn_market_prop(scene_notice, Vector3(-1.25, -6.50, 26.55), 10.0, 1.0, "MarketNoticeBoard", Vector3(1.66, 2.25, 0.68))
+	_spawn_market_prop(scene_notice, Vector3(-1.55, -6.50, 26.55), 0.0, 1.0, "MarketNoticeBoard", Vector3(1.66, 2.25, 0.68))
 
 	# 3. NORTH-ROW STREET SHOPS & PLAZA STALLS (Direction 2 Step 2: Bespoke Tiled-Roof 16-bit Pixel Shops!)
 	var smith_inst := _spawn_enclosure_piece(
@@ -1001,63 +1004,69 @@ func _build_market_enclosure() -> void:
 	_spawn_enclosure_piece(scene_cottage, Vector3(-15.60, -6.50, 40.60), 180.0, 2.55, 1.75, "MarketCottage_SW", cottage_col)
 	_spawn_enclosure_piece(scene_cottage, Vector3( 23.20, -6.50, 40.60), 180.0, 2.55, 1.75, "MarketCottage_SE", cottage_col)
 
+func _spawn_flora_clump(parent: Node3D, card_mesh: QuadMesh, pos: Vector3, sc: float, kind: int, rng: RandomNumberGenerator) -> void:
+	var fp := _sample_ground_point(pos.x, pos.z, pos.y)
+	if not fp["hit"]:
+		return
+	var gy: float = fp["y"]
+	# Taller slender silhouette for silver mountain reeds (kind=1), plump spreading cluster for grass/fern/bush!
+	var h_mult := 1.48 if kind == 1 else (1.14 if kind == 0 else 1.0)
+	var offsets := [
+		[Vector3(-0.26, 0.0,  0.07), -22.0, 0.92],
+		[Vector3( 0.00, 0.0, -0.05),   0.0, 1.06],
+		[Vector3( 0.26, 0.0,  0.07),  22.0, 0.90],
+	]
+	for o in offsets:
+		var mi := MeshInstance3D.new()
+		mi.mesh = card_mesh
+		mi.material_override = mat_flora_atlas
+		mi.set_instance_shader_parameter("flora_idx", float(kind))
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var off: Vector3 = o[0] * sc
+		var yw_deg: float = o[1] + rng.randf_range(-8.0, 8.0)
+		var s: float = sc * o[2]
+		mi.position = Vector3(pos.x + off.x, gy + 0.30 * s * h_mult, pos.z + off.z)
+		mi.rotation = Vector3(deg_to_rad(-18.0), deg_to_rad(yw_deg), 0.0)
+		mi.scale = Vector3(s, s * h_mult, s)
+		parent.add_child(mi)
+
 func _build_town_edge_foliage() -> void:
-	# Softens outer south parapet edges & cottage corners with crisp 16-bit pixel bush clusters + framing trees (ZERO lane block!)
+	# Softens outer south parapet edges, shop wall bases & cottage corners with 4-variety 16-bit pixel flora (ZERO lane block!)
+	# Varieties: 0=Wild Grass, 1=Silver Reeds(芦苇), 2=Forest Fern, 3=Wildflower Bush
 	var bush_root := Node3D.new()
 	bush_root.name = "TownEdgePixelBushes"
 	add_child(bush_root)
 	var bush_spots := [
-		# Hugged tightly against the outer base of South parapets, boulders & cottage corners (natural rounded clusters!)
-		[Vector3( -2.40, -6.50, 38.95), 0.86],
-		[Vector3( -6.40, -6.50, 38.95), 0.94],
-		[Vector3(-10.60, -6.50, 39.00), 0.90],
-		[Vector3( -2.85, -6.50, 41.55), 1.05], # tucked right by SW outer boulder
-		[Vector3(  9.40, -6.50, 38.95), 0.88],
-		[Vector3( 13.80, -6.50, 38.95), 0.95],
-		[Vector3( 17.60, -6.50, 39.00), 0.92],
-		[Vector3( 18.85, -6.50, 41.75), 1.08], # tucked right by SE outer boulder
-		[Vector3(-13.60, -6.50, 29.00), 0.85],
-		[Vector3( 20.10, -6.50, 28.60), 0.88],
-		[Vector3( 25.80, -6.50, 29.40), 0.98],
-		[Vector3(-13.20, -6.50, 39.60), 0.92],
-		[Vector3( 20.40, -6.50, 39.60), 0.92],
+		[Vector3( -2.40, -6.50, 38.95), 0.88, 3],
+		[Vector3( -6.40, -6.50, 38.95), 0.94, 0],
+		[Vector3(-10.60, -6.50, 39.00), 0.92, 2],
+		[Vector3( -2.85, -6.50, 41.55), 1.08, 1],
+		[Vector3(  9.40, -6.50, 38.95), 0.90, 3],
+		[Vector3( 13.80, -6.50, 38.95), 0.96, 0],
+		[Vector3( 17.60, -6.50, 39.00), 0.92, 2],
+		[Vector3( 18.85, -6.50, 41.75), 1.10, 1],
+		[Vector3(-13.60, -6.50, 29.00), 0.86, 2],
+		[Vector3( 20.10, -6.50, 28.60), 0.88, 3],
+		[Vector3( 25.80, -6.50, 29.40), 0.98, 1],
+		[Vector3(-13.20, -6.50, 39.60), 0.94, 1],
+		[Vector3( 20.40, -6.50, 39.60), 0.94, 3],
+		[Vector3( -3.50, -6.50, 25.20), 0.86, 0],
+		[Vector3(  5.25, -6.50, 25.40), 0.90, 2],
+		[Vector3(  7.60, -6.50, 23.60), 1.02, 1],
 	]
 	var card_mesh := QuadMesh.new()
-	card_mesh.size = Vector2(0.92, 0.72)
+	card_mesh.size = Vector2(0.96, 0.78)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 20261214
 	for bs in bush_spots:
-		var p: Vector3 = bs[0]
-		var sc: float = bs[1]
-		var fp := _sample_ground_point(p.x, p.z, -6.50)
-		if not fp["hit"]:
-			continue
-		var gy: float = fp["y"]
-		# 3 gently fanned front-facing overlapping cards tilted softly back -> plump bush mound from ground AND overhead!
-		var offsets := [
-			[Vector3(-0.24, 0.0,  0.06), -22.0, 0.92],
-			[Vector3( 0.00, 0.0, -0.05),   0.0, 1.06],
-			[Vector3( 0.24, 0.0,  0.06),  22.0, 0.90],
-		]
-		for o in offsets:
-			var mi := MeshInstance3D.new()
-			mi.mesh = card_mesh
-			mi.material_override = mat_parapet_shrub
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			var off: Vector3 = o[0] * sc
-			var yw_deg: float = o[1] + rng.randf_range(-6.0, 6.0)
-			var s: float = sc * o[2]
-			mi.position = Vector3(p.x + off.x, gy + 0.24 * s, p.z + off.z)
-			mi.rotation = Vector3(deg_to_rad(-24.0), deg_to_rad(yw_deg), 0.0)
-			mi.scale = Vector3(s, s, s)
-			bush_root.add_child(mi)
+		_spawn_flora_clump(bush_root, card_mesh, bs[0], bs[1], bs[2], rng)
 
-	# Framing village trees tucked neatly outside the 2nd-row cottages (adds rich mountain-village silhouette!)
+	# Framing village pixel trees tucked neatly outside the 2nd-row cottages (adds rich mountain-village silhouette!)
 	if scene_maple != null:
-		_spawn_maple_solid(Vector3(-14.60, -6.50, 19.60), 28.0, 0.86)
+		_spawn_maple_solid(Vector3(-14.60, -6.50, 19.60), 12.0, 0.92)
 	if scene_pine != null:
-		_spawn_pine_solid(Vector3( 27.40, -6.50, 33.40), -42.0, 0.92)
-		_spawn_pine_solid(Vector3(-20.40, -6.50, 32.80),  35.0, 0.88)
+		_spawn_pine_solid(Vector3( 27.40, -6.50, 33.40), -18.0, 0.96)
+		_spawn_pine_solid(Vector3(-20.40, -6.50, 32.80),  15.0, 0.92)
 
 func _build_market_verges() -> void:
 	# Reuse the grass and leaf meshes without any extra rock or collision.
@@ -1585,16 +1594,16 @@ func _build_unified_cliff_and_pavilion() -> void:
 	taiji.mesh = tquad
 	taiji.material_override = aura_taiji_mat
 	taiji.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	taiji.position = Vector3(0.3, 0.014, 0.9)
+	taiji.position = Vector3(1.40, 0.014, 0.90)
 	add_child(taiji)
 
-	# Seat pavilion plinth 1.5cm into the Z=1.30 coping slab so ZERO bottom/top faces are coplanar!
-	var pav_pos := Vector3(-6.8, 1.285, -5.6)
-	var pav_inst := _spawn_glb(scene_pavilion, pav_pos, 42.0, 1.0, true)
+	# Symmetrical 0° Wudang Peak Asking-the-Dao Pavilion centered on the X = +1.40 imperial axis!
+	var pav_pos := Vector3(1.40, 1.285, -10.50)
+	var pav_inst := _spawn_glb(scene_pavilion, pav_pos, 0.0, 1.0, true)
 	_register_armillary_sphere(pav_inst)
 	_build_smooth_stair_ramps()
 
-	# P0 Optimized Warm Pavilion Glow (NO 6-face omnidirectional shadow cubemap! Saves millions of tris/frame!)
+	# Warm Pavilion Armillary Glow (shadow_enabled = false!)
 	pavilion_center_light = OmniLight3D.new()
 	pavilion_center_light.light_color = Color(1.0, 0.70, 0.28)
 	pavilion_center_light.light_energy = 5.4
@@ -1603,13 +1612,13 @@ func _build_unified_cliff_and_pavilion() -> void:
 	pavilion_center_light.position = pav_pos + Vector3(0.0, 2.7, 0.0)
 	add_child(pavilion_center_light)
 
-	# Single warm subtle lantern spillover light toward the stairs & dragon stele (zero shadow cost!)
+	# Warm subtle lantern spillover light straight south toward the imperial stairs & courtyard!
 	var front_lantern := OmniLight3D.new()
 	front_lantern.light_color = Color(1.0, 0.64, 0.24)
 	front_lantern.light_energy = 2.8
-	front_lantern.omni_range = 11.5
+	front_lantern.omni_range = 12.5
 	front_lantern.shadow_enabled = false
-	front_lantern.position = pav_pos + Vector3(2.8, 3.3, 2.6)
+	front_lantern.position = pav_pos + Vector3(0.0, 3.3, 4.2)
 	add_child(front_lantern)
 
 func _add_stair_ramp(ramp_name: String, p_bot: Vector3, p_top: Vector3, width: float, thickness: float = 0.24) -> void:
@@ -1638,39 +1647,34 @@ func _add_stair_ramp(ramp_name: String, p_bot: Vector3, p_top: Vector3, width: f
 	add_child(body)
 
 func _build_smooth_stair_ramps() -> void:
-	# Precision invisible smooth ramps clearing all 90° terrace/plinth coping lips -> silky zero-snag climb straight into the Pavilion!
-	var pav_base := Vector3(-6.8, 0.0, -5.6)
-	var fwd_down := Vector3(sin(deg_to_rad(42.0)), 0.0, cos(deg_to_rad(42.0)))
-
-	# 1. Lower 6-step connecting staircase: Taiji Courtyard (Y=0.0) -> cleanly over Terrace Coping lip (r=4.56, Y=1.32)
+	# Precision invisible smooth ramps along strict 0° imperial axis X = +1.40 -> silky zero-snag climb!
+	# 1. Lower 6-step imperial connecting staircase: Taiji Courtyard (Y=0.0, Z=-2.80) -> Terrace Coping (Y=1.32, Z=-5.24)
 	_add_stair_ramp(
 		"Ramp_CourtyardToTerrace",
-		pav_base + fwd_down * 6.72 + Vector3(0.0, 0.0, 0.0),
-		pav_base + fwd_down * 4.56 + Vector3(0.0, 1.32, 0.0),
-		2.60
+		Vector3(1.40, 0.00, -2.80),
+		Vector3(1.40, 1.32, -5.24),
+		3.16
 	)
 
-	# 2. Upper 4-step Pavilion entrance staircase: Terrace lip (r=4.56, Y=1.32) -> cleanly over Pavilion Plinth lip (r=3.30, Y=2.22)
+	# 2. Upper 4-step Pavilion entrance staircase: Terrace landing (Z=-5.96, Y=1.30) -> Pavilion Plinth lip (Z=-7.22, Y=2.22)
 	_add_stair_ramp(
 		"Ramp_TerraceToPavilion",
-		pav_base + fwd_down * 4.56 + Vector3(0.0, 1.32, 0.0),
-		pav_base + fwd_down * 3.30 + Vector3(0.0, 2.22, 0.0),
-		1.82
+		Vector3(1.40, 1.30, -5.96),
+		Vector3(1.40, 2.22, -7.22),
+		1.84
 	)
 
 	# 2b. Flat entry bridge seamlessly joining top of Pavilion steps onto Pavilion Interior Deck (Y=2.205)
 	_add_stair_ramp(
 		"Ramp_PavilionEntryBridge",
-		pav_base + fwd_down * 3.30 + Vector3(0.0, 2.22, 0.0),
-		pav_base + fwd_down * 2.80 + Vector3(0.0, 2.21, 0.0),
-		1.82
+		Vector3(1.40, 2.22, -7.22),
+		Vector3(1.40, 2.21, -7.78),
+		1.84
 	)
 
-	# 3. Single Dead-Straight Unified Upper Mountain Flight (Octagonal Platform P1_N -> Taiji Courtyard P0):
-	#    Deep solid bedrock foundation (2.20m thick, 3.56m wide) -> 100% ZERO hollow void, ZERO snag, ZERO tunnel!
-	var u1_dir := Vector3(-0.2137, 0.0, 0.9769)
-	var p0_top := Vector3(-2.87, 0.02, 4.17)
-	var p1_n   := Vector3(-4.60, -3.54, 12.08)
+	# 3. Straight-South (0°) Unified Upper Mountain Flight (Platform P1_NORTH -> Taiji Courtyard P0):
+	var p0_top := Vector3(1.40,  0.02,  4.65)
+	var p1_n   := Vector3(1.40, -3.54, 12.75)
 	_add_stair_ramp(
 		"Ramp_UpperUnified",
 		p1_n,
@@ -1681,70 +1685,64 @@ func _build_smooth_stair_ramps() -> void:
 	_add_stair_ramp(
 		"Bridge_TaijiEntry",
 		p0_top,
-		p0_top - u1_dir * 0.95 + Vector3(0.0, -0.02, 0.0),
+		Vector3(1.40, 0.00, 3.70),
 		3.56,
 		1.20
 	)
 	_add_stair_ramp(
 		"Bridge_OctNorth",
-		Vector3(-4.84, -3.54, 13.18),
-		Vector3(-4.58, -3.54, 12.02),
+		Vector3(1.40, -3.54, 13.85),
+		Vector3(1.40, -3.54, 12.68),
 		3.56,
 		2.20
 	)
 
-	# 4b. Solid Octagonal Viewing Platform Deck + Full Bedrock Core (ZERO hollow under-deck space!)
+	# 4b. Solid Symmetrical Mid-Way Viewing Platform Deck + Full Bedrock Core (ZERO hollow under-deck space!)
 	var oct_body := StaticBody3D.new()
 	oct_body.name = "Deck_OctViewingPlatform"
 	var oct_col := CollisionShape3D.new()
-	var oct_cyl := CylinderShape3D.new()
-	oct_cyl.radius = 2.56
-	oct_cyl.height = 0.28
-	oct_col.shape = oct_cyl
+	var oct_box := BoxShape3D.new()
+	oct_box.size = Vector3(6.20, 0.28, 4.80)
+	oct_col.shape = oct_box
 	oct_body.add_child(oct_col)
-	oct_body.position = Vector3(-4.90, -3.55 - 0.14, 14.64)
+	oct_body.position = Vector3(1.40, -3.55 - 0.14, 15.15)
 	add_child(oct_body)
 
-	# Failsafe solid masonry cylinder core (Y = -7.40 .. -3.80) -> 100% impossible to walk under platform!
 	var ret_core := StaticBody3D.new()
 	ret_core.name = "Core_OctRetainingWall"
 	var ret_col := CollisionShape3D.new()
-	var ret_cyl := CylinderShape3D.new()
-	ret_cyl.radius = 2.52
-	ret_cyl.height = 3.60
-	ret_col.shape = ret_cyl
+	var ret_box := BoxShape3D.new()
+	ret_box.size = Vector3(5.60, 3.60, 4.40)
+	ret_col.shape = ret_box
 	ret_core.add_child(ret_col)
-	ret_core.position = Vector3(-4.90, -3.80 - 1.80, 14.64)
+	ret_core.position = Vector3(1.40, -3.80 - 1.80, 15.15)
 	add_child(ret_core)
 
-	# 5. Lower Mountain Flight (Clearing P2 -> Octagonal Platform P1_SOUTH):
-	#    Deep 3.20m solid bedrock prism reaching Y=-3.54 BEFORE Bridge_OctSouth & spanning full rail width (3.58m) ->
-	#    100% ZERO wall lip climbing UP + 100% solid underside so player can NEVER enter or get stuck under stairs!
+	# 5. Straight-South (0°) Lower Mountain Flight (Clearing P2 -> Viewing Platform P1_SOUTH):
 	_add_stair_ramp(
 		"Ramp_MtnStair2",
-		Vector3(-0.22, -6.56, 22.09),
-		Vector3(-3.45, -3.54, 17.31),
+		Vector3(1.40, -6.56, 23.05),
+		Vector3(1.40, -3.54, 17.55),
 		3.58,
 		3.20
 	)
 	_add_stair_ramp(
 		"Bridge_OctSouth",
-		Vector3(-3.42, -3.54, 17.35),
-		Vector3(-4.85, -3.54, 15.20),
+		Vector3(1.40, -3.54, 17.60),
+		Vector3(1.40, -3.54, 15.60),
 		3.58,
 		3.20
 	)
 
 func _build_true3d_trees_and_grounded_foliage() -> void:
-	# One red maple on the west shoulder, opposite the summit pine.
-	_spawn_maple_solid(Vector3(-8.3, -0.35, -1.1), 22.0, 1.16)
+	# Symmetrical Wudang Peak Framing: Crimson Autumn Maple (West wing) + Ancient Dragon Stele & Huangshan Pines (East/NW flanks)!
+	_spawn_maple_solid(Vector3(-7.45, -0.15, -3.60), 12.0, 1.16)
 
-	# Monumental Ancient Mossy Dragon Stone Stele (P1: decimated 20k + 1 simple BoxShape3D instead of 100k trimesh!)
-	var stele_pos := Vector3(-1.52, -0.02, -3.02)
-	_spawn_glb(scene_dragon_stele, stele_pos, 28.0, 1.04, false)
+	# Monumental Ancient Mossy Dragon Stone Stele facing strictly 0° South on East wing of Taiji Courtyard!
+	var stele_pos := Vector3(5.85, -0.02, -3.45)
+	_spawn_glb(scene_dragon_stele, stele_pos, 0.0, 1.04, false)
 	var stele_body := StaticBody3D.new()
 	stele_body.position = stele_pos + Vector3(0.0, 1.40, 0.0)
-	stele_body.rotation.y = deg_to_rad(28.0)
 	var stele_col := CollisionShape3D.new()
 	var stele_box := BoxShape3D.new()
 	stele_box.size = Vector3(1.45, 2.80, 0.88)
@@ -1752,82 +1750,140 @@ func _build_true3d_trees_and_grounded_foliage() -> void:
 	stele_body.add_child(stele_col)
 	add_child(stele_body)
 
-	_spawn_pine_solid(Vector3(-0.35, -0.10, -4.85), -10.0, 1.18)
+	# Twin Xianxia Huangshan Cliff Pines cradling the Pavilion Terrace & East cliff wing (roots 100% clear of balustrades!)
+	_spawn_pine_solid(Vector3(10.45, -0.15, -4.40), -12.0, 1.18)
+	_spawn_pine_solid(Vector3(-6.20,  0.35, -10.80),  16.0, 1.08)
 
-	# Grounded 3D Lichen-Mossy Boulders (cleanly clear of ALL stair treads & balustrades — ZERO clipping!)
+	# Grounded Lichen-Mossy Boulders tucked cleanly outside the 0° balustrades (ZERO clipping!)
 	var grounded_foliage := [
-		[Vector3(-6.1,  0.00,  1.2),  30.0, 0.72],
-		[Vector3(-8.4, -2.50,  8.8), -25.0, 0.92], # Moved cleanly off stair steps onto west mountainside!
-		[Vector3( 2.2, -0.05,  4.6),  70.0, 0.72], # Moved cleanly clear of east stair rail onto cliff edge!
-		[Vector3(-3.3, -0.02, -4.6), 140.0, 0.72],
-		[Vector3( 0.35, -0.02, -4.45), 15.0, 0.76],
-		[Vector3(-9.2,  0.45, -3.2), 110.0, 1.05],
-		[Vector3( 6.8, -0.08,  1.2), -55.0, 0.72],
-		[Vector3( 6.5, -0.08, -0.8),  40.0, 0.68],
+		[Vector3(-7.40, -0.15,  1.80),  30.0, 0.78],
+		[Vector3(-7.20, -0.20, -1.40), -25.0, 0.82],
+		[Vector3(-4.80, -0.30,  5.60),  70.0, 0.78],
+		[Vector3(10.20, -0.15,  1.80), -55.0, 0.78],
+		[Vector3(10.00, -0.20, -1.40),  40.0, 0.80],
+		[Vector3( 7.60, -0.30,  5.60), 110.0, 0.78],
+		[Vector3(-5.60,  0.30, -7.20), 140.0, 0.82],
+		[Vector3( 8.40,  0.30, -7.20),  15.0, 0.82],
 	]
 	for g in grounded_foliage:
 		_spawn_boulder_solid(g[0], g[1], g[2])
 
 	_build_summit_cliff_foliage()
+	_build_distant_ridge_pines()
 
 func _build_summit_cliff_foliage() -> void:
-	# 16-bit Wandering-Sword pixel daisy-bush & cliff-rim foliage clusters dressing the jagged cliff seams & stele base!
+	# 4-Variety 16-bit Wandering-Sword ground-cover clusters breaking EVERY stone/cliff/balustrade seam!
+	# Varieties: 0=Wild Grass, 1=Silver Mountain Reeds(芦苇), 2=Forest Fern, 3=Wildflower Bush
 	var rim_root := Node3D.new()
 	rim_root.name = "SummitCliffPixelBushes"
 	add_child(rim_root)
 	var rim_spots := [
-		# East & Southeast cliff-to-courtyard rim seams (hiding low-poly rock edge facets cleanly!)
-		[Vector3( 5.55, -0.05,  0.45), 0.96],
-		[Vector3( 6.10, -0.10,  1.85), 1.05],
-		[Vector3( 7.25, -0.35,  3.25), 1.12],
-		[Vector3( 5.75, -0.45,  4.30), 1.08],
-		[Vector3( 4.65, -0.10,  3.15), 0.98],
-		[Vector3( 3.25, -0.08,  4.10), 0.92],
-		[Vector3( 1.80, -0.05,  4.75), 0.88],
-		[Vector3( 5.85, -0.10, -1.65), 0.95],
-		[Vector3( 3.90, -0.08, -3.55), 0.90],
-		# Around Dragon Stele, Summit Pine & Red Maple bases
-		[Vector3(-0.78, -0.02, -3.35), 0.82],
-		[Vector3(-2.35, -0.02, -2.55), 0.78],
-		[Vector3( 0.85, -0.05, -4.30), 0.92],
-		[Vector3(-5.90,  0.00,  1.65), 0.88],
-		[Vector3(-7.45, -0.10, -0.15), 0.94],
-		# Pavilion terrace shoulder & mountain stair landing flanks
-		[Vector3(-4.15, -0.02, -4.20), 0.86],
-		[Vector3(-6.75, -3.50, 13.80), 0.92],
-		[Vector3(-2.65, -3.50, 15.20), 0.90],
-		[Vector3(-5.60, -3.50, 16.95), 0.88],
-		[Vector3(-2.45, -6.50, 23.20), 0.90],
-		[Vector3( 1.95, -6.50, 20.60), 0.86],
+		# Symmetrical East & West cliff-to-courtyard rim seams (rich mix of silver reeds, ferns, grass & daisies!)
+		[Vector3(-6.75, -0.10,  3.80), 1.02, 1],
+		[Vector3(-6.85, -0.10,  2.10), 0.96, 2],
+		[Vector3(-6.85, -0.10,  0.40), 1.04, 3],
+		[Vector3(-6.75, -0.10, -1.40), 0.98, 0],
+		[Vector3(-6.75, -0.10, -2.90), 1.02, 1],
+		[Vector3(-4.60, -0.25,  5.30), 0.98, 2],
+		[Vector3(-2.40, -0.25,  5.25), 0.94, 0],
+		[Vector3(-0.90, -0.25,  5.25), 0.90, 3],
+		[Vector3( 9.55, -0.10,  3.80), 1.02, 1],
+		[Vector3( 9.65, -0.10,  2.10), 0.96, 3],
+		[Vector3( 9.65, -0.10,  0.40), 1.04, 2],
+		[Vector3( 9.55, -0.10, -1.40), 0.98, 0],
+		[Vector3( 9.55, -0.10, -2.90), 1.02, 1],
+		[Vector3( 7.40, -0.25,  5.30), 0.98, 2],
+		[Vector3( 5.20, -0.25,  5.25), 0.94, 0],
+		[Vector3( 3.70, -0.25,  5.25), 0.90, 3],
+		# Courtyard inner corners, Dragon Stele base, Pavilion Terrace walls & Maple/Pine bases
+		[Vector3( 4.85, -0.02, -3.70), 0.84, 2],
+		[Vector3( 6.85, -0.02, -3.55), 0.88, 3],
+		[Vector3( 7.95, -0.02, -4.40), 0.92, 0],
+		[Vector3(-4.95, -0.02, -4.40), 0.92, 2],
+		[Vector3(-5.60, -0.02,  4.10), 0.78, 0],
+		[Vector3( 8.40, -0.02,  4.10), 0.78, 3],
+		[Vector3(-4.60,  0.20, -6.40), 0.96, 1],
+		[Vector3( 7.40,  0.20, -6.40), 0.96, 1],
+		[Vector3(-4.80,  0.20, -9.80), 1.04, 2],
+		[Vector3( 7.60,  0.20, -9.80), 1.04, 2],
+		# Symmetrical Mid-Way Viewing Platform & Mountain Stair flanks (silver reeds & ferns softening every stone edge!)
+		[Vector3(-1.35, -1.80,  8.80), 0.96, 1],
+		[Vector3( 4.15, -1.80,  8.80), 0.96, 1],
+		[Vector3(-2.60, -3.65, 13.80), 0.98, 2],
+		[Vector3( 5.40, -3.65, 13.80), 0.98, 2],
+		[Vector3(-2.50, -3.70, 16.90), 0.94, 3],
+		[Vector3( 5.30, -3.70, 16.90), 0.94, 3],
+		[Vector3(-1.85, -6.50, 22.90), 0.96, 0],
+		[Vector3( 4.65, -6.50, 22.90), 0.96, 0],
 	]
 	var card_mesh := QuadMesh.new()
-	card_mesh.size = Vector2(0.92, 0.72)
+	card_mesh.size = Vector2(0.96, 0.78)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 202612149
 	for bs in rim_spots:
-		var p: Vector3 = bs[0]
-		var sc: float = bs[1]
-		var fp := _sample_ground_point(p.x, p.z, p.y)
+		_spawn_flora_clump(rim_root, card_mesh, bs[0], bs[1], bs[2], rng)
+
+func _build_distant_ridge_pines() -> void:
+	# Lush forested 16-bit Wandering-Sword pine mountain range crowning the North/NW/NE ridges behind Asking-the-Dao Pavilion!
+	# (Each lightweight pixel pine GLB is only ~40 tris -> 32 ridge pines cost practically zero FPS while eliminating bare green hills!)
+	if scene_pine == null:
+		return
+	var ridge_spots := [
+		# Mid-distance pine belt framing behind & beside the Pavilion Terrace (Z = -18 .. -24)
+		[Vector3(-16.5, -2.0, -17.5),  12.0, 1.24],
+		[Vector3(-11.2, -1.5, -18.5),  -8.0, 1.32],
+		[Vector3( -6.4, -1.2, -19.8),  16.0, 1.18],
+		[Vector3( 10.2, -1.5, -18.5), -14.0, 1.26],
+		[Vector3( 15.8, -2.0, -17.8),  10.0, 1.30],
+		[Vector3( 21.4, -3.5, -17.0), -12.0, 1.22],
+		[Vector3(-22.4, -2.5, -15.2),  18.0, 1.28],
+		# Upper North mountain ridge horizon forest (Z = -24 .. -35, melts softly into tilt-shift DoF bokeh!)
+		[Vector3(-29.0,  0.0, -25.0),  -6.0, 1.48],
+		[Vector3(-23.5, -0.5, -26.5),  14.0, 1.54],
+		[Vector3(-18.2, -0.8, -25.2), -10.0, 1.42],
+		[Vector3(-13.4, -1.0, -27.4),   8.0, 1.56],
+		[Vector3( -8.6, -1.4, -26.2), -14.0, 1.38],
+		[Vector3( -4.2, -1.6, -28.5),  10.0, 1.46],
+		[Vector3(  1.2, -1.8, -29.2),  -8.0, 1.50],
+		[Vector3(  6.4, -1.6, -28.2),  12.0, 1.44],
+		[Vector3( 11.4, -1.2, -26.8), -16.0, 1.52],
+		[Vector3( 16.8, -1.0, -25.6),   6.0, 1.46],
+		[Vector3( 22.2, -1.2, -26.5), -12.0, 1.50],
+		[Vector3( 28.0, -1.8, -25.2),  14.0, 1.42],
+		# Far misty summit crest silhouettes (Z = -32 .. -36)
+		[Vector3(-26.0,  1.5, -33.5),  10.0, 1.68],
+		[Vector3(-19.5,  1.2, -34.2), -12.0, 1.72],
+		[Vector3(-12.5,  0.8, -33.8),  16.0, 1.64],
+		[Vector3( -5.5,  0.5, -34.6),  -8.0, 1.66],
+		[Vector3(  1.8,  0.4, -35.2),  12.0, 1.70],
+		[Vector3(  9.2,  0.6, -34.5), -14.0, 1.66],
+		[Vector3( 16.5,  0.8, -33.8),   8.0, 1.68],
+		[Vector3( 24.0,  0.5, -33.2), -10.0, 1.62],
+		[Vector3( 31.5, -0.5, -32.0),  14.0, 1.56],
+		# Western flank ridge pines (fills far-left summit flight vista so ZERO bare green hills show!)
+		[Vector3(-34.5,  1.2, -28.0),   8.0, 1.66],
+		[Vector3(-39.0,  2.2, -23.5), -10.0, 1.72],
+		[Vector3(-32.0,  0.6, -19.5),  12.0, 1.52],
+		[Vector3(-36.5,  2.5, -34.5),  -8.0, 1.76],
+		[Vector3(-27.5,  0.2, -16.0),  14.0, 1.44],
+		[Vector3(-34.0,  0.8, -11.5), -12.0, 1.48],
+		[Vector3(-28.0, -0.5,  -7.0),  10.0, 1.38],
+		# Scattered red autumn maple accents tucked among the pine ridges (authentic Wandering-Sword color pops!)
+		[Vector3(-15.0, -1.2, -21.8),  14.0, 1.12],
+		[Vector3( 14.2, -1.4, -22.2), -12.0, 1.10],
+		[Vector3(-31.0,  1.0, -24.0),  10.0, 1.32],
+	]
+	for i in range(ridge_spots.size()):
+		var rs: Array = ridge_spots[i]
+		var pos: Vector3 = rs[0]
+		var yaw: float = rs[1]
+		var sc: float = rs[2]
+		var fp := _sample_ground_point(pos.x, pos.z, pos.y + 4.0)
 		if not fp["hit"]:
 			continue
-		var gy: float = fp["y"]
-		var offsets := [
-			[Vector3(-0.24, 0.0,  0.06), -22.0, 0.92],
-			[Vector3( 0.00, 0.0, -0.05),   0.0, 1.06],
-			[Vector3( 0.24, 0.0,  0.06),  22.0, 0.90],
-		]
-		for o in offsets:
-			var mi := MeshInstance3D.new()
-			mi.mesh = card_mesh
-			mi.material_override = mat_parapet_shrub
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			var off: Vector3 = o[0] * sc
-			var yw_deg: float = o[1] + rng.randf_range(-8.0, 8.0)
-			var s: float = sc * o[2]
-			mi.position = Vector3(p.x + off.x, gy + 0.22 * s, p.z + off.z)
-			mi.rotation = Vector3(deg_to_rad(-24.0), deg_to_rad(yw_deg), 0.0)
-			mi.scale = Vector3(s, s, s)
-			rim_root.add_child(mi)
+		pos.y = fp["y"] - 0.12 * sc
+		var packed := scene_maple if (i >= ridge_spots.size() - 3 and scene_maple != null) else scene_pine
+		_spawn_glb(packed, pos, yaw, sc, false)
 
 func _register_armillary_sphere(pav_root: Node) -> void:
 	armillary_rings.clear()
@@ -1886,7 +1942,7 @@ func _build_atmosphere_particles() -> void:
 	leaves.lifetime = 6.8
 	leaves.preprocess = 4.5
 	leaves.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	leaves.position = Vector3(-8.3, 4.8, -1.1)
+	leaves.position = Vector3(-6.85, 4.8, -3.60)
 	leaves.visibility_aabb = AABB(Vector3(-12, -9, -12), Vector3(28, 16, 24))
 
 	var lp := ParticleProcessMaterial.new()
@@ -1947,7 +2003,7 @@ func _build_atmosphere_particles() -> void:
 	motes.lifetime = 5.4
 	motes.preprocess = 3.5
 	motes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	motes.position = Vector3(-1.2, 0.9, -1.2)
+	motes.position = Vector3(1.40, 0.9, -1.2)
 	motes.visibility_aabb = AABB(Vector3(-12, -3, -12), Vector3(24, 14, 24))
 
 	var mp := ParticleProcessMaterial.new()

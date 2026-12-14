@@ -54,45 +54,42 @@ def dist_to_segment_2d(px, pz, ax, az, bx, bz):
 
 # =========================================================================
 # SHARED-VERTEX ARCHITECTURAL GRAPH (0.000mm JOINT ERROR!)
-# Unified straight upper stairway perpendicular (90.0°) to TaijiCourtyard_Deck South Edge!
+# Strict 0° Imperial Axis along X = +1.40 straight from Taiji Courtyard -> Viewing Platform -> Market Archway!
+# -> ZERO diagonal stair sawtooth aliasing, ZERO skewed flagstones!
 # =========================================================================
 STAIR_W   = 3.20
-HALF_RAIL = STAIR_W * 0.5 + 0.14 # 1.74m from stair centerline -> flush outer edge!
+HALF_RAIL = STAIR_W * 0.5 + 0.14 # 1.74m from stair centerline -> X = -0.34 & +3.14!
 
-# Exact unit basis aligned to TaijiCourtyard_Deck South Edge (-5.2, 3.8) -> (+1.2, 5.2) in Godot (X, Z)
-east1 = Vector(( 6.4, 0.0, 1.4)).normalized() # ( 0.9769, 0.0,  0.2137) along courtyard edge
-west1 = -east1
-u1    = Vector((-east1.z, 0.0, east1.x))      # (-0.2137, 0.0,  0.9769) perpendicular down mountainside!
+east1 = Vector(( 1.0, 0.0, 0.0))
+west1 = Vector((-1.0, 0.0, 0.0))
+u1    = Vector(( 0.0, 0.0, 1.0))
 
-P0       = Vector((-2.87,  0.00,  4.17)) # Top flush seat right onto TaijiCourtyard_Deck!
-P1_NORTH = Vector((P0.x + u1.x * 8.10, -3.55, P0.z + u1.z * 8.10)) # (-4.60, -3.55, 12.08)
-P1       = Vector((P1_NORTH.x + u1.x * 2.72, -3.55, P1_NORTH.z + u1.z * 2.72)) # (-5.18, -3.55, 14.74)
+P0       = Vector((1.40,  0.00,  4.65)) # Flush seat straight onto TaijiCourtyard_Deck South Edge!
+P1_NORTH = Vector((1.40, -3.55, 12.75)) # 8.10m run, 18 straight 0° steps
+P1       = Vector((1.40, -3.55, 15.15)) # Symmetrical Mid-Way Viewing Platform center
 
-# Lower Stair Flight direction turning +34° South-East (P1_S -> P2)
-ang2 = math.radians(34.0)
-u2 = Vector((math.sin(ang2), 0.0, math.cos(ang2)))
-east2 = Vector(( u2.z, 0.0, -u2.x)) # Screen-right (+X, -Z) perpendicular
-west2 = -east2                      # Screen-left (-X, +Z) perpendicular
-P1_SOUTH = Vector((P1.x + u2.x * 2.72, P1.y, P1.z + u2.z * 2.72))
-P2 = Vector((P1_SOUTH.x + u2.x * 5.85, -6.50, P1_SOUTH.z + u2.z * 5.85))
-P3 = Vector(( 5.20, -6.50, 29.00))
+ang2  = 0.0
+u2    = Vector(( 0.0, 0.0, 1.0))
+east2 = Vector(( 1.0, 0.0, 0.0))
+west2 = Vector((-1.0, 0.0, 0.0))
+P1_SOUTH = Vector((1.40, -3.55, 17.55))
+P2       = Vector((1.40, -6.50, 22.95)) # 5.40m run, 12 straight 0° steps landing 1.45m straight North of Market Archway!
+P3       = Vector((1.40, -6.50, 29.00))
 
 # Exact 4 shared stair-to-platform corner posts:
-A_W = Vector((P1_NORTH.x + west1.x * HALF_RAIL, P1.y, P1_NORTH.z + west1.z * HALF_RAIL))
-A_E = Vector((P1_NORTH.x + east1.x * HALF_RAIL, P1.y, P1_NORTH.z + east1.z * HALF_RAIL))
-B_W = Vector((P1_SOUTH.x + west2.x * HALF_RAIL, P1.y, P1_SOUTH.z + west2.z * HALF_RAIL))
-B_E = Vector((P1_SOUTH.x + east2.x * HALF_RAIL, P1.y, P1_SOUTH.z + east2.z * HALF_RAIL))
+A_W = Vector((P1_NORTH.x - HALF_RAIL, P1.y, P1_NORTH.z)) # (-0.34, -3.55, 12.75)
+A_E = Vector((P1_NORTH.x + HALF_RAIL, P1.y, P1_NORTH.z)) # (+3.14, -3.55, 12.75)
+B_W = Vector((P1_SOUTH.x - HALF_RAIL, P1.y, P1_SOUTH.z)) # (-0.34, -3.55, 17.55)
+B_E = Vector((P1_SOUTH.x + HALF_RAIL, P1.y, P1_SOUTH.z)) # (+3.14, -3.55, 17.55)
 
-# Exact 3 outer/inner platform chamfer posts forming ONE closed 7-vertex convex polygon!
-W_1 = Vector((-7.92, P1.y, 13.70)) # West-North overlook corner -> INTEGRATED HEXAGONAL STONE LANTERN PIER!
-W_2 = Vector((-7.48, P1.y, 16.46)) # West-South overlook corner
-E_1 = Vector((-2.36, P1.y, 14.16)) # East inner transition corner
+# Exact 4 symmetrical outer chamfer posts forming ONE closed 8-vertex Wudang viewing platform!
+W_1 = Vector((-1.70, P1.y, 13.75)) # West-North overlook corner -> INTEGRATED STONE LANTERN PIER!
+W_2 = Vector((-1.70, P1.y, 16.55)) # West-South overlook corner
+E_1 = Vector(( 4.50, P1.y, 13.75)) # East-North overlook corner -> INTEGRATED STONE LANTERN PIER!
+E_2 = Vector(( 4.50, P1.y, 16.55)) # East-South overlook corner
 
-# Ordered CCW in Godot (X, Z) around P1: [A_W -> A_E -> E_1 -> B_E -> B_W -> W_2 -> W_1]
-# Note: in Blender (X, -Z), let's ensure upward (+Z) face normal cleanly!
-PLAT_POSTS = [A_W, A_E, E_1, B_E, B_W, W_2, W_1]
-PLAT_CENTER = sum(PLAT_POSTS, Vector((0, 0, 0))) / float(len(PLAT_POSTS))
-PLAT_CENTER.y = P1.y
+PLAT_POSTS = [A_W, A_E, E_1, E_2, B_E, B_W, W_2, W_1]
+PLAT_CENTER = Vector((1.40, P1.y, 15.15))
 
 def expand_poly_xz(pts, center, margin):
     out = []
@@ -109,9 +106,9 @@ def eval_terrain_height_and_splat(gx, gz):
     r_clear = math.hypot(dx_c, dz_c)
     clear_flat_mask = 1.0 - smoothstep(0.65, 1.18, r_clear)
 
-    d_peak = math.hypot((gx + 2.2) / 11.8, (gz + 0.6) / 10.6)
+    d_peak = math.hypot((gx - 1.40) / 11.4, (gz + 0.20) / 10.2)
     peak_rise = (1.0 - smoothstep(0.55, 1.55, d_peak)) * 5.2
-    d_pav = math.hypot((gx + 7.2) / 9.2, (gz + 5.8) / 8.8)
+    d_pav = math.hypot((gx - 1.40) / 9.2, (gz + 10.50) / 8.8)
     pav_rise = (1.0 - smoothstep(0.50, 1.45, d_pav)) * 5.8
 
     n_macro = mnoise.noise(Vector((gx * 0.028 + 3.1, gz * 0.028 - 1.7, 0.5)))
@@ -121,11 +118,12 @@ def eval_terrain_height_and_splat(gx, gz):
     rim_west  = smoothstep(-22.0, -46.0, gx) * (4.8 + 3.2 * n_crag)
     rim_south = smoothstep( 48.0,  70.0, gz) * (3.2 + 2.4 * n_crag)
     rim_east  = smoothstep( 34.0,  58.0, gx) * smoothstep(14.0, 36.0, gz) * (3.6 + 2.5 * n_crag)
-    rim_nw    = smoothstep(-16.0, -38.0, gz) * smoothstep(-6.0, -34.0, gx) * (5.2 + 3.2 * n_crag)
-    valley_drop = smoothstep(12.0, 36.0, gx) * smoothstep(10.0, -14.0, gz) * (-8.0)
+    # Scenic Xianxia pine-covered mountain ridges flanking the North horizon behind Asking-the-Dao Pavilion!
+    rim_north = smoothstep(-16.0, -37.0, gz) * (4.6 + 2.8 * n_crag + 1.8 * smoothstep(4.0, 24.0, abs(gx - 1.40)))
+    valley_drop = smoothstep(22.0, 44.0, gx) * smoothstep(12.0, -10.0, gz) * (-5.2)
     meadow_roll = (n_macro * 0.85 + n_med * 0.25) * (1.0 - clear_flat_mask)
 
-    gy = CLEARING_Y + max(peak_rise, pav_rise) + rim_west + rim_south + rim_east + rim_nw + valley_drop + meadow_roll
+    gy = CLEARING_Y + max(peak_rise, pav_rise) + rim_west + rim_south + rim_east + rim_north + valley_drop + meadow_roll
 
     d_s1, t_s1 = dist_to_segment_2d(gx, gz, P0.x, P0.z, P1_NORTH.x, P1_NORTH.z)
     d_s2, t_s2 = dist_to_segment_2d(gx, gz, P1_SOUTH.x, P1_SOUTH.z, P2.x, P2.z)
@@ -149,7 +147,7 @@ def eval_terrain_height_and_splat(gx, gz):
     if clear_flat_mask > 0.01:
         gy = gy * (1.0 - clear_flat_mask) + CLEARING_Y * clear_flat_mask
 
-    in_taiji = (1.0 - smoothstep(4.5, 7.8, abs(gx - 0.8))) * (1.0 - smoothstep(3.8, 6.2, abs(gz - 0.2)))
+    in_taiji = (1.0 - smoothstep(6.2, 9.2, abs(gx - 1.40))) * (1.0 - smoothstep(4.6, 7.2, abs(gz - 0.0)))
     if in_taiji > 0.01:
         gy = min(gy, -0.75 * in_taiji + gy * (1.0 - in_taiji))
 
@@ -386,11 +384,11 @@ rng_r = random.Random(909)
 # Build solid watertight tapered masonry core (recessed slightly at stair entries so stairs stay 100% snag-free!)
 def build_ret_ring(margin_outer, margin_stair):
     pts = []
-    # Vertices on stair edges: A_W(0), A_E(1), B_E(3), B_W(4) keep moderate margin; outer cliff vertices W_1(6), W_2(5), E_1(2) flare!
+    # Vertices on stair edges: A_W(0), A_E(1), B_E(4), B_W(5) keep moderate margin; outer cliff vertices E_1(2), E_2(3), W_2(6), W_1(7) flare!
     for idx, p in enumerate(PLAT_POSTS):
         v = Vector((p.x - PLAT_CENTER.x, 0.0, p.z - PLAT_CENTER.z))
         l = max(1e-4, v.length)
-        m = margin_stair if idx in (0, 1, 3, 4) else margin_outer
+        m = margin_stair if idx in (0, 1, 4, 5) else margin_outer
         pts.append(Vector((p.x + (v.x / l) * m, p.y, p.z + (v.z / l) * m)))
     return pts
 
@@ -420,7 +418,7 @@ for course in range(7):
     yc = P1.y - 0.42 - course * 0.46
     ring_c = build_ret_ring(0.24 + course * 0.075, 0.09 + course * 0.01)
     for i in range(len(PLAT_POSTS)):
-        if i in (0, 3):
+        if i in (0, 4):
             continue # Stair entry faces (A_W->A_E and B_E->B_W): solid masonry backing behind stairs, zero cheek clipping!
         ni = (i + 1) % len(PLAT_POSTS)
         pa, pb = ring_c[i], ring_c[ni]
@@ -520,10 +518,10 @@ S2_BOT_E = Vector((P2.x + east2.x * HALF_RAIL, P2.y, P2.z + east2.z * HALF_RAIL)
 S2_MID_W = (B_W + S2_BOT_W) * 0.5
 S2_MID_E = (B_E + S2_BOT_E) * 0.5
 
-# Continuous Unbroken West Chain from Taiji Courtyard Edge -> Viewing Platform -> Clearing!
+# Continuous Unbroken West Chain from Taiji Courtyard Rail_SouthWest -> Viewing Platform -> Clearing!
 west_chain = [S1_TOP_W, S1_P1_W, S1_P2_W, A_W, W_1, W_2, B_W, S2_MID_W, S2_BOT_W]
 # Continuous Unbroken East Chain from Taiji Courtyard Rail_SouthEast -> Viewing Platform -> Clearing!
-east_chain = [S1_TOP_E, S1_P1_E, S1_P2_E, A_E, E_1, B_E, S2_MID_E, S2_BOT_E]
+east_chain = [S1_TOP_E, S1_P1_E, S1_P2_E, A_E, E_1, E_2, B_E, S2_MID_E, S2_BOT_E]
 
 def build_continuous_chain(chain, skip_post_idx=-1):
     for i in range(len(chain)):
@@ -543,8 +541,8 @@ def build_continuous_chain(chain, skip_post_idx=-1):
         if i < len(chain) - 1:
             add_balustrade_span(bal_bm, p, chain[i + 1], 0.80)
 
-build_continuous_chain(west_chain, skip_post_idx=4) # Index 4 = W_1 (replaced seamlessly by Integrated Lantern Pier!)
-build_continuous_chain(east_chain, skip_post_idx=-1)
+build_continuous_chain(west_chain, skip_post_idx=4) # Index 4 = W_1 (Integrated West Stone Lantern Pier!)
+build_continuous_chain(east_chain, skip_post_idx=4) # Index 4 = E_1 (Integrated East Stone Lantern Pier!)
 
 # Grounded foundation cheek aprons under the sloped stair rails (zero air gaps beneath sloped rails!)
 add_cheek_apron(bal_bm, S1_TOP_W, A_W)
@@ -556,13 +554,14 @@ bal_bm.to_mesh(mesh_bal); bal_bm.free()
 obj_bal.data.materials.append(mat_carved)
 
 # =========================================================================
-# 4. INTEGRATED CORNER STONE LANTERN AT W_1 (0% CLIPPING!) + TWIN ENTRY LANTERNS AT P2!
+# 4. SYMMETRICAL TWIN INTEGRATED CORNER LANTERNS AT W_1 & E_1 + TWIN ENTRY LANTERNS AT P2!
 # =========================================================================
-LANTERN_W = Vector((S2_BOT_W.x + west2.x * 0.72 + u2.x * 0.65, P2.y, S2_BOT_W.z + west2.z * 0.72 + u2.z * 0.65))
-LANTERN_E = Vector((S2_BOT_E.x + east2.x * 0.72 + u2.x * 0.65, P2.y, S2_BOT_E.z + east2.z * 0.72 + u2.z * 0.65))
-add_stone_lantern("StoneLantern_MidPlatform", W_1, math.radians(18.0), integrated_pier=True)
-add_stone_lantern("StoneLantern_EntryW", LANTERN_W, ang2, integrated_pier=False)
-add_stone_lantern("StoneLantern_EntryE", LANTERN_E, ang2, integrated_pier=False)
+LANTERN_W = Vector((S2_BOT_W.x - 0.81, P2.y, S2_BOT_W.z + 0.30)) # (-1.15, -6.50, 23.25)
+LANTERN_E = Vector((S2_BOT_E.x + 0.81, P2.y, S2_BOT_E.z + 0.30)) # (+3.95, -6.50, 23.25)
+add_stone_lantern("StoneLantern_MidPlatformW", W_1, 0.0, integrated_pier=True)
+add_stone_lantern("StoneLantern_MidPlatformE", E_1, 0.0, integrated_pier=True)
+add_stone_lantern("StoneLantern_EntryW", LANTERN_W, 0.0, integrated_pier=False)
+add_stone_lantern("StoneLantern_EntryE", LANTERN_E, 0.0, integrated_pier=False)
 
 # =========================================================================
 # 5. EXPANDED ANTIQUE BLUESTONE MARKET SQUARE & BRANCHING FLAGSTONE LANES

@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://1bwv21qhqty2"
-path="res://.godot/imported/huangshan_pine_pine_sprig.png-86ce1c3121857f2a468a8aa5a20cd685.ctex"
+uid="uid://cklsmajh1afct"
+path="res://.godot/imported/tree_pine_pixel.png-a884e48d1d92d0f8225cf08ebd2ce1c5.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "f9b4e9156513cad1ef4b0258143d4129"
 }
 
 [deps]
 
-source_file="res://assets/models/huangshan_pine_pine_sprig.png"
-dest_files=["res://.godot/imported/huangshan_pine_pine_sprig.png-86ce1c3121857f2a468a8aa5a20cd685.ctex"]
+source_file="res://assets/textures/pixel/tree_pine_pixel.png"
+dest_files=["res://.godot/imported/tree_pine_pixel.png-a884e48d1d92d0f8225cf08ebd2ce1c5.ctex"]
 
 [params]
 
@@ -26,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cyawklicqx8x7"
-path="res://.godot/imported/huangshan_pine_pine_bark_albedo.jpg-6683ba6009c26bbc4ebd74d7c7667a88.ctex"
+uid="uid://dgv7ks5rcj8sp"
+path="res://.godot/imported/ws_pixel_trees_raw.png-71d17e267765fe6a040cffd6c3d49015.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "18ce5d8bad3344511d2261e3844af670"
 }
 
 [deps]
 
-source_file="res://assets/models/huangshan_pine_pine_bark_albedo.jpg"
-dest_files=["res://.godot/imported/huangshan_pine_pine_bark_albedo.jpg-6683ba6009c26bbc4ebd74d7c7667a88.ctex"]
+source_file="res://assets/refs/ws_pixel_trees_raw.png"
+dest_files=["res://.godot/imported/ws_pixel_trees_raw.png-71d17e267765fe6a040cffd6c3d49015.ctex"]
 
 [params]
 
@@ -26,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

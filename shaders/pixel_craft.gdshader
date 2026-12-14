@@ -70,9 +70,9 @@ void fragment(){
 			slab.x += floor(uv.y) * 0.375;
 		}
 		col = textureGrad(paint, slab, dFdx(uv), dFdy(uv)).rgb;
-		// Calm carved stone collar framing the inlaid 16-bit Taiji plaza mosaic (r = 2.70m)
+		// Calm carved stone collar framing the inlaid 16-bit Taiji plaza mosaic (r = 2.70m, centered at X=+1.40, Z=+0.90)
 		if (!pavilion_deck && world_pos.y > -0.6 && a.y > 0.85) {
-			float radius = length(world_pos.xz - vec2(0.3, 0.9));
+			float radius = length(world_pos.xz - vec2(1.40, 0.90));
 			float aa = max(fwidth(radius) * 1.35, 0.012);
 			float band = 1.0 - smoothstep(0.095 - aa, 0.095 + aa, abs(radius - 2.71));
 			col = mix(col, vec3(0.11, 0.135, 0.145), band * 0.72);

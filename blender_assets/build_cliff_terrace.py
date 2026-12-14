@@ -106,16 +106,15 @@ def build_jagged_cliff_column(name, loc, rx, ry, depth, seed, top_z=0.0, jagged_
             pz = z
             if iz == z_segs and jagged_top:
                 pz += (n_rib - 0.35) * 0.85
-            # Smoothly recess cliff mass ONLY strictly beneath the unified upper mountain staircase corridor!
-            # Unified centerline in Blender XY: P_TOP (-2.87, -4.17) -> P1_NORTH (-4.60, -12.08), u_b = (-0.2137, -0.9769)
+            # Smoothly recess cliff mass ONLY strictly beneath the 0° straight-South upper mountain staircase corridor!
+            # Unified centerline in Blender XY: P0 (1.40, -4.65) -> P1_NORTH (1.40, -12.75), u_b = (0.0, -1.0)
             wx, wy = loc.x + px, loc.y + py
-            rel_x, rel_y = wx - (-2.87), wy - (-4.17)
-            s_along = rel_x * (-0.2137) + rel_y * (-0.9769)
-            d_perp  = abs(rel_x * 0.9769 - rel_y * 0.2137)
-            if s_along > -0.6 and s_along < 9.0 and d_perp < 3.6:
+            s_along = -4.65 - wy
+            d_perp  = abs(wx - 1.40)
+            if s_along > -0.6 and s_along < 9.0 and d_perp < 3.4:
                 # Smooth cosine falloff (ZERO razor-sharp triangular overhangs!)
                 m_along = max(0.0, min(1.0, (s_along + 0.6) / 1.4))
-                m_perp  = max(0.0, min(1.0, (3.6 - d_perp) / 1.6))
+                m_perp  = max(0.0, min(1.0, (3.4 - d_perp) / 1.5))
                 m_smooth = (m_along * m_along * (3.0 - 2.0 * m_along)) * (m_perp * m_perp * (3.0 - 2.0 * m_perp))
                 t_st = max(0.0, min(1.0, s_along / 8.10))
                 stair_bed_z = -0.35 - t_st * 3.55
@@ -143,14 +142,14 @@ def build_jagged_cliff_column(name, loc, rx, ry, depth, seed, top_z=0.0, jagged_
     obj.data.materials.append(mat_cliff)
     return obj
 
-# Primary sheer mountain massif supporting the Taiji Courtyard, Pavilion Terrace & Overlook Promontory!
-# Built from 6 interlocking sculpted rocky crags so EVERY silhouette & underside is craggy mountain cliff!
-build_jagged_cliff_column("Cliff_MainCore",       Vector((-1.4,  0.6, 0.0)), 8.2, 6.8, 26.0, 101, top_z=-0.56)
-build_jagged_cliff_column("Cliff_PavilionSpire",  Vector((-7.1,  5.9, 0.0)), 5.0, 4.9, 27.0, 102, top_z= 0.72)
-build_jagged_cliff_column("Cliff_OverlookPro",    Vector(( 6.8, -0.5, 0.0)), 4.2, 3.4, 24.0, 103, top_z=-0.55, jagged_top=False)
-build_jagged_cliff_column("Cliff_FrontLeftSlope", Vector((-7.6, -2.8, 0.0)), 3.2, 2.4, 24.0, 104, top_z=-0.95, jagged_top=False)
-build_jagged_cliff_column("Cliff_BackButtress",   Vector(( 1.8,  5.4, 0.0)), 4.4, 3.6, 25.0, 105, top_z=-0.65, jagged_top=True)
-build_jagged_cliff_column("Cliff_RightPrecipice", Vector(( 4.8, -4.6, 0.0)), 4.2, 3.4, 24.0, 106, top_z=-0.65, jagged_top=True)
+# Primary sheer mountain massif supporting the 0° Orthogonal Wudang Taiji Courtyard & Raised Pavilion Terrace!
+# Centered symmetrically on X = +1.40 (aligning straight South into Mountain Stairs & Town Archway!)
+build_jagged_cliff_column("Cliff_MainCore",      Vector(( 1.40,  0.20, 0.0)), 9.4, 6.2, 26.0, 101, top_z=-0.56)
+build_jagged_cliff_column("Cliff_PavilionSpire", Vector(( 1.40, 11.40, 0.0)), 6.2, 4.5, 27.0, 102, top_z= 0.68)
+build_jagged_cliff_column("Cliff_WestButtress",  Vector((-6.60,  3.20, 0.0)), 4.4, 5.2, 25.0, 103, top_z=-0.55, jagged_top=False)
+build_jagged_cliff_column("Cliff_EastButtress",  Vector(( 9.40,  3.20, 0.0)), 4.4, 5.2, 25.0, 104, top_z=-0.55, jagged_top=False)
+build_jagged_cliff_column("Cliff_SouthWestCrag", Vector((-5.20, -4.60, 0.0)), 3.8, 3.0, 24.0, 105, top_z=-0.62, jagged_top=True)
+build_jagged_cliff_column("Cliff_SouthEastCrag", Vector(( 8.00, -4.60, 0.0)), 3.8, 3.0, 24.0, 106, top_z=-0.62, jagged_top=True)
 
 # Sculpted jagged cliff rim rock outcrops firmly anchored INTO the cliff mass (zero floating rocks!)
 def add_anchored_boulder(name, loc, scale_vec, rot_z, seed):
@@ -179,23 +178,25 @@ def add_anchored_boulder(name, loc, scale_vec, rot_z, seed):
     obj.data.materials.append(mat_cliff)
     return obj
 
-# Anchor dramatic layered rock faces right along the cliff drop-offs (especially right overlook & front-left!)
+# Anchor dramatic layered rock faces symmetrically along the West, East, SW, SE & Pavilion shoulders!
 anchored_crags = [
-    (Vector(( 8.1, -0.8, -0.55)), Vector((1.7, 1.3, 1.35)), 0.3, 301),
-    (Vector(( 7.2,  1.2, -0.65)), Vector((1.5, 1.2, 1.20)), 1.1, 302),
-    (Vector(( 6.6, -2.5, -0.70)), Vector((1.6, 1.3, 1.35)), 2.2, 303),
-    (Vector(( 3.8, -5.4, -0.60)), Vector((1.8, 1.3, 1.20)), 0.8, 304),
-    (Vector(( 1.6, -5.8, -0.95)), Vector((1.4, 1.15, 1.15)), 1.7, 305),
-    (Vector((-7.4, -2.0, -1.05)), Vector((1.6, 1.35, 1.20)), 0.4, 306),
-    (Vector((-9.8,  2.2,  0.45)), Vector((1.9, 1.6, 1.50)), 2.4, 307),
-    (Vector((-2.6,  5.8,  0.15)), Vector((1.7, 1.4, 1.25)), 1.2, 308),
+    (Vector((-7.40, -2.60, -0.58)), Vector((1.7, 1.4, 1.35)), 0.3, 301),
+    (Vector((-7.60,  1.40, -0.55)), Vector((1.6, 1.3, 1.25)), 1.1, 302),
+    (Vector((-6.60,  6.20, -0.10)), Vector((1.8, 1.5, 1.40)), 2.2, 303),
+    (Vector((10.20, -2.60, -0.58)), Vector((1.7, 1.4, 1.35)), 0.8, 304),
+    (Vector((10.40,  1.40, -0.55)), Vector((1.6, 1.3, 1.25)), 1.7, 305),
+    (Vector(( 9.40,  6.20, -0.10)), Vector((1.8, 1.5, 1.40)), 0.4, 306),
+    (Vector((-4.40, -5.60, -0.68)), Vector((1.6, 1.3, 1.25)), 2.4, 307),
+    (Vector(( 7.20, -5.60, -0.68)), Vector((1.6, 1.3, 1.25)), 1.2, 308),
 ]
 for idx, (p, sv, rz, sd) in enumerate(anchored_crags):
     add_anchored_boulder(f"CliffEdgeCrag_{idx}", p, sv, rz, sd)
 
 # =========================================================================
-# 2. MAIN BLUESTONE TAIJI COURTYARD TERRACE (Z = 0.0) + OVERLOOK LEDGE
-#    Clean rectangular/polygonal flagstone deck (NO clipping, clean curb trim!)
+# 2. SYMMETRICAL 0° ORTHOGONAL BLUESTONE TAIJI COURTYARD (Z = 0.0)
+#    Strictly axis-aligned X in [-6.20, +9.00] (15.2m wide, center X=+1.40),
+#    Blender Y in [-4.80, +5.20] (Godot Z in [-5.20, +4.80], 10.0m deep)!
+#    -> Every flagstone course runs 100% horizontal (0°) with ZERO diagonal skew!
 # =========================================================================
 def build_polygon_slab(name, pts_2d, z_bot, z_top, mat):
     mesh = bpy.data.meshes.new(name)
@@ -218,99 +219,83 @@ def build_polygon_slab(name, pts_2d, z_bot, z_top, mat):
     obj.data.materials.append(mat)
     return obj
 
-# Broad organic stone terrace matching chatgpt_map_v1.png:
-# Extends cleanly from pavilion base (-4.5, +4.0) across Taiji center (+0.3, -0.9) out to right cliff overlook (+7.8, -0.6)!
 terrace_poly = [
-    (-5.2, -3.8),  # Front-left by stairs
-    ( 1.2, -5.2),  # Front-center edge
-    ( 5.4, -3.2),  # Front-right balustrade corner
-    ( 8.2, -1.6),  # Jutting cliff overlook south corner
-    ( 8.4,  0.6),  # Jutting cliff overlook north corner
-    ( 5.6,  1.8),  # Back-right balustrade corner
-    ( 1.6,  4.4),  # Back-center cliff edge
-    (-4.4,  4.6),  # Meets raised pavilion terrace
-    (-6.6,  0.6),  # Left rocky flank
+    (-6.20, -4.80),  # South-West corner
+    ( 9.00, -4.80),  # South-East corner
+    ( 9.00,  5.20),  # North-East corner (meets Pavilion Terrace cleanly)
+    (-6.20,  5.20),  # North-West corner
 ]
 build_polygon_slab("TaijiCourtyard_Deck", terrace_poly, -0.55, 0.0, mat_pavers)
 
 # =========================================================================
-# 3. RAISED UPPER-LEFT PAVILION TERRACE (Z = +1.30) + EXACT ALIGNED CONNECTING STAIRS!
-#    Pavilion sits at Blender (-6.8, +5.6, +1.30) -> Godot (-6.8, +1.30, -5.6), rotated +42° around Godot Y (= +42° around Blender Z!)
+# 3. SYMMETRICAL 0° RAISED PAVILION TERRACE (Z = +1.30) + STRAIGHT-SOUTH STAIRS!
+#    Pavilion sits at Blender (1.40, +10.50, +1.285) -> Godot (1.40, +1.285, -10.50), yaw = 0.0°!
+#    Built-in pavilion steps descend straight South from Blender Y=+7.57..+5.88 (Godot Z=-7.57..-5.88)
+#    leaving a generous 0.68m flat terrace landing before the 6-step imperial staircase!
 # =========================================================================
-pav_cx, pav_cy = -6.8, 5.6
+pav_cx, pav_cy = 1.40, 10.50
 pav_z = 1.30
-# Octagonal carved stone terrace right under the pavilion (radius = 4.55m)
-# Top stops cleanly at Z = pav_z - 0.16 (1.14m) so it NEVER coplanar Z-fights with Pavilion_TerraceCoping (1.14..1.30m)!
-bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=4.55, depth=1.52, location=(pav_cx, pav_cy, (pav_z - 0.16) - 0.76))
-up_deck = bpy.context.active_object
-up_deck.name = "Pavilion_RaisedTerrace"
-up_deck.rotation_euler.z = math.radians(42.0 + 22.5)
-bpy.ops.object.transform_apply(rotation=True)
-b = up_deck.modifiers.new("Bevel", type='BEVEL')
-b.width = 0.04; b.segments = 2
-up_deck.data.materials.append(mat_carved)
-link_obj(up_deck)
 
-# Carved stone coping cap slab cleanly sitting on top (Z = 1.14..1.30, beveled top lip, ZERO coplanar overlap!)
-bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=4.68, depth=0.16, location=(pav_cx, pav_cy, pav_z - 0.08))
-up_lip = bpy.context.active_object
-up_lip.name = "Pavilion_TerraceCoping"
-up_lip.rotation_euler.z = math.radians(42.0 + 22.5)
-bpy.ops.object.transform_apply(rotation=True)
-b2 = up_lip.modifiers.new("Bevel", type='BEVEL')
-b2.width = 0.025; b2.segments = 2
-up_lip.data.materials.append(mat_carved)
-link_obj(up_lip)
+# Orthogonal carved stone raised terrace base (X in [-3.80, +6.60], Blender Y in [+5.20, +15.20])
+# Top stops cleanly at Z = pav_z - 0.16 (1.14m) -> ZERO coplanar Z-fight with Pavilion_TerraceCoping!
+pav_base_poly = [
+    (-3.76,  5.24),
+    ( 6.56,  5.24),
+    ( 6.56, 15.16),
+    (-3.76, 15.16),
+]
+build_polygon_slab("Pavilion_RaisedTerrace", pav_base_poly, -0.35, pav_z - 0.16, mat_carved)
 
-# ALIGNED CONNECTING STONE STAIRS descending straight from the pavilion's front entrance
-# Pavilion front direction in Blender: local -Y rotated by +42° around Z = (+sin(42°), -cos(42°)) = (+0.6691, -0.7431)!
-fwd_x, fwd_y = math.sin(math.radians(42.0)), -math.cos(math.radians(42.0))
-side_x, side_y = math.cos(math.radians(42.0)), math.sin(math.radians(42.0))
-stair_yaw = math.radians(42.0) # Matches pavilion exact front angle!
+# Carved stone coping cap slab sitting cleanly on top (Z = 1.14..1.30m)
+pav_cope_poly = [
+    (-3.88,  5.12),
+    ( 6.68,  5.12),
+    ( 6.68, 15.28),
+    (-3.88, 15.28),
+]
+build_polygon_slab("Pavilion_TerraceCoping", pav_cope_poly, pav_z - 0.16, pav_z, mat_carved)
 
-# 6 crisp wide carved stone steps descending cleanly from r=4.35 (Z=1.30) to r=6.35 (Z=0.0)
-# Bottom step lands at (-6.8 + 6.35*0.669, 5.6 - 6.35*0.743) = (-2.55, +0.88) -> Godot (-2.55, 0.0, -0.88)
-# Distance to Taiji center (Blender +0.3, -0.9) is sqrt(2.85^2 + 1.78^2) = 3.36m > Taiji radius 2.65m! ZERO CLIPPING!!
+# STRAIGHT-SOUTH (0°) IMPERIAL CONNECTING STAIRS (width 3.20m matching Mountain Stairs!)
+# Descends cleanly from Terrace South edge Blender Y = +5.20 (Z = 1.30) -> Courtyard Blender Y = +2.92 (Z = 0.00)
+# Godot Z = -5.20 -> -2.92! Bottom newels sit at Godot Z = -2.85, leaving 1.05m clear walkway to Taiji rim (Z = -1.80)!
 n_steps = 6
+step_run = 0.38
+stair_w = 3.20
 for i in range(n_steps):
-    r_d = 4.45 + i * 0.38
+    py = 5.20 - (i + 0.5) * step_run # Blender Y: +5.01 down to +3.11 (Godot Z: -5.01 to -3.11)
     sz_top = pav_z * (1.0 - (i + 1) / float(n_steps + 0.5))
-    sh = max(0.22, sz_top + 0.25)
-    px = pav_cx + fwd_x * r_d
-    py = pav_cy + fwd_y * r_d
-    add_beveled_box(f"PavConnectStep_{i}", (2.65, 0.46, sh), (px, py, sz_top - sh * 0.5), (0, 0, stair_yaw), mat_carved, 0.015)
+    sh = max(0.24, sz_top + 0.25)
+    add_beveled_box(f"PavConnectStep_{i}", (stair_w, step_run + 0.08, sh), (pav_cx, py, sz_top - sh * 0.5), (0, 0, 0), mat_carved, 0.015)
 
-# Two clean sloped stone cheek walls (垂带) flanking the connecting stairs
+# Two clean 0° sloped stone cheek walls (垂带) + lotus newels at X = 1.40 ± 1.74 (-0.34, +3.14)!
 for sgn in (-1.0, 1.0):
-    mid_r = 5.35
-    cx = pav_cx + fwd_x * mid_r + side_x * (sgn * 1.46)
-    cy = pav_cy + fwd_y * mid_r + side_y * (sgn * 1.46)
-    # Sloped stone cheek beam descending cleanly at +28° along stair_yaw
-    rot_m = Euler((0, 0, stair_yaw)).to_matrix() @ Euler((math.radians(28.0), 0, 0)).to_matrix()
-    add_beveled_box(f"PavStairCheek_{'L' if sgn<0 else 'R'}", (0.28, 2.55, 0.56), (cx, cy, 0.62), rot_m.to_euler(), mat_carved, 0.02)
-    # Bottom carved newel post cleanly terminating each cheek rail
-    bx = pav_cx + fwd_x * 6.52 + side_x * (sgn * 1.46)
-    by = pav_cy + fwd_y * 6.52 + side_y * (sgn * 1.46)
-    add_beveled_box(f"PavStairNewel_{'L' if sgn<0 else 'R'}", (0.34, 0.34, 0.85), (bx, by, 0.42), (0, 0, stair_yaw), mat_carved, 0.02)
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, radius=0.14, location=(bx, by, 0.92))
+    cx = pav_cx + sgn * 1.74
+    cy = 4.06 # midpoint of Blender Y = 5.20..2.92
+    rot_m = Euler((math.radians(28.5), 0, 0)).to_matrix()
+    add_beveled_box(f"PavStairCheek_{'L' if sgn<0 else 'R'}", (0.28, 2.66, 0.60), (cx, cy, 0.62), rot_m.to_euler(), mat_carved, 0.02)
+    # Bottom carved newel post cleanly terminating each cheek rail at Blender Y = +2.85 (Godot Z = -2.85)
+    by = 2.85
+    add_beveled_box(f"PavStairNewel_{'L' if sgn<0 else 'R'}", (0.34, 0.34, 0.88), (cx, by, 0.44), (0, 0, 0), mat_carved, 0.02)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, radius=0.14, location=(cx, by, 0.96))
     cap = bpy.context.active_object
     cap.name = f"PavStairCap_{'L' if sgn<0 else 'R'}"
     cap.data.materials.append(mat_carved)
     link_obj(cap)
 
 # =========================================================================
-# 4. UNIFIED UPPER STAIRWAY NOW BUILT CONTINUOUSLY IN build_mountain_clearing.py
-#    (Seamless 18-step unbroken flight + shared lotus balustrades from Taiji Courtyard!)
+# 4. UNIFIED STRAIGHT-SOUTH UPPER STAIRWAY NOW BUILT IN build_mountain_clearing.py
+#    (Seamless 18-step 0° flight from P0=(1.40, 0, 4.65) -> Mid Platform -> Archway!)
 # =========================================================================
 
 # =========================================================================
-# 5. AUTHENTIC CARVED CHINESE STONE BALUSTRADES (望柱 + 寻杖 + 雕花栏板)
-#    Placed cleanly ALONG the cliff edge — Rail_SouthEast joins S1_TOP_E (-1.17, -4.54) seamlessly!
+# 5. SYMMETRICAL 0° / 90° CARVED WUDANG STONE BALUSTRADES (望柱 + 寻杖 + 雕花栏板)
+#    Every run is strictly 0° East-West or 90° North-South -> ZERO diagonal sawtooth aliasing!
+#    South-West & South-East rails join S1_TOP_W (-0.34, -4.65) and S1_TOP_E (+3.14, -4.65) with 0.000mm gap!
 # =========================================================================
-def build_carved_balustrade_run(prefix, pts_2d, z_base=0.0, skip_last_post=False):
+def build_carved_balustrade_run(prefix, pts_2d, z_base=0.0, skip_first_post=False, skip_last_post=False):
     for i in range(len(pts_2d)):
         x, y = pts_2d[i]
-        if not (skip_last_post and i == len(pts_2d) - 1):
+        if not ((skip_first_post and i == 0) or (skip_last_post and i == len(pts_2d) - 1)):
             # Carved square stone post (望柱) + lotus head cap
             add_beveled_box(f"{prefix}_Post_{i}", (0.30, 0.30, 1.05), (x, y, z_base + 0.525), (0, 0, 0), mat_carved, 0.018)
             add_beveled_box(f"{prefix}_PostBase_{i}", (0.38, 0.38, 0.14), (x, y, z_base + 0.07), (0, 0, 0), mat_carved, 0.015)
@@ -336,19 +321,70 @@ def build_carved_balustrade_run(prefix, pts_2d, z_base=0.0, skip_last_post=False
             # Smooth overhanging top rail coping (寻杖)
             add_beveled_box(f"{prefix}_TopRail_{i}", (seg_len - 0.12, 0.28, 0.12), (mx, my, z_base + 0.80), (0, 0, ang), mat_carved, 0.015)
 
-# Back-right cliff balustrade (runs cleanly from back-center around to overlook entrance!)
-build_carved_balustrade_run("Rail_NorthEast", [
-    (1.4,  4.1),
-    (3.5,  2.9),
-    (5.5,  1.6),
-])
-# Front-right cliff balustrade: connects SEAMLESSLY right into unified stair corner post S1_TOP_E (-1.17, -4.54)!
-build_carved_balustrade_run("Rail_SouthEast", [
-    (5.2,  -2.9),
-    (3.2,  -3.9),
-    (1.10, -4.96),
-    (-1.17, -4.54),
+# Taiji Courtyard Symmetrical 0° / 90° Balustrades (Blender Y = -Godot Z!)
+# South-West & South-East connect 0.000mm flush into Mountain Stair top posts S1_TOP_W (-0.34, -4.65) & S1_TOP_E (+3.14, -4.65)!
+build_carved_balustrade_run("Rail_SouthWest", [
+    (-6.05, -4.65),
+    (-3.20, -4.65),
+    (-0.34, -4.65),
 ], z_base=0.0, skip_last_post=True)
+
+build_carved_balustrade_run("Rail_SouthEast", [
+    ( 8.85, -4.65),
+    ( 6.00, -4.65),
+    ( 3.14, -4.65),
+], z_base=0.0, skip_last_post=True)
+
+build_carved_balustrade_run("Rail_West", [
+    (-6.05,  5.02),
+    (-6.05,  1.80),
+    (-6.05, -1.42),
+    (-6.05, -4.65),
+], z_base=0.0, skip_last_post=True)
+
+build_carved_balustrade_run("Rail_East", [
+    ( 8.85,  5.02),
+    ( 8.85,  1.80),
+    ( 8.85, -1.42),
+    ( 8.85, -4.65),
+], z_base=0.0, skip_last_post=True)
+
+build_carved_balustrade_run("Rail_NorthWest", [
+    (-6.05,  5.02),
+    (-3.88,  5.02),
+], z_base=0.0, skip_first_post=True)
+
+build_carved_balustrade_run("Rail_NorthEast", [
+    ( 8.85,  5.02),
+    ( 6.68,  5.02),
+], z_base=0.0, skip_first_post=True)
+
+# Symmetrical Upper Pavilion Terrace Balustrades (Z = +1.30m) framing the Asking-the-Dao Pavilion!
+build_carved_balustrade_run("PavRail_FrontWest", [
+    (-3.68,  5.32),
+    (-2.01,  5.32),
+    (-0.34,  5.32),
+], z_base=pav_z)
+
+build_carved_balustrade_run("PavRail_FrontEast", [
+    ( 3.14,  5.32),
+    ( 4.81,  5.32),
+    ( 6.48,  5.32),
+], z_base=pav_z)
+
+build_carved_balustrade_run("PavRail_West", [
+    (-3.68,  5.32),
+    (-3.68,  8.52),
+    (-3.68, 11.72),
+    (-3.68, 14.95),
+], z_base=pav_z, skip_first_post=True)
+
+build_carved_balustrade_run("PavRail_East", [
+    ( 6.48,  5.32),
+    ( 6.48,  8.52),
+    ( 6.48, 11.72),
+    ( 6.48, 14.95),
+], z_base=pav_z, skip_first_post=True)
 
 # Export unified cliff & architectural terrace GLB directly into Godot!
 out_glb = r"d:\project\XianxiaHD2D\assets\models\cliff_terrace_base.glb"
@@ -366,10 +402,10 @@ bpy.ops.export_scene.gltf(
 
 # Verification render
 cam_d = bpy.data.cameras.new("CliffCam")
-cam_d.lens = 34
+cam_d.lens = 38
 cam_o = bpy.data.objects.new("CliffCam", cam_d)
-cam_o.location = (2.5, -18.0, 7.2)
-cam_o.rotation_euler = (Vector((-0.5, 0.5, 0.2)) - cam_o.location).to_track_quat('-Z', 'Y').to_euler()
+cam_o.location = (1.4, -22.0, 9.5)
+cam_o.rotation_euler = (Vector((1.4, 2.5, 0.8)) - cam_o.location).to_track_quat('-Z', 'Y').to_euler()
 scene.collection.objects.link(cam_o)
 scene.camera = cam_o
 

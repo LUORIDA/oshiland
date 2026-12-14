@@ -60,6 +60,7 @@ func _ready() -> void:
 
 	_setup_environment()
 	_setup_lighting()
+	_setup_hd2d_vignette()
 	var is_auto_test := run_mp_test or _has_automated_test_arg(user_args)
 
 	world_builder = XianxiaWorldBuilder.new()
@@ -67,9 +68,9 @@ func _ready() -> void:
 	world_builder.build_world()
 
 
-	# Place hero cleanly on the right courtyard overlook (locked 《逸剑风云决》 Plan B framing right from Frame 0!)
+	# Place hero cleanly on the symmetrical 0° Wudang Taiji Courtyard right wing!
 	player = CultivatorPlayer.new()
-	player.position = Vector3(4.2, 0.02, 0.2)
+	player.position = Vector3(3.60, 0.02, 0.90)
 	player.cam_yaw = CultivatorPlayer.GROUND_LOCKED_YAW
 	player.cam_pitch = CultivatorPlayer.GROUND_LOCKED_PITCH
 	player.cam_dist = 23.0
@@ -155,81 +156,99 @@ func _setup_environment() -> void:
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.62
+	env.ambient_light_energy = 0.44
 	env.ambient_light_sky_contribution = 0.92
 
-	# 1. AgX Cinematic Tonemapping + cohesive 《逸剑风云决》 warm-cool color grading
+	# 1. AgX Cinematic Tonemapping + cohesive 《逸剑风云决》 warm-sun vs deep-cool-shadow film grading
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
-	env.tonemap_exposure = 1.05
+	env.tonemap_exposure = 1.06
 	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.13
-	env.adjustment_saturation = 1.13
+	env.adjustment_contrast = 1.18
+	env.adjustment_saturation = 1.16
 
-	# 2. Silky Painterly SSAO (soft contact shadows, ZERO black pepper micro-stipple!)
+	# 2. Silky Painterly SSAO (deep crisp grounding shadows under every balustrade, boulder & tree!)
 	env.ssao_enabled = true
-	env.ssao_radius = 1.32
-	env.ssao_intensity = 1.15
-	env.ssao_power = 1.35
+	env.ssao_radius = 1.38
+	env.ssao_intensity = 1.28
+	env.ssao_power = 1.38
 	env.ssao_detail = 0.06
 	env.ssao_horizon = 0.14
 	env.ssao_sharpness = 0.72
-	env.ssao_light_affect = 0.18
+	env.ssao_light_affect = 0.22
 	env.ssil_enabled = false
 	env.sdfgi_enabled = false
 
-	# 3. Crisp HD-2D Sunrise Bloom (lanterns, Taiji gold lines, jade flying sword glow!)
+	# 3. Warm HD-2D Sunrise Halation & Bloom (lanterns, Taiji gold lines, jade flying sword glow!)
 	env.glow_enabled = true
-	env.glow_intensity = 0.42
-	env.glow_strength = 0.78
-	env.glow_bloom = 0.085
-	env.glow_hdr_threshold = 1.05
+	env.glow_intensity = 0.48
+	env.glow_strength = 0.84
+	env.glow_bloom = 0.14
+	env.glow_hdr_threshold = 1.02
 
 	# 4. Crisp Cool-Mist Mountain Valley Haze
 	env.fog_enabled = true
 	env.fog_light_color = Color("#b4cdd1")
 	env.fog_light_energy = 0.86
-	env.fog_density = 0.00135
-	env.fog_sky_affect = 0.24
+	env.fog_density = 0.00145
+	env.fog_sky_affect = 0.26
 	env.fog_height = -12.0
 	env.fog_height_density = 0.012
 
 	we.environment = env
 
-	# Authentic 《逸剑风云决》 Smooth Dual-Sided Tilt-Shift Miniature Depth-of-Field
+	# Authentic 《逸剑风云决》 Strong Dual-Sided Tilt-Shift Miniature Depth-of-Field
 	shared_cam_attr = CameraAttributesPractical.new()
 	shared_cam_attr.dof_blur_near_enabled = true
-	shared_cam_attr.dof_blur_near_distance = 13.5
-	shared_cam_attr.dof_blur_near_transition = 6.5
+	shared_cam_attr.dof_blur_near_distance = 17.5
+	shared_cam_attr.dof_blur_near_transition = 5.2
 	shared_cam_attr.dof_blur_far_enabled = true
-	shared_cam_attr.dof_blur_far_distance = 34.0
-	shared_cam_attr.dof_blur_far_transition = 16.0
-	shared_cam_attr.dof_blur_amount = 0.026
+	shared_cam_attr.dof_blur_far_distance = 30.0
+	shared_cam_attr.dof_blur_far_transition = 11.5
+	shared_cam_attr.dof_blur_amount = 0.064
 	we.camera_attributes = shared_cam_attr
 
 	add_child(we)
 
 func _setup_lighting() -> void:
-	# 2-Split 2048px CSM Key Sun focused cleanly on 40m active diorama radius
+	# 2-Split 2048px CSM Key Sun focused cleanly on 42m active diorama radius
 	var sun := DirectionalLight3D.new()
-	sun.light_color = Color("#ffe3ae")
-	sun.light_energy = 2.24
+	sun.light_color = Color("#ffe0a4")
+	sun.light_energy = 2.52
 	sun.light_angular_distance = 1.2
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.directional_shadow_max_distance = 40.0
+	sun.directional_shadow_max_distance = 44.0
 	sun.shadow_bias = 0.025
 	sun.shadow_normal_bias = 1.35
 	sun.shadow_blur = 0.85
-	sun.rotation_degrees = Vector3(-18.0, -34.0, 0.0)
+	sun.rotation_degrees = Vector3(-19.0, -34.0, 0.0)
 	add_child(sun)
 
-	# Zero-cost unshadowed cool-azure sky fill bounce
+	# Zero-cost unshadowed cool-azure sky fill bounce (classic Wandering-Sword warm/cool contrast)
 	var bounce := DirectionalLight3D.new()
-	bounce.light_color = Color("#8bbbe7")
-	bounce.light_energy = 0.49
+	bounce.light_color = Color("#7daee0")
+	bounce.light_energy = 0.42
 	bounce.shadow_enabled = false
 	bounce.rotation_degrees = Vector3(-52.0, 145.0, 0.0)
 	add_child(bounce)
+
+func _setup_hd2d_vignette() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var vig_layer := CanvasLayer.new()
+	vig_layer.name = "HD2DVignetteLayer"
+	vig_layer.layer = 1
+	var rect := ColorRect.new()
+	rect.name = "VignetteOverlay"
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var vmat := ShaderMaterial.new()
+	vmat.shader = load("res://shaders/hd2d_vignette.gdshader")
+	vmat.set_shader_parameter("strength", 0.24)
+	vmat.set_shader_parameter("softness", 0.52)
+	rect.material = vmat
+	vig_layer.add_child(rect)
+	add_child(vig_layer)
 
 func _check_screenshot_arg() -> void:
 	for arg in OS.get_cmdline_user_args():
@@ -375,19 +394,19 @@ func _run_market_tour() -> void:
 			inn_walk_ok = false
 		else:
 			print("INN_SOLID ", probe[2])
-	# Ground camera, orbit from the south road, and a wide view of both rows.
+	# Strict 0° orthogonal Wandering-Sword ground camera + high overview & rear check.
 	for shot in [
-		["inn", Vector3(12.6, -6.48, 30.8), -12.0, 21.0, 23.0],
-		["hall", world_builder.market_inn.to_global(Vector3(0, 0.37, 1.85)), -16.0, 23.0, 23.0],
-		["inside", world_builder.market_inn.to_global(Vector3(-1.49, 0.37, -0.6)), -16.0, 23.0, 15.0],
+		["inn", Vector3(12.6, -6.48, 30.8), 0.0, 22.0, 23.0],
+		["hall", world_builder.market_inn.to_global(Vector3(0, 0.37, 1.85)), 0.0, 23.5, 23.0],
+		["inside", world_builder.market_inn.to_global(Vector3(-1.49, 0.37, -0.6)), 0.0, 23.5, 15.0],
 		["rear", Vector3(14.0, -6.4, 21.0), 152.0, 27.0, 29.0],
-		["lane", Vector3(7.4, -6.48, 33.8), -16.0, 23.0, 25.0],
-		["tea", Vector3(13.0, -6.48, 34.0), -18.0, 23.0, 18.0],
-		["west", Vector3(-6.8, -6.48, 33.2), -12.0, 23.0, 22.0],
-		["square", Vector3(4.8, -6.48, 31.2), -8.0, 44.0, 48.0],
-		["fruit", Vector3(7.5, -6.48, 30.8), -8.0, 21.0, 11.0],
-		["east", Vector3(14.2, -6.48, 31.8), -16.0, 23.0, 22.0],
-		["gate", Vector3(4.2, -6.48, 38.2), -16.0, 23.0, 25.0],
+		["lane", Vector3(7.4, -6.48, 33.8), 0.0, 23.5, 25.0],
+		["tea", Vector3(13.0, -6.48, 34.0), 0.0, 23.5, 18.0],
+		["west", Vector3(-6.8, -6.48, 33.2), 0.0, 23.5, 22.0],
+		["square", Vector3(4.8, -6.48, 31.2), 0.0, 44.0, 48.0],
+		["fruit", Vector3(7.5, -6.48, 30.8), 0.0, 21.0, 11.0],
+		["east", Vector3(14.2, -6.48, 31.8), 0.0, 23.5, 22.0],
+		["gate", Vector3(4.2, -6.48, 38.2), 0.0, 23.5, 25.0],
 	]:
 		player.global_position = shot[1]
 		player.camera_pivot.position = player.global_position + Vector3.UP * 1.2
@@ -470,11 +489,11 @@ func _run_summit_tour() -> void:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	var shots := [
-		["summit_ground",       Vector3(1.8, 0.02, 0.9),   Vector3(0.2, 1.0, -0.3),  -16.0, 23.0, 23.0, 25.0],
-		["summit_pavilion",     Vector3(-4.2, 1.32, -2.9), Vector3(-5.8, 3.6, -4.6), -14.0, 19.0, 17.5, 25.0],
-		["summit_stele",        Vector3(-0.3, 0.02, -1.6), Vector3(-1.3, 1.4, -2.9),  -8.0, 18.0, 10.5, 25.0],
-		["summit_cliff_stairs", Vector3(-3.8, -3.52, 14.5),Vector3(-3.6, -2.0, 11.8), -18.0, 24.0, 22.0, 25.0],
-		["summit_flight",       Vector3(4.2, 4.2, 2.2),    Vector3(-1.8, 2.2, -1.6),  42.0, 24.0, 27.5, 32.5],
+		["summit_ground",       Vector3(3.60, 0.02, 0.90),   Vector3(1.40, 1.35, -1.60),  0.0, 23.5, 24.5, 25.0],
+		["summit_pavilion",     Vector3(1.40, 1.32, -5.55),  Vector3(1.40, 3.60, -9.80),  0.0, 19.5, 18.5, 25.0],
+		["summit_stele",        Vector3(4.35, 0.02, -2.05),  Vector3(5.65, 1.45, -3.45),  0.0, 18.5, 11.0, 25.0],
+		["summit_cliff_stairs", Vector3(1.40, -3.52, 15.15), Vector3(1.40, -2.20, 13.80), 0.0, 24.5, 22.5, 25.0],
+		["summit_flight",       Vector3(7.40, 5.20, 3.40),   Vector3(1.40, 1.80, -3.50), 36.0, 24.0, 30.0, 32.5],
 	]
 	for sh in shots:
 		var is_fly: bool = sh[0] == "summit_flight"
@@ -492,7 +511,8 @@ func _run_summit_tour() -> void:
 		player._apply_camera_offset(true)
 		if player.sword_root:
 			player.sword_root.global_position = player._get_follow_sword_pos()
-		for _f in range(24):
+		for _f in range(28):
+			player._update_dynamic_tilt_shift_dof()
 			await RenderingServer.frame_post_draw
 		_save_verification("%s.png" % sh[0])
 		print("SUMMIT_SHOT ", sh[0])
@@ -503,11 +523,9 @@ func _run_stairs_and_jump_test() -> void:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 
-	# 1. REAL PHYSICS STAIR-CLIMB TEST: Walk straight from Courtyard (Y=0.0) -> Terrace (Y=1.30) -> Inside Pavilion (Y=2.205)!
-	var pav_base := Vector3(-6.8, 0.0, -5.6)
-	var fwd_down := Vector3(sin(deg_to_rad(42.0)), 0.0, cos(deg_to_rad(42.0)))
-	var up_dir := -fwd_down
-	player.global_position = pav_base + fwd_down * 7.2 + Vector3(0.0, 0.08, 0.0)
+	# 1. REAL PHYSICS STAIR-CLIMB TEST: Walk straight North (0°) along X=+1.40 from Courtyard (Y=0.0) -> Terrace (Y=1.30) -> Inside Pavilion (Y=2.205)!
+	var up_dir := Vector3(0.0, 0.0, -1.0)
+	player.global_position = Vector3(1.40, 0.08, -2.10)
 	player.hero_yaw = atan2(up_dir.x, up_dir.z)
 	player.velocity = Vector3.ZERO
 	# Settle onto floor first
@@ -518,7 +536,7 @@ func _run_stairs_and_jump_test() -> void:
 	print("STAIR_START pos=", player.global_position, " on_floor=", player.is_on_floor())
 
 	var mid_saved := false
-	for step in range(95):
+	for step in range(110):
 		player.velocity.x = up_dir.x * player.walk_speed
 		player.velocity.z = up_dir.z * player.walk_speed
 		if not player.is_on_floor():
@@ -529,11 +547,11 @@ func _run_stairs_and_jump_test() -> void:
 		player._animate_hero(1.0 / 60.0, 1.0)
 		player._update_hovering_sword(1.0 / 60.0)
 		await get_tree().physics_frame
-		if step in [18, 36, 54, 72, 94]:
+		if step in [18, 36, 54, 72, 94, 109]:
 			print("STAIR_TICK=", step, " pos=", player.global_position, " on_floor=", player.is_on_floor())
 		if step == 24 and not mid_saved:
 			mid_saved = true
-			player.cam_yaw = deg_to_rad(-16.0)
+			player.cam_yaw = deg_to_rad(0.0)
 			player.cam_pitch = deg_to_rad(20.0)
 			player.cam_dist = 10.5
 			player.camera_pivot.position = player.global_position + Vector3(0.0, 0.25, 0.0)
@@ -544,7 +562,7 @@ func _run_stairs_and_jump_test() -> void:
 			print("SAVED_STAIRS_SHOT at Y=", snappedf(player.global_position.y, 0.01))
 
 	# 2. REAL PHYSICS JUMP TEST: Trigger Space Jump on Courtyard & capture airborne leap + grounded shadow!
-	player.global_position = Vector3(1.2, 0.05, 1.0)
+	player.global_position = Vector3(2.8, 0.05, 1.0)
 	player.hero_yaw = deg_to_rad(68.0)
 	player.velocity = Vector3(3.6, player.jump_velocity, 0.2)
 	var max_y := 0.0
@@ -555,7 +573,7 @@ func _run_stairs_and_jump_test() -> void:
 		player._update_hovering_sword(1.0 / 60.0)
 		max_y = maxf(max_y, player.global_position.y)
 		await get_tree().physics_frame
-	player.cam_yaw = deg_to_rad(-12.0)
+	player.cam_yaw = deg_to_rad(0.0)
 	player.cam_pitch = deg_to_rad(18.0)
 	player.cam_dist = 8.4
 	player.camera_pivot.position = Vector3(player.global_position.x, 0.55, player.global_position.z)

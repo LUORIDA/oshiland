@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dilkgw2cedlj2"
-path="res://.godot/imported/maple_tree_maple_sprig.png-364e861fac8c829767d22a6e26add641.ctex"
+uid="uid://cxbrm5rmv7v53"
+path="res://.godot/imported/tree_maple_pixel.png-4389ea317580cb5b0fb9000dfc019d56.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "405b700ba61b6e0270a620ab4eb411a3"
 }
 
 [deps]
 
-source_file="res://assets/models/maple_tree_maple_sprig.png"
-dest_files=["res://.godot/imported/maple_tree_maple_sprig.png-364e861fac8c829767d22a6e26add641.ctex"]
+source_file="res://assets/textures/pixel/tree_maple_pixel.png"
+dest_files=["res://.godot/imported/tree_maple_pixel.png-4389ea317580cb5b0fb9000dfc019d56.ctex"]
 
 [params]
 
@@ -26,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""
