@@ -339,6 +339,9 @@ func _check_screenshot_arg() -> void:
 		elif arg == "--test-npc-tour":
 			_run_npc_tour()
 			return
+		elif arg == "--test-south-tour":
+			_run_south_suburb_tour()
+			return
 		elif arg == "--test-clearing":
 			_run_clearing_expansion_test()
 			return
@@ -1063,4 +1066,76 @@ func _run_multiplayer_e2e_test(host: String, port: int, login_user: String, logi
 	print("MP_E2E_RESULT remote_count=", network_manager.remote_players.size(), " remote_name=", r_name, " saw_flight=", saw_flight, " saw_slash=", saw_slash, " remote_pos=", r_pos, " | REAL_FPS:", snappedf(fps_g, 0.1))
 
 	network_manager.shutdown_network()
+	get_tree().quit()
+
+func _run_south_suburb_tour() -> void:
+	player.set_physics_process(false)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+
+	# 1. Live physics walk test: South Gate (Z=38.2) -> Down 6-Step Stairs -> Over Stone Arch Bridge -> South Bank (Z=68.0)!
+	player.global_position = Vector3(3.50, -6.48, 38.20)
+	player.velocity = Vector3.ZERO
+	player.hero_yaw = 0.0
+	var min_y := 999.0
+	var max_bridge_y := -999.0
+	var reached_south := false
+	for step in range(520):
+		player.velocity = Vector3(0.0, -0.35 if player.is_on_floor() else -9.8, player.walk_speed)
+		player.move_and_slide()
+		await get_tree().physics_frame
+		if player.global_position.z > 43.0 and player.global_position.z < 50.0:
+			min_y = minf(min_y, player.global_position.y)
+		if player.global_position.z > 55.5 and player.global_position.z < 59.5:
+			max_bridge_y = maxf(max_bridge_y, player.global_position.y)
+		if player.global_position.z >= 67.5:
+			reached_south = true
+			break
+	print("SOUTH_WALK_CHECK reached_south=%s final_pos=%s valley_y=%.2f bridge_crown_y=%.2f" % [
+		str(reached_south), str(player.global_position), min_y, max_bridge_y
+	])
+	# Also verify walking into the Roadside Rest Pavilion up its West 2-step ramp!
+	player.global_position = Vector3(10.00, -7.96, 68.40)
+	player.velocity = Vector3.ZERO
+	for _s in range(60):
+		player.velocity = Vector3(player.walk_speed, -0.35 if player.is_on_floor() else -9.8, 0.0)
+		player.move_and_slide()
+		await get_tree().physics_frame
+	print("PAVILION_ENTRY_CHECK pos=%s entered=%s" % [str(player.global_position), str(player.global_position.x > 11.4 and player.global_position.y > -7.75)])
+
+	# Helper to pose hero & shoot crisp verification frame
+	var shoot := func(fname: String, hero_p: Vector3, hero_deg: float, piv: Vector3, pitch_deg: float, dist: float, yaw_deg: float = 0.0, fov_val: float = 25.0):
+		player.global_position = hero_p
+		player.hero_yaw = deg_to_rad(hero_deg)
+		player.walk_frame_idx = -1
+		player._animate_hero(0.016, 0.0)
+		if player.sword_root:
+			player.sword_root.global_position = player._get_follow_sword_pos()
+			player.sword_root.rotation = Vector3(deg_to_rad(-46.0), player.hero_yaw + deg_to_rad(28.0), deg_to_rad(56.0))
+			player.sword_root.scale = Vector3.ONE * 0.96
+		player.camera.fov = fov_val
+		player.cam_yaw = deg_to_rad(yaw_deg)
+		player.cam_pitch = deg_to_rad(pitch_deg)
+		player.cam_dist = dist
+		player.camera_pivot.position = piv
+		player._apply_camera_offset(true)
+		for _f in range(10):
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		_save_verification(fname)
+		print("SAVED_SOUTH_SHOT:", fname)
+
+	# Shot 1: Wide Master Concept-Art Angle matching south_suburb_concept.png!
+	await shoot.call("south_v2_overview.png", Vector3(3.50, -6.76, 57.50), 0.0, Vector3(3.50, -7.25, 58.60), 30.0, 45.5, 0.0, 27.0)
+	# Shot 2: Real in-game camera scale right on the Stone Arch Bridge!
+	await shoot.call("south_v2_bridge_hero.png", Vector3(3.50, -6.76, 57.50), 0.0, Vector3(3.50, -5.75, 57.15), 29.0, 19.2, 0.0, 25.0)
+	# Shot 3: East Bank Waterwheel Timber Mill + Rotating Wheel + Aqueduct Waterfall + Splash!
+	await shoot.call("south_v2_waterwheel.png", Vector3(11.80, -7.92, 52.40), 90.0, Vector3(14.80, -6.70, 52.20), 27.0, 20.5, 0.0, 25.0)
+	# Shot 4: West Bank Wooden Ferry Pier + Black-Awning Boat + Seated Straw-Hat Angler!
+	await shoot.call("south_v2_pier_angler.png", Vector3(-6.75, -7.94, 53.60), 0.0, Vector3(-8.40, -7.40, 54.00), 28.0, 19.8, 0.0, 25.0)
+	# Shot 5: South Bank Emerald Bamboo Grove + Waymarker Stele + Roadside Rest Pavilion + Red Maple!
+	await shoot.call("south_v2_bamboo_pavilion.png", Vector3(12.20, -7.62, 68.40), -90.0, Vector3(4.50, -7.10, 68.20), 29.0, 28.5, 0.0, 25.0)
+	# Shot 6: Seamless South Gate Transition (Ancient Town Parapets -> 6-Step Bluestone Stairs -> Valley!)
+	await shoot.call("south_v2_town_gate_link.png", Vector3(3.50, -7.25, 40.65), 0.0, Vector3(3.50, -6.50, 39.80), 29.0, 23.5, 0.0, 25.0)
+
 	get_tree().quit()

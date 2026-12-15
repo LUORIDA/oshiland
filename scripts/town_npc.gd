@@ -140,6 +140,13 @@ func _init_autonomous_routine() -> void:
 				{"offset_deg": -152.0, "dur": 6.8, "busy": false},
 				{"offset_deg": 48.0,   "dur": 5.8, "busy": false},
 			]
+		"fisherman":
+			# Calmly seated on the wooden ferry pier facing South (+Z) watching his fishing float!
+			_routine_steps = [
+				{"offset_deg": 0.0,    "dur": 9.5, "busy": true},
+				{"offset_deg": -6.0,   "dur": 6.0, "busy": false},
+				{"offset_deg": 6.0,    "dur": 7.0, "busy": true},
+			]
 		_:
 			_routine_steps = [
 				{"offset_deg": 0.0,    "dur": 5.0, "busy": false},

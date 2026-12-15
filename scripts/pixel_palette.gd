@@ -39,6 +39,7 @@ func install(w: Node) -> void:
 	w.mat_terrain_splat.set_shader_parameter("granite", load(ROOT + "cliff_strata_pixel.png"))
 	w.mat_terrain_splat.set_shader_parameter("clearing_mask", load(ROOT + "clearing_mask.png"))
 	w.mat_terrain_splat.set_shader_parameter("market_paving", load(ROOT + "market_paving.png"))
+	w.mat_terrain_splat.set_shader_parameter("south_paving", load(ROOT + "south_paving.png"))
 	# Authentic Wandering-Sword weathered flagstones (Taiji plaza / viewing platform) & imperial temple slabs (Pavilion deck)!
 	w.mat_pavers = _paint("ws_plaza_flagstone", "f7f4ec", 0.38, "paving")
 	w.mat_pavilion_deck = _paint("ws_pavilion_flagstone", "f5f4ee", 0.42, "paving")
@@ -63,6 +64,7 @@ func install(w: Node) -> void:
 
 	w.mat_cedar = _paint("aged_fir", "8f7e70", 0.43, "timber")
 	w.mat_inn_wood = _paint("aged_fir", "a48a72", 0.56, "timber")
+	w.mat_weathered_plank = _paint("aged_fir", "d4b58f", 0.64, "timber")
 	w.mat_inn_lime = _paint("ws_aged_plaster", "d8d2c5", 0.38, "plaster")
 	w.mat_vermilion = _paint("aged_fir", "cc4832", 0.45, "timber")
 	w.mat_vermilion.set_shader_parameter("lacquer", true)
@@ -157,6 +159,24 @@ func install(w: Node) -> void:
 	w.mat_camphor_leaves.set_shader_parameter("sprig", load(ROOT + "ws_sprig_camphor.png"))
 	w.mat_camphor_leaves.set_shader_parameter("tint", Color("e4ecd9"))
 	w.mat_camphor_leaves.set_shader_parameter("sway", 0.024)
+
+	w.mat_bamboo_leaves = ShaderMaterial.new()
+	w.mat_bamboo_leaves.shader = fol_sh
+	w.mat_bamboo_leaves.set_shader_parameter("sprig", load(ROOT + "ws_sprig_bamboo.png"))
+	w.mat_bamboo_leaves.set_shader_parameter("tint", Color("f2fae6"))
+	w.mat_bamboo_leaves.set_shader_parameter("sway", 0.034)
+
+	w.mat_bamboo_culm = ShaderMaterial.new()
+	w.mat_bamboo_culm.shader = sh_atlas
+	w.mat_bamboo_culm.set_shader_parameter("atlas", load(ROOT + "ws_bamboo_culm.png"))
+	w.mat_bamboo_culm.set_shader_parameter("rough", 0.84)
+	w.mat_bamboo_culm.set_shader_parameter("spec", 0.12)
+	w.mat_bamboo_culm.set_shader_parameter("edge_ink", 0.22)
+
+	w.mat_pixel_water = ShaderMaterial.new()
+	w.mat_pixel_water.shader = load("res://shaders/pixel_water.gdshader")
+	w.mat_pixel_water.set_shader_parameter("wheel_center", Vector2(16.15, 53.35))
+
 	w.mat_grass_3d = _leaves(["254634","668443","a9b954"],Vector3(0,7,0),0.028,0.13)
 	w.mat_fallen_maple = _leaves(["712937","bd4b25","e99938"],Vector3(1,0.6,0),0.0)
 

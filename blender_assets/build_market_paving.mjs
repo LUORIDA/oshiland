@@ -88,7 +88,7 @@ const apronBoxes = [
 ];
 
 function paint(i, x, z) {
-  if (x < -19.5 || x > 29.5 || z < 17.5 || z > 47.0) return;
+  if (x < -19.5 || x > 29.5 || z < 17.5 || z > 39.32) return;
 
   const tx = x - 3.40, tz = z - 33.40; // Century Camphor Tree dead-centered in Town Square & South Gate axis (3.40, 33.40)
   const treeRad = max(abs(tx), abs(tz), 0.707107 * (abs(tx) + abs(tz)));
@@ -121,7 +121,7 @@ function paint(i, x, z) {
   const dMain   = sdBox(x, z, -18.2, 27.6, 29.6, 36.8); // 7.2m wide Grand East-West Main Street!
   const dPlaza  = sdBox(x, z,  -2.6, 17.0, 28.2, 37.8); // Expansive Central Camphor & Inn Plaza!
   const dNorth  = sdBox(x, z,  -1.1,  3.9, 21.6, 28.6); // North Archway & Mountain Stairs Avenue!
-  const dSouth  = sdBox(x, z,   0.6,  6.8, 36.4, 44.2); // South Town Gate Avenue!
+  const dSouth  = sdBox(x, z,   0.4,  6.6, 36.4, 39.25); // South Town Gate Avenue stopping flush at terrace stair lip!
   const dInnPad = sdBox(x, z,   8.2, 17.2, 27.9, 30.4); // Inn front bluestone veranda apron!
   const dShedLane = sdBox(x, z, 17.0, 20.4, 27.2, 30.0); // Woodshed & East alley stone pad!
 

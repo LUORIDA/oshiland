@@ -945,7 +945,7 @@ func _update_camera(delta: float) -> void:
 		# Crisp, responsive diorama follow centered tightly on the hero (eliminates camera-lag drift feel!)
 		var desired_p := global_position + Vector3(0.0, 1.05, -0.35)
 		desired_p.x = clampf(desired_p.x, -26.0, 34.0)
-		desired_p.z = clampf(desired_p.z, -12.0, 46.0)
+		desired_p.z = clampf(desired_p.z, -12.0, 82.0)
 		camera_pivot.position = camera_pivot.position.lerp(desired_p, 1.0 - exp(-11.5 * delta))
 
 	camera_pivot.rotation.y = cam_yaw
@@ -1016,7 +1016,7 @@ func apply_saved_transform(pos: Vector3, yaw: float, flying: bool) -> void:
 		else:
 			var dp := global_position + Vector3(0.0, 1.05, -0.35)
 			dp.x = clampf(dp.x, -26.0, 34.0)
-			dp.z = clampf(dp.z, -12.0, 46.0)
+			dp.z = clampf(dp.z, -12.0, 82.0)
 			camera_pivot.position = dp
 		_apply_camera_offset(true)
 	if sword_root != null:

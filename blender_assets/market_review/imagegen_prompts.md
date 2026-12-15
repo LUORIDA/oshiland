@@ -124,3 +124,13 @@ Pixel Landscape 16-bit style modular low ancient-town street parapet planter wit
   - **Right Side (`d2`, mirrored to `d6`)**: `https://flow.google.com/project/d74f2f19-57ab-4ca7-8b4e-92a7d3d4be43`
   - **Back-Right 3/4 (`d3`, mirrored to `d5`)**: `https://flow.google.com/project/65197c4e-f7c5-4dfe-bcdf-3eb2523276f7`
   - **Back (`d4`)**: `https://flow.google.com/project/200f0016-6254-425d-a064-adb98c2c3527`
+
+## south_suburb_concept.png (Google Flow / Nano Banana 3 — 《青岚南郊 · 溪桥竹林与水车渡口》 16:9 整景概念图)
+- Reference Anchor: `ws_v6_hero_plaza.png` (current in-game Qinglan Town plaza screenshot)
+- Project URL: `https://flow.google.com/project/c9219d76-d496-4e29-b9b9-8beb05eb1100`
+- Output: `assets/refs/south_suburb_concept.png` (`2720×1530`, 16:9) — seamless southern terrace drop & 6-step descent from South Gate into sunlit jade stream valley, central single-arch bluestone bridge with 4 bridgehead lanterns, east bank waterwheel timber mill + wooden aqueduct, west bank wooden ferry pier + moored black-awning boat + straw-hat angler NPC, south-west segmented emerald bamboo grove, south-east square tiled roadside rest pavilion + red maple + carved waymarker stele.
+
+## npc_fisherman_sheet.png (Google Flow / Nano Banana 3 — 《青岚南郊》渡口垂钓渔翁 NPC 2×2 像素表)
+- Reference Anchor: `assets/refs/hero_v2_idle_ref.png`
+- Project URL: `https://flow.google.com/project/33805425-70e4-4d64-9242-e4eaae63909f`
+- Output: `assets/refs/npc_fisherman_sheet.png` (`2048×2048` 2×2 grid) sliced to `assets/sprites/npc_fisherman/idle_d0..d7.png` (`96×96` transparent 16-bit pixel art).

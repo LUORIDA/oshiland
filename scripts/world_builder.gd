@@ -24,6 +24,7 @@ var mat_bark_maple: ShaderMaterial
 var mat_bark_pine: ShaderMaterial
 var mat_bark_willow: ShaderMaterial
 var mat_bark_camphor: ShaderMaterial
+var mat_weathered_plank: ShaderMaterial
 
 # Aged Market Stall Woven Linen & Weathered Ceramic/Goods Materials (shared PBR, 0 VRAM bloat!)
 var mat_stall_indigo: ShaderMaterial
@@ -73,6 +74,9 @@ var mat_maple_leaves: ShaderMaterial
 var mat_pine_needles: ShaderMaterial
 var mat_willow_leaves: ShaderMaterial
 var mat_camphor_leaves: ShaderMaterial
+var mat_bamboo_leaves: ShaderMaterial
+var mat_bamboo_culm: ShaderMaterial
+var mat_pixel_water: ShaderMaterial
 var mat_grass_3d: ShaderMaterial
 var mat_fallen_maple: ShaderMaterial
 
@@ -94,6 +98,12 @@ var armillary_core: Node3D
 var pavilion_center_light: OmniLight3D
 var forge_fire_light: OmniLight3D
 var world_time := 0.0
+var _south_waterwheel: Node3D
+var _south_boat: Node3D
+var _south_boat_base_y := -8.72
+var _south_bobber: Node3D
+var _south_bobber_base_y := -8.74
+var _south_spout_mat: ShaderMaterial
 
 const RING_SPEEDS := [
 	Vector3(0.18, 0.36, 0.06),
@@ -139,6 +149,16 @@ func _process(delta: float) -> void:
 		pavilion_center_light.light_energy = 5.3 + sin(world_time * 2.6) * 0.38
 	if forge_fire_light != null and is_instance_valid(forge_fire_light):
 		forge_fire_light.light_energy = 2.35 + sin(world_time * 6.8) * 0.24 + sin(world_time * 13.4) * 0.12
+	# Qinglan South Suburb live waterwheel spin, gentle black-awning boat rocking & fishing bobber dip!
+	if _south_waterwheel != null and is_instance_valid(_south_waterwheel):
+		_south_waterwheel.rotation.z += delta * 0.72
+	if _south_boat != null and is_instance_valid(_south_boat):
+		_south_boat.position.y = _south_boat_base_y + sin(world_time * 1.45) * 0.032
+		_south_boat.rotation.x = sin(world_time * 1.15 + 0.8) * 0.018
+		_south_boat.rotation.z = cos(world_time * 1.65) * 0.022
+	if _south_bobber != null and is_instance_valid(_south_bobber):
+		var nibble := sin(world_time * 2.4) * 0.014 + maxf(0.0, sin(world_time * 0.55) - 0.86) * -0.18
+		_south_bobber.position.y = _south_bobber_base_y + nibble
 
 func _load_3d_assets() -> void:
 	scene_cliff_base        = load("res://assets/models/cliff_terrace_base.glb")
@@ -243,7 +263,8 @@ func _apply_pbr_overrides(root: Node, add_collision: bool) -> void:
 						mname.begins_with("Mat_True3D_MapleLeaves") or
 						mname.begins_with("Mat_True3D_PineNeedles") or
 						mname.begins_with("Mat_True3D_WillowLeaves") or
-						mname.begins_with("Mat_True3D_CamphorLeaves")
+						mname.begins_with("Mat_True3D_CamphorLeaves") or
+						mname.begins_with("Mat_True3D_BambooLeaves")
 					):
 						cast_sh = false
 					var m := _resolve_material(mname, mi.name)
@@ -292,6 +313,7 @@ func _resolve_material(mname: String, mesh_name: String) -> Material:
 	if mname == "Mat_InnLane": return mat_market_slate
 	if mname == "Mat_InnLime": return mat_inn_lime
 	if mname == "Mat_InnJoinery": return mat_inn_wood
+	if mname == "Mat_WeatheredPlank": return mat_weathered_plank
 	if mname == "Mat_InnWindow": return mat_inn_window
 	if mname.begins_with("Mat_TerrainSplat"):      return mat_terrain_splat
 	if mname.begins_with("Mat_CourtyardPavers"):
@@ -361,6 +383,8 @@ func _resolve_material(mname: String, mesh_name: String) -> Material:
 	if mname.begins_with("Mat_True3D_PineNeedles"):return mat_pine_needles
 	if mname.begins_with("Mat_True3D_WillowLeaves"):return mat_willow_leaves
 	if mname.begins_with("Mat_True3D_CamphorLeaves"):return mat_camphor_leaves
+	if mname.begins_with("Mat_True3D_BambooLeaves"): return mat_bamboo_leaves
+	if mname.begins_with("Mat_BambooCulm"):          return mat_bamboo_culm
 	if mname.begins_with("Mat_True3D_Grass"):      return mat_grass_3d
 	if mname.begins_with("Mat_True3D_FallenMaple"):return mat_fallen_maple
 	return null
@@ -432,7 +456,7 @@ func _index_ground_meshes(root: Node) -> void:
 						var max_x := maxf(a.x, maxf(b.x, c.x))
 						var min_z := minf(a.z, minf(b.z, c.z))
 						var max_z := maxf(a.z, maxf(b.z, c.z))
-						if max_x < -42.0 or min_x > 46.0 or max_z < -38.0 or min_z > 52.0:
+						if max_x < -42.0 or min_x > 46.0 or max_z < -38.0 or min_z > 106.0:
 							continue
 						var fn := (b - a).cross(c - a)
 						if fn.y < 0.0:
@@ -836,6 +860,7 @@ func _build_entrance_market() -> void:
 	_build_town_edge_foliage()
 	_spawn_town_and_summit_npcs(produce, tea_inst)
 	_build_camphor_leaves_and_chimney_smoke(camphor_inst, smith_inst)
+	_build_qinglan_south_suburb()
 
 # The entrance faces local +Z, aligned squarely onto the 0° East-West Ancient Town Main Street!
 func _build_market_inn() -> void:
@@ -2395,3 +2420,448 @@ func _build_camphor_leaves_and_chimney_smoke(camphor_inst: Node3D, smith_inst: N
 		gp.process_material = pm
 		gp.draw_pass_1 = sm_mesh
 		add_child(gp)
+
+# =========================================================================
+# 方向 1：《青岚南郊 · 溪桥竹林与水车渡口》 (Qinglan South Suburb Expansion)
+# Seamlessly continues south from 青岚镇 South Gate (Z = 39.20 -> Z = 90.0)!
+# Faithfully replicates assets/refs/south_suburb_concept.png in live HD-2D 3D!
+# =========================================================================
+func _build_qinglan_south_suburb() -> void:
+	var sub_root := Node3D.new()
+	sub_root.name = "QinglanSouthSuburb"
+	add_child(sub_root)
+
+	# 1. SOUTH GATE BLUESTONE RETAINING TERRACE & 6-STEP DESCENT STAIRWAY (Z = 39.20 -> 42.10, Y = -6.50 -> -8.00)
+	var terrace_inst := _spawn_glb(load("res://assets/models/south_gate_terrace.glb"), Vector3.ZERO, 0.0, 1.0, false)
+	if terrace_inst != null:
+		terrace_inst.name = "SouthGateTerrace"
+	# Smooth invisible walkable ramp over the 6-step South Gate stairs (width 5.80m, centered X = +3.50!)
+	_add_stair_ramp("Ramp_SouthGateStairs", Vector3(3.50, -8.00, 42.22), Vector3(3.50, -6.50, 38.94), 5.80, 0.24)
+	# Retaining wall & stair-cheek colliders so player never clips sideways off the raised town terrace
+	var terrace_col := StaticBody3D.new()
+	terrace_col.name = "SouthTerraceCollider"
+	sub_root.add_child(terrace_col)
+	_inn_box(terrace_col, Vector3(-5.90, -7.25, 39.02), Vector3(12.40, 1.75, 0.65))
+	_inn_box(terrace_col, Vector3(13.00, -7.25, 39.02), Vector3(12.60, 1.75, 0.65))
+	_inn_box(terrace_col, Vector3(-12.05, -7.25, 41.25), Vector3(0.65, 1.75, 4.20))
+	_inn_box(terrace_col, Vector3(-15.50, -7.25, 43.10), Vector3(7.40, 1.75, 0.65))
+	_inn_box(terrace_col, Vector3(19.25, -7.25, 41.25), Vector3(0.65, 1.75, 4.20))
+	_inn_box(terrace_col, Vector3(22.70, -7.25, 43.10), Vector3(7.40, 1.75, 0.65))
+	# Stair cheek curbs flanking the 6-step stairs
+	_inn_box(terrace_col, Vector3(0.42, -7.15, 40.70), Vector3(0.42, 1.65, 3.30))
+	_inn_box(terrace_col, Vector3(6.58, -7.15, 40.70), Vector3(0.42, 1.65, 3.30))
+
+	# 2. SUNLIT 16-BIT PIXEL JADE MOUNTAIN STREAM (Water surface at Y = -8.75m, riverbed at -9.65m)
+	var water_mi := MeshInstance3D.new()
+	water_mi.name = "SouthSuburbJadeStream"
+	var water_plane := PlaneMesh.new()
+	water_plane.size = Vector2(96.0, 24.0)
+	water_plane.subdivide_width = 72
+	water_plane.subdivide_depth = 24
+	water_mi.mesh = water_plane
+	water_mi.material_override = mat_pixel_water
+	water_mi.position = Vector3(3.50, -8.75, 57.50)
+	water_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sub_root.add_child(water_mi)
+
+	# Invisible water-channel safety colliders (keep player dry outside the walkable Arch Bridge & Ferry Pier!)
+	var stream_col := StaticBody3D.new()
+	stream_col.name = "JadeStreamBankBlockers"
+	sub_root.add_child(stream_col)
+	# Far West of Pier (X in [-28..-8.45], Z in [52.0..62.4])
+	_inn_box(stream_col, Vector3(-18.20, -7.85, 57.20), Vector3(19.50, 2.20, 10.20))
+	# South of Pier end so player walks all the way to Z=55.60 on pier without stepping into deep water!
+	_inn_box(stream_col, Vector3(-6.80, -7.85, 59.35), Vector3(3.30, 2.20, 6.95))
+	# Between West Pier (X=-5.15) and Arch Bridge (X=+1.75)
+	_inn_box(stream_col, Vector3(-1.70, -7.85, 57.30), Vector3(6.80, 2.20, 9.80))
+	# East of Arch Bridge (X=+5.25) to East Waterwheel/Valley rim (X=+34.0)
+	_inn_box(stream_col, Vector3(19.60, -7.85, 58.30), Vector3(28.60, 2.20, 9.40))
+
+	# 3. CENTERPIECE: SINGLE-ARCH BLUESTONE BRIDGE WITH 4 TILED LANTERNS (X = +3.50, Z = 57.50, 0°!)
+	var bridge_pos := Vector3(3.50, -8.00, 57.50)
+	var bridge_inst := _spawn_glb(load("res://assets/models/stone_arch_bridge.glb"), bridge_pos, 0.0, 1.0, false)
+	if bridge_inst != null:
+		bridge_inst.name = "SouthArchBridge"
+		# 4 warm zero-shadow candle point lights nestled inside the 4 bridgehead tiled stone lanterns
+		for lx in [-1.88, 1.88]:
+			for lz in [-5.95, 5.95]:
+				var bl := OmniLight3D.new()
+				bl.light_color = Color(1.0, 0.74, 0.34)
+				bl.light_energy = 1.65
+				bl.omni_range = 5.8
+				bl.omni_attenuation = 1.55
+				bl.shadow_enabled = false
+				bl.position = Vector3(lx, 1.40, lz)
+				bridge_inst.add_child(bl)
+	# Smooth multi-segment walkable arch ramps + flat crown deck (matches arch_deck_y accurately!)
+	_add_stair_ramp("Ramp_BridgeN_Low",  Vector3(3.50, -8.00, 51.18), Vector3(3.50, -7.32, 53.85), 3.44, 0.24)
+	_add_stair_ramp("Ramp_BridgeN_High", Vector3(3.50, -7.32, 53.85), Vector3(3.50, -6.76, 56.28), 3.44, 0.24)
+	_add_stair_ramp("Ramp_BridgeS_High", Vector3(3.50, -7.32, 61.15), Vector3(3.50, -6.76, 58.72), 3.44, 0.24)
+	_add_stair_ramp("Ramp_BridgeS_Low",  Vector3(3.50, -8.00, 63.82), Vector3(3.50, -7.32, 61.15), 3.44, 0.24)
+	var bridge_col := StaticBody3D.new()
+	bridge_col.name = "SouthArchBridgeCollider"
+	sub_root.add_child(bridge_col)
+	# Flat crown deck slab at Y = -6.76m (Z in [56.22..58.78])
+	_inn_box(bridge_col, Vector3(3.50, -6.88, 57.50), Vector3(3.46, 0.24, 2.58))
+	# Solid carved stone balustrade rails flanking both sides of the bridge
+	_inn_box(bridge_col, Vector3(1.62, -6.45, 57.50), Vector3(0.44, 2.60, 12.60))
+	_inn_box(bridge_col, Vector3(5.38, -6.45, 57.50), Vector3(0.44, 2.60, 12.60))
+
+	# 4. EAST BANK: WATERWHEEL TIMBER MILL, WOODEN AQUEDUCT & ROTATING PADDLE WATERWHEEL!
+	var mill_pos := Vector3(14.60, -8.00, 49.40)
+	var mill_inst := _spawn_glb(load("res://assets/models/waterwheel_mill.glb"), mill_pos, 0.0, 1.0, false)
+	if mill_inst != null:
+		mill_inst.name = "EastWaterwheelMill"
+		var mill_col := StaticBody3D.new()
+		mill_col.name = "WaterwheelMillCollider"
+		mill_inst.add_child(mill_col)
+		# Main millhouse building footprint
+		_inn_box(mill_col, Vector3(0.05, 1.65, 0.00), Vector3(5.25, 3.80, 3.95))
+		# Walkable wooden stilt deck over water edge (top at local Y = +0.08m -> world -7.92m!)
+		_inn_box(mill_col, Vector3(-1.95, -0.06, 2.98), Vector3(4.55, 0.28, 2.82))
+		# West lean-to posts & deck safety rail along water edge
+		_inn_box(mill_col, Vector3(-3.95, 1.05, 1.42), Vector3(0.32, 2.10, 0.32))
+		_inn_box(mill_col, Vector3(-1.95, 0.55, 4.46), Vector3(4.55, 1.35, 0.28))
+		# Waterwheel & aqueduct safety barrier on right
+		_inn_box(mill_col, Vector3(2.40, 1.10, 3.70), Vector3(4.60, 2.60, 2.20))
+		# Firewood piles west of mill
+		_inn_box(mill_col, Vector3(-5.45, 0.35, 0.40), Vector3(1.42, 0.72, 1.10))
+		_inn_box(mill_col, Vector3(-5.10, 0.35, 2.65), Vector3(1.42, 0.72, 1.10))
+		# Warm glowing lantern tucked beneath the west mill porch awning!
+		var ml := OmniLight3D.new()
+		ml.light_color = Color(1.0, 0.72, 0.32)
+		ml.light_energy = 1.45
+		ml.omni_range = 5.4
+		ml.shadow_enabled = false
+		ml.position = Vector3(-3.10, 1.85, 1.10)
+		mill_inst.add_child(ml)
+
+	# Independently rotating wooden paddle waterwheel (spins smoothly around Z in _process!)
+	var wheel_pos := mill_pos + Vector3(1.55, 0.55, 3.75) # Godot (16.15, -7.45, 53.15)
+	_south_waterwheel = _spawn_glb(load("res://assets/models/waterwheel_wheel.glb"), wheel_pos, 0.0, 1.0, false)
+	if _south_waterwheel != null:
+		_south_waterwheel.name = "RotatingWaterwheel"
+
+	# Crisp 16-bit Pixel Water Stream flowing inside Aqueduct & pouring onto top waterwheel paddles!
+	_build_waterwheel_waterfall_and_spray(sub_root, mill_pos, wheel_pos)
+
+	# 5. WEST BANK: WOODEN FERRY PIER, BOBBING BLACK-AWNING BOAT & SEATED FISHERMAN NPC!
+	var pier_pos := Vector3(-6.80, -8.00, 52.80)
+	var pier_inst := _spawn_glb(load("res://assets/models/river_pier.glb"), pier_pos, 0.0, 1.0, false)
+	if pier_inst != null:
+		pier_inst.name = "WestFerryPier"
+		var pier_col := StaticBody3D.new()
+		pier_col.name = "FerryPierCollider"
+		pier_inst.add_child(pier_col)
+		# Walkable wooden pier plank deck (world X in [-8.42..-5.18], Z in [49.75..55.80], top Y = -7.94m!)
+		_inn_box(pier_col, Vector3(0.0, -0.08, -0.02), Vector3(3.28, 0.28, 6.08))
+		# Dock lantern post & rustic wooden pasture fence west of pier
+		_inn_box(pier_col, Vector3(-1.62, 1.20, -2.62), Vector3(0.32, 2.50, 0.32))
+		_inn_box(pier_col, Vector3(-4.00, 0.50, -3.35), Vector3(3.90, 1.10, 0.28))
+		# Warm dock hanging paper lantern point light
+		var dl := OmniLight3D.new()
+		dl.light_color = Color(1.0, 0.74, 0.34)
+		dl.light_energy = 1.85
+		dl.omni_range = 6.2
+		dl.shadow_enabled = false
+		dl.position = Vector3(-0.92, 2.24, -2.62)
+		pier_inst.add_child(dl)
+
+	# Moored Jiangnan Black-Awning Sampan Boat (乌篷船) gently rocking on the stream west of pier!
+	_south_boat_base_y = -8.72
+	_south_boat = _spawn_glb(load("res://assets/models/black_awning_boat.glb"), Vector3(-11.10, _south_boat_base_y, 54.80), 22.0, 1.0, false)
+	if _south_boat != null:
+		_south_boat.name = "BlackAwningBoat"
+
+	# Seated Straw-Hat Angler NPC (渡口渔翁 · 江老丈) perched right on the south edge of the wooden pier!
+	_spawn_town_npc_entry({
+		"node_name": "SouthPierFisherman",
+		"id": "fisherman",
+		"pack": "npc_fisherman",
+		"name": "江老丈",
+		"title": "南溪渔翁",
+		"pos": Vector3(-6.75, -7.94, 55.42),
+		"snap_ground": false,
+		"facing_deg": 0.0,
+		"radius": 2.95,
+		"pages": [
+			"嘘——轻点步子，少侠，水底下正有一尾尺把长的青溪鳜鱼咬钩呢！",
+			"过了前头这座青石拱桥，西边是风声飒飒的翠竹林，东边那座水车磨坊日夜吱呀转着，碾出来的新麦香半条河都闻得见。"
+		],
+		"choices": [
+			{
+				"label": "这乌篷船能渡河去南边吗？",
+				"reply": "哈哈，老汉这叶乌篷小舟专在青岚溪里摇着解闷。过河走那座石拱桥最稳当，等来日往南开辟出深山秘境，老汉再摇橹载你去！"
+			},
+			{
+				"label": "老丈今日收获如何？",
+				"reply": "钓鱼嘛，钓的是这山光水色、晨风竹影。钓上来的小银鱼都送去醉云居炖汤啦，少侠有空不妨去尝尝鲜！"
+			}
+		]
+	})
+
+	# Crisp thin fishing line & red-white floating bobber dipping gently right under the Fisherman's rod tip!
+	var bobber_root := Node3D.new()
+	bobber_root.name = "FishermanBobber"
+	_south_bobber_base_y = -8.74
+	bobber_root.position = Vector3(-7.31, _south_bobber_base_y, 55.56)
+	var bob_mi := MeshInstance3D.new()
+	var bob_sph := SphereMesh.new()
+	bob_sph.radius = 0.055
+	bob_sph.height = 0.14
+	bob_mi.mesh = bob_sph
+	var bob_mat := StandardMaterial3D.new()
+	bob_mat.albedo_color = Color(0.92, 0.24, 0.18)
+	bob_mat.roughness = 0.65
+	bob_mi.material_override = bob_mat
+	bob_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	bobber_root.add_child(bob_mi)
+	# Slender fishing line rising up toward fisherman's bamboo rod tip
+	var line_mi := MeshInstance3D.new()
+	var line_cyl := CylinderMesh.new()
+	line_cyl.top_radius = 0.008
+	line_cyl.bottom_radius = 0.008
+	line_cyl.height = 1.38
+	line_cyl.radial_segments = 4
+	line_mi.mesh = line_cyl
+	line_mi.position = Vector3(0.0, 0.69, 0.0)
+	var line_mat := StandardMaterial3D.new()
+	line_mat.albedo_color = Color(0.92, 0.96, 0.94, 0.85)
+	line_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	line_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	line_mi.material_override = line_mat
+	line_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	bobber_root.add_child(line_mi)
+	sub_root.add_child(bobber_root)
+	_south_bobber = bobber_root
+
+	# 6. SOUTH-EAST FOREGROUND: ROADSIDE TILED REST PAVILION + CARVED WAYMARKER STELE + RED MAPLE!
+	var pav_pos := Vector3(13.20, -8.00, 68.40)
+	var pav_inst := _spawn_glb(load("res://assets/models/roadside_pavilion.glb"), pav_pos, 0.0, 1.0, false)
+	if pav_inst != null:
+		pav_inst.name = "SouthRoadsidePavilion"
+		var pav_col := StaticBody3D.new()
+		pav_col.name = "RoadsidePavilionCollider"
+		pav_inst.add_child(pav_col)
+		# Walkable raised bluestone pavilion floor (top at local Y = +0.38m -> world -7.62m!)
+		_inn_box(pav_col, Vector3(0.0, 0.28, 0.0), Vector3(4.04, 0.20, 4.04))
+		# 4 dark cedar corner columns + North/East/South perimeter balustrade rails (West entrance 100% open!)
+		for sx in [-1.62, 1.62]:
+			for sz in [-1.62, 1.62]:
+				_inn_box(pav_col, Vector3(sx, 1.60, sz), Vector3(0.32, 2.50, 0.32))
+		_inn_box(pav_col, Vector3(0.0, 0.85, -1.62), Vector3(3.20, 1.15, 0.42))
+		_inn_box(pav_col, Vector3(1.62, 0.85, 0.0), Vector3(0.42, 1.15, 3.20))
+		_inn_box(pav_col, Vector3(0.0, 0.85, 1.62), Vector3(3.20, 1.15, 0.28))
+		# Interior low wooden tea table
+		_inn_box(pav_col, Vector3(-0.15, 0.72, 0.18), Vector3(1.06, 0.68, 0.80))
+		# Warm paper lantern hanging under the SW pavilion eave!
+		var pl := OmniLight3D.new()
+		pl.light_color = Color(1.0, 0.74, 0.34)
+		pl.light_energy = 1.85
+		pl.omni_range = 6.2
+		pl.shadow_enabled = false
+		pl.position = Vector3(-1.62, 1.88, 1.08)
+		pav_inst.add_child(pl)
+	# Smooth invisible ramp up the 2 West bluestone steps into the Roadside Rest Pavilion (reaches -7.61m cleanly!)
+	_add_stair_ramp("Ramp_RoadsidePavilion", Vector3(10.30, -8.00, 68.40), Vector3(11.35, -7.60, 68.40), 1.94, 0.20)
+
+	# Carved Bluestone Waymarker Stele beside the South-East Bridgehead fork!
+	var stele_inst := _spawn_glb(load("res://assets/models/waymarker_stele.glb"), Vector3(7.55, -8.00, 65.10), 0.0, 1.0, false)
+	if stele_inst != null:
+		stele_inst.name = "SouthWaymarkerStele"
+		var sc_body := StaticBody3D.new()
+		sc_body.name = "WaymarkerCollider"
+		stele_inst.add_child(sc_body)
+		_inn_box(sc_body, Vector3(0.0, 0.85, 0.0), Vector3(1.12, 1.72, 0.72))
+
+	# 7. SOUTH-WEST EMERALD BAMBOO GROVE (16-bit segmented bamboo culms + feathery pixel fronds!)
+	var scene_bamboo: PackedScene = load("res://assets/models/bamboo_clump.glb")
+	var bamboo_spots := [
+		# Iconic left-foreground emerald bamboo grove framing the south-west view cleanly (unobstructed boat view!)
+		[Vector3( -6.20, -8.00, 67.20),  14.0, 1.02],
+		[Vector3(-10.20, -8.00, 68.60),  72.0, 1.08],
+		[Vector3(-13.40, -8.00, 66.80), -35.0, 1.12],
+		[Vector3( -8.40, -8.00, 72.80), 118.0, 1.04],
+		[Vector3( -4.60, -8.00, 75.20), -64.0, 0.96],
+		[Vector3(-14.80, -8.00, 74.60),  28.0, 1.18],
+		[Vector3(-10.80, -8.00, 79.20), 152.0, 1.14],
+		[Vector3( -5.40, -8.00, 81.60), -18.0, 1.08],
+		# Scenic bamboo backdrop along far south-east rim (kept cleanly clear of pavilion sightlines!)
+		[Vector3( 13.80, -8.00, 82.80),  44.0, 1.08],
+		[Vector3( 19.20, -8.00, 76.40), -82.0, 1.12],
+		[Vector3( 21.80, -8.00, 70.00),  22.0, 1.08],
+	]
+	if scene_bamboo != null:
+		for bi in range(bamboo_spots.size()):
+			var bs: Array = bamboo_spots[bi]
+			var bpos: Vector3 = bs[0]
+			var fp := _sample_ground_point(bpos.x, bpos.z, bpos.y)
+			if fp["hit"]:
+				bpos.y = fp["y"] - 0.04
+			var binst := _spawn_glb(scene_bamboo, bpos, float(bs[1]), float(bs[2]), false)
+			if binst != null:
+				binst.name = "SouthBambooClump_%d" % (bi + 1)
+				var bcol := StaticBody3D.new()
+				bcol.name = "BambooTrunkCollider"
+				var cyl := CollisionShape3D.new()
+				var cs := CylinderShape3D.new()
+				cs.radius = 0.62
+				cs.height = 3.20
+				cyl.shape = cs
+				cyl.position = Vector3(0.0, 1.60, 0.0)
+				bcol.add_child(cyl)
+				binst.add_child(bcol)
+
+	# 8. SIGNATURE FRAMING TREES (Crimson Red Maple behind Pavilion + Weeping Willows + Mountain Pines!)
+	if scene_maple != null:
+		_spawn_maple_solid(Vector3(18.00, -8.00, 64.20), -28.0, 0.98) # Vibrant scarlet maple framing right foreground!
+	# Graceful weeping willows flanking the North-West & North-East banks just like concept art!
+	_spawn_willow_solid(Vector3(-16.00, -8.00, 46.80),  24.0, 1.02)
+	_spawn_willow_solid(Vector3( 22.20, -8.00, 46.20), -42.0, 0.98)
+	if scene_pine != null:
+		_spawn_pine_solid(Vector3(-10.20, -8.00, 44.20),  38.0, 0.90)
+		_spawn_pine_solid(Vector3( 19.60, -8.00, 44.60), 115.0, 0.88)
+		_spawn_pine_solid(Vector3(-19.50, -8.00, 62.50),  62.0, 1.05)
+		_spawn_pine_solid(Vector3( 24.50, -8.00, 56.50), -54.0, 1.02)
+
+	# 9. MOSSY RIVERSIDE BOULDERS (Shoreline boulders naturally trigger crisp pixel white water foam!)
+	var river_boulders := [
+		# North bank & terrace slope boulders
+		[Vector3( -2.20, -8.00, 43.20),  22.0, 0.96],
+		[Vector3(-13.80, -8.00, 49.40), -48.0, 1.05],
+		[Vector3( -2.60, -8.00, 51.60),  68.0, 0.86],
+		[Vector3(  8.80, -8.00, 51.80), -25.0, 0.78],
+		# Half-submerged shallow river rocks (generate authentic white pixel shoreline rings in water shader!)
+		[Vector3(-15.20, -8.85, 53.60),  15.0, 1.15],
+		[Vector3( -3.40, -8.90, 56.80), -72.0, 0.82],
+		[Vector3(  9.40, -8.90, 62.20),  42.0, 1.04],
+		[Vector3(  0.40, -8.85, 62.80), -18.0, 0.76],
+		# South bank & Bamboo Grove mossy accent boulders
+		[Vector3( -2.40, -8.00, 65.40),  54.0, 0.94],
+		[Vector3( -4.20, -8.00, 72.20), -36.0, 1.18],
+		[Vector3( -0.80, -8.00, 76.60),  84.0, 0.88],
+		[Vector3(  9.80, -8.00, 64.20), -60.0, 0.84],
+		[Vector3( 19.80, -8.00, 73.40),  30.0, 0.96],
+	]
+	for rb in river_boulders:
+		_spawn_boulder_solid(rb[0], rb[1], rb[2])
+
+	# 10. LUSH RIVERSIDE REEDS, FERNS, GRASS TUFTS & WHITE BLOSSOMS
+	var flora_root := Node3D.new()
+	flora_root.name = "SouthSuburbFlora"
+	sub_root.add_child(flora_root)
+	var card_mesh := QuadMesh.new()
+	card_mesh.size = Vector2(0.96, 0.78)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20261215
+	# kind: 0 = lush grass, 1 = tall mountain reeds, 2 = forest fern, 3 = white wildflower bush
+	var flora_spots := [
+		[Vector3( -1.6, -8.00, 49.8), 1.05, 3], [Vector3( -3.2, -8.00, 51.0), 1.10, 1],
+		[Vector3( -9.6, -8.00, 49.4), 1.00, 0], [Vector3(-12.2, -8.00, 50.8), 1.15, 1],
+		[Vector3(  7.8, -8.00, 50.6), 1.05, 2], [Vector3(  9.4, -8.00, 47.4), 0.95, 0],
+		[Vector3( -0.6, -8.00, 43.0), 0.92, 2], [Vector3(  7.8, -8.00, 42.8), 0.96, 2],
+		[Vector3( -4.2, -8.00, 64.6), 1.12, 1], [Vector3( -1.8, -8.00, 64.8), 1.02, 3],
+		[Vector3(  6.2, -8.00, 64.6), 1.08, 2], [Vector3(  9.2, -8.00, 65.8), 1.18, 2],
+		[Vector3( 10.8, -8.00, 65.4), 1.04, 0], [Vector3( -7.8, -8.00, 65.4), 1.15, 1],
+		[Vector3(-11.4, -8.00, 64.8), 1.18, 1], [Vector3( -5.2, -8.00, 70.6), 1.05, 2],
+		[Vector3( -2.8, -8.00, 73.8), 0.98, 0], [Vector3(  7.6, -8.00, 74.2), 1.02, 3],
+		[Vector3( 17.6, -8.00, 71.8), 1.10, 2], [Vector3( 14.8, -8.00, 76.2), 1.05, 0],
+		[Vector3(  0.4, -8.00, 69.8), 0.96, 0], [Vector3(  6.2, -8.00, 68.4), 0.95, 0],
+	]
+	for fs in flora_spots:
+		_spawn_flora_clump(flora_root, card_mesh, fs[0], float(fs[1]), int(fs[2]), rng)
+
+func _build_waterwheel_waterfall_and_spray(parent: Node3D, mill_pos: Vector3, wheel_pos: Vector3) -> void:
+	# 1. Crisp 16-bit Pixel Waterfall Ribbon pouring from wooden aqueduct spout onto top waterwheel paddles!
+	var spout_sh := Shader.new()
+	spout_sh.code = """
+shader_type spatial;
+render_mode blend_mix, cull_disabled, diffuse_lambert, specular_disabled;
+void fragment() {
+	vec2 px = floor(UV * vec2(12.0, 24.0)) / vec2(12.0, 24.0);
+	float v = fract(px.y - TIME * 1.85);
+	float streak = sin(px.x * 18.8 + v * 12.5) * 0.5 + 0.5;
+	float foam = step(0.42, streak + (1.0 - px.y) * 0.35);
+	ALBEDO = mix(vec3(0.46, 0.80, 0.82), vec3(0.92, 0.98, 0.98), foam);
+	ALPHA = 0.82 + 0.15 * foam;
+	ROUGHNESS = 0.85;
+}
+"""
+	_south_spout_mat = ShaderMaterial.new()
+	_south_spout_mat.shader = spout_sh
+
+	# Flowing water ribbon inside the elevated aqueduct trough (local X in [1.72..9.60], Y = 2.38..2.72)
+	var flume_water := MeshInstance3D.new()
+	flume_water.name = "AqueductWaterRibbon"
+	var fm := PlaneMesh.new()
+	fm.size = Vector2(7.90, 0.62)
+	flume_water.mesh = fm
+	flume_water.material_override = _south_spout_mat
+	flume_water.position = mill_pos + Vector3(5.68, 2.52, 3.75)
+	flume_water.rotation.z = deg_to_rad(2.5)
+	flume_water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(flume_water)
+
+	# Falling waterfall curtain pouring from aqueduct west spout straight down onto the spinning paddles!
+	var fall_mi := MeshInstance3D.new()
+	fall_mi.name = "AqueductWaterfallPour"
+	var fall_q := QuadMesh.new()
+	fall_q.size = Vector2(0.58, 1.55)
+	fall_mi.mesh = fall_q
+	fall_mi.material_override = _south_spout_mat
+	fall_mi.position = mill_pos + Vector3(1.66, 1.56, 3.75)
+	fall_mi.rotation.z = deg_to_rad(10.0)
+	fall_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(fall_mi)
+
+	# 2. Crisp 16-bit Pixel White-Water Splash Droplets bursting off the spinning waterwheel paddles!
+	var sp_img := Image.create(6, 6, false, Image.FORMAT_RGBA8)
+	sp_img.fill(Color(0.92, 0.98, 0.98, 1.0))
+	sp_img.set_pixel(0, 0, Color(0, 0, 0, 0))
+	sp_img.set_pixel(5, 0, Color(0, 0, 0, 0))
+	sp_img.set_pixel(0, 5, Color(0, 0, 0, 0))
+	sp_img.set_pixel(5, 5, Color(0, 0, 0, 0))
+	var sp_tex := ImageTexture.create_from_image(sp_img)
+	var sp_mesh := QuadMesh.new()
+	sp_mesh.size = Vector2(0.16, 0.16)
+	var sp_mat := StandardMaterial3D.new()
+	sp_mat.albedo_texture = sp_tex
+	sp_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	sp_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sp_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sp_mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	sp_mat.vertex_color_use_as_albedo = true
+	sp_mesh.material = sp_mat
+
+	var gp := GPUParticles3D.new()
+	gp.name = "WaterwheelPixelSplash"
+	gp.amount = 42
+	gp.lifetime = 0.95
+	gp.preprocess = 1.0
+	gp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	gp.position = Vector3(wheel_pos.x, -8.58, wheel_pos.z + 0.10)
+	gp.visibility_aabb = AABB(Vector3(-3.0, -1.5, -2.0), Vector3(6.0, 4.5, 4.0))
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(1.15, 0.25, 0.42)
+	pm.direction = Vector3(-0.65, 1.0, 0.15)
+	pm.spread = 38.0
+	pm.initial_velocity_min = 1.15
+	pm.initial_velocity_max = 2.35
+	pm.gravity = Vector3(-0.35, -5.8, 0.0)
+	pm.scale_min = 0.65
+	pm.scale_max = 1.35
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.18, 0.72, 1.0])
+	g.colors = PackedColorArray([
+		Color(0.95, 0.99, 1.0, 0.0),
+		Color(0.92, 0.98, 0.99, 0.95),
+		Color(0.72, 0.92, 0.94, 0.78),
+		Color(0.65, 0.88, 0.92, 0.0),
+	])
+	var gt := GradientTexture1D.new()
+	gt.gradient = g
+	pm.color_ramp = gt
+	gp.process_material = pm
+	gp.draw_pass_1 = sp_mesh
+	parent.add_child(gp)

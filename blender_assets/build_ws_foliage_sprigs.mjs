@@ -271,4 +271,95 @@ function makeCanvas(w, h) {
   saveRGBA('ws_sprig_camphor.png', 32, 32, c.buf);
 }
 
-console.log('BUILT_WS_SPRIGS maple(32x32) pine(40x24) willow(32x48) camphor(32x32)');
+// =========================================================================
+// 5. EMERALD BAMBOO FROND PIXEL CLUSTER (40x32) — 《逸剑风云决》 South Suburb Bamboo Grove!
+//    Graceful drooping lance-shaped bamboo leaf sprays ("个/介" calligraphy clusters) in fresh
+//    jade-emerald -> sunlit chartreuse-green with slender bamboo twig stems & crisp airy silhouette!
+// =========================================================================
+{
+  const c = makeCanvas(40, 32);
+  const rng = makeRng(9127);
+  const pal = [0x153621, 0x225229, 0x377232, 0x56943c, 0x82b84a];
+  const stem = 0x2c4e24;
+
+  // Slender arching central twig + twin lateral node shoots
+  for (let i = 0; i <= 14; i++) {
+    const x = 19 + Math.round(Math.sin(i * 0.22) * 1.2);
+    const y = 26 - i;
+    c.set(x, y, stem);
+  }
+  for (let i = 1; i <= 7; i++) {
+    c.set(19 - i, 19 - Math.round(i * 0.5), stem);
+    c.set(20 + i, 18 - Math.round(i * 0.45), stem);
+  }
+
+  // Draw drooping slender bamboo lance blades radiating from 5 twig hubs
+  const hubs = [
+    { x: 19, y: 12, count: 7, spread: 1.9, dir: -Math.PI * 0.5, len: 9.5 },
+    { x: 12, y: 15, count: 6, spread: 1.5, dir: -Math.PI * 0.78, len: 9.2 },
+    { x: 27, y: 14, count: 6, spread: 1.5, dir: -Math.PI * 0.22, len: 9.2 },
+    { x: 14, y: 20, count: 5, spread: 1.3, dir:  Math.PI * 0.85, len: 8.4 },
+    { x: 25, y: 20, count: 5, spread: 1.3, dir:  Math.PI * 0.15, len: 8.4 },
+  ];
+  const blades = [];
+  for (const h of hubs) {
+    for (let k = 0; k < h.count; k++) {
+      const f = h.count === 1 ? 0 : (k / (h.count - 1) - 0.5);
+      const ang = h.dir + f * h.spread + (rng() - 0.5) * 0.25;
+      const len = h.len * (0.78 + rng() * 0.36);
+      const droop = 0.26 + rng() * 0.18;
+      const sun = (1.0 - h.y / 30) * 0.55 + (1.0 - h.x / 40) * 0.22 + rng() * 0.35;
+      const ci = Math.max(0, Math.min(4, Math.floor(sun * 4.3)));
+      blades.push({ x0: h.x, y0: h.y, ang, len, droop, ci });
+    }
+  }
+  blades.sort((a, b) => a.ci - b.ci);
+  for (const b of blades) {
+    const col = pal[b.ci];
+    const hi  = pal[Math.min(4, b.ci + 1)];
+    const sh  = pal[Math.max(0, b.ci - 1)];
+    const steps = Math.ceil(b.len * 1.6);
+    for (let s = 0; s <= steps; s++) {
+      const t = s / steps;
+      const px = b.x0 + Math.cos(b.ang) * b.len * t;
+      const py = b.y0 + Math.sin(b.ang) * b.len * t + b.droop * t * t * b.len;
+      const x = Math.round(px), y = Math.round(py);
+      if (x < 1 || x > 38 || y < 1 || y > 30) continue;
+      // Mid-blade slightly wider (2px) tapering cleanly to 1px pointed tip
+      const pix = t > 0.72 ? hi : (t < 0.22 ? sh : col);
+      c.set(x, y, pix);
+      if (t > 0.18 && t < 0.68) {
+        c.set(x, y + 1, t < 0.45 ? col : sh);
+      }
+    }
+  }
+  saveRGBA('ws_sprig_bamboo.png', 40, 32, c.buf);
+}
+
+// =========================================================================
+// 6. SEGMENTED EMERALD BAMBOO CULM TEXTURE (64x64 tileable) — crisp horizontal bamboo nodes!
+// =========================================================================
+{
+  const c = makeCanvas(64, 64);
+  const rng = makeRng(4419);
+  const pal = [0x1b3c1f, 0x2a5628, 0x417431, 0x5c913b, 0x7eae48];
+  const nodeRing = 0x162b17;
+  const nodePale = 0x97be64;
+  for (let y = 0; y < 64; y++) {
+    const segY = y % 16; // 4 crisp bamboo stalk internode joints per tile!
+    for (let x = 0; x < 64; x++) {
+      // Cylindrical vertical shading across X + gentle internode color gradient across segY
+      const cyl = Math.sin((x / 64) * Math.PI);
+      const fiber = ((x * 7 + y) % 5 === 0 ? 0.08 : 0.0) + (rng() - 0.5) * 0.12;
+      const v = Math.max(0, Math.min(1, cyl * 0.72 + (segY / 16) * 0.22 + fiber));
+      let col = pal[Math.max(0, Math.min(4, Math.floor(v * 4.5)))];
+      if (segY === 0 || segY === 1) col = nodeRing;
+      else if (segY === 2) col = nodePale;
+      else if (segY === 15) col = pal[0];
+      c.set(x, y, col);
+    }
+  }
+  saveRGBA('ws_bamboo_culm.png', 64, 64, c.buf);
+}
+
+console.log('BUILT_WS_SPRIGS maple(32x32) pine(40x24) willow(32x48) camphor(32x32) bamboo(40x32) culm(64x64)');

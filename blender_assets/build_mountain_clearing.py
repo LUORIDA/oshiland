@@ -116,7 +116,8 @@ def eval_terrain_height_and_splat(gx, gz):
     n_crag  = abs(mnoise.noise(Vector((gx * 0.055 + 7.1, gz * 0.055 + 2.3, 0.0))))
 
     rim_west  = smoothstep(-22.0, -46.0, gx) * (4.8 + 3.2 * n_crag)
-    rim_south = smoothstep( 48.0,  70.0, gz) * (3.2 + 2.4 * n_crag)
+    # South valley rim moved gracefully past the new Qinglan South Suburb (Z > 86) so stream & bamboo valley stay open!
+    rim_south = smoothstep( 86.0, 106.0, gz) * (4.4 + 2.4 * n_crag)
     rim_east  = smoothstep( 34.0,  58.0, gx) * smoothstep(14.0, 36.0, gz) * (3.6 + 2.5 * n_crag)
     # Scenic Xianxia pine-covered mountain ridges flanking the North horizon behind Asking-the-Dao Pavilion!
     rim_north = smoothstep(-16.0, -37.0, gz) * (4.6 + 2.8 * n_crag + 1.8 * smoothstep(4.0, 24.0, abs(gx - 1.40)))
@@ -151,11 +152,62 @@ def eval_terrain_height_and_splat(gx, gz):
     if in_taiji > 0.01:
         gy = min(gy, -0.75 * in_taiji + gy * (1.0 - in_taiji))
 
-    # Widen compacted warm-earth/path splat smoothly across the lively mountain-foot market plaza!
+    # =====================================================================
+    # QINGLAN SOUTH SUBURB VALLEY (Z > 39.10): 100% ZERO EFFECT ON Z <= 39.1!
+    # Step down from Town Terrace (-6.50m) to Riverside Valley Meadow (-8.00m),
+    # preserving raised flat corner pads for MarketCottage_SW (X<-12) & SE (X>19.2),
+    # then carve a gentle meandering Jade Mountain Stream (water -8.75m, bed -9.65m)!
+    # =====================================================================
+    VALLEY_Y = -8.00
+    # Corner cottage terrace wings extend to Z=43.2 so SW & SE framing cottages sit 100% flush at Y=-6.50m
+    cottage_pad_w = 1.0 - smoothstep(-12.6, -11.4, gx)
+    cottage_pad_e = smoothstep(18.6, 19.8, gx)
+    # Start drop at Z = 39.08 (strictly south of Z=38.74 TownParapet feet -> 0.0mm parapet dip!)
+    # and finish by Z = 39.98 (strictly behind retaining wall & under upper bluestone steps -> 0 dirt bleed!)
+    terrace_edge_z = 39.08 + 4.05 * max(cottage_pad_w, cottage_pad_e)
+    drop_south = smoothstep(terrace_edge_z, terrace_edge_z + 0.90, gz)
+
+    # Playable valley flat envelope (X in [-18.5, +23.5], Z in [42, 85])
+    valley_x_mask = smoothstep(-28.0, -18.5, gx) * (1.0 - smoothstep(23.5, 34.0, gx))
+    valley_z_mask = 1.0 - smoothstep(82.0, 93.0, gz)
+    valley_flat = drop_south * valley_x_mask * valley_z_mask
+
+    if drop_south > 0.0001:
+        # Base lower valley height blends cleanly from existing hillside down to VALLEY_Y (-8.00m)
+        # Keep gentle natural hills on far west/east/south rims!
+        rim_sub_west = smoothstep(-19.5, -42.0, gx) * (4.6 + 2.2 * n_crag)
+        rim_sub_east = smoothstep( 24.5,  48.0, gx) * (4.2 + 2.0 * n_crag)
+        subtle_meadow = (n_macro * 0.28 + n_med * 0.12) * (1.0 - 0.85 * valley_flat)
+        gy_sub = VALLEY_Y + rim_sub_west + rim_sub_east + rim_south + subtle_meadow
+        # Keep the South Gate stairs landing & bridge approaches crisp & level at -8.00m
+        gy = gy * (1.0 - drop_south) + gy_sub * drop_south
+
+        # Meandering Jade Mountain Stream running East-West (water surface Y = -8.75m, riverbed Y = -9.65m)
+        stream_cz = 57.50 + 1.10 * math.sin((gx - 3.50) * 0.082)
+        stream_hw = 5.05 + 0.55 * math.sin((gx + 6.0) * 0.11)
+        # Widen slightly around West Ferry Boat cove (X in [-14..-6]) & East Waterwheel pool (X in [12..19])
+        cove_w = (1.0 - smoothstep(2.5, 8.5, abs(gx + 10.5))) * 0.85
+        pool_e = (1.0 - smoothstep(2.0, 7.5, abs(gx - 15.8))) * 0.75
+        hw_eff = stream_hw + cove_w + pool_e
+        d_stream = abs(gz - stream_cz)
+        # Smooth organic mossy riverbank drop into pebble riverbed
+        bank_cut = 1.0 - smoothstep(hw_eff - 1.35, hw_eff + 1.45, d_stream)
+        deep_cut = 1.0 - smoothstep(hw_eff - 3.00, hw_eff - 0.15, d_stream)
+        stream_depth = bank_cut * 0.92 + deep_cut * 0.73 # total ~1.65m below -8.00m -> bed at -9.65m!
+        # Carve cleanly all the way across the valley (including under East/West edges so river flows off-screen!)
+        gy -= stream_depth * smoothstep(45.0, 50.0, gz)
+
+    # Widen compacted warm-earth/path splat smoothly across the lively mountain-foot market plaza & south suburb trails!
     d_plaza = math.hypot((gx - 3.8) / 13.5, (gz - 30.8) / 10.5)
     d_west_lane, _ = dist_to_segment_2d(gx, gz, 3.8, 31.0, -4.5, 29.8)
     d_east_lane, _ = dist_to_segment_2d(gx, gz, 4.0, 27.0, 12.2, 32.0)
     d_south_lane, _ = dist_to_segment_2d(gx, gz, 4.5, 33.5, 7.8, 39.8)
+    # South Suburb dirt/flagstone paths (north approach, dock spur, mill spur, south bridge road, pavilion spur)
+    d_sub_main_n, _ = dist_to_segment_2d(gx, gz, 3.50, 41.5, 3.50, 52.0)
+    d_sub_dock, _   = dist_to_segment_2d(gx, gz, 1.80, 46.2, -6.80, 50.2)
+    d_sub_mill, _   = dist_to_segment_2d(gx, gz, 5.20, 46.5, 11.80, 50.0)
+    d_sub_main_s, _ = dist_to_segment_2d(gx, gz, 3.50, 63.0, 3.20, 84.0)
+    d_sub_pav, _    = dist_to_segment_2d(gx, gz, 4.20, 70.6, 12.60, 70.6)
     path_w = max(
         (1.0 - smoothstep(1.8, 4.2, d_s1)) * 0.7,
         (1.0 - smoothstep(1.8, 4.2, d_s2)) * 0.7,
@@ -164,26 +216,32 @@ def eval_terrain_height_and_splat(gx, gz):
         (1.0 - smoothstep(1.6, 4.4, d_west_lane)) * 0.62,
         (1.0 - smoothstep(1.6, 4.4, d_east_lane)) * 0.62,
         (1.0 - smoothstep(1.4, 3.8, d_south_lane)) * 0.52,
+        (1.0 - smoothstep(1.8, 4.2, d_sub_main_n)) * 0.72,
+        (1.0 - smoothstep(1.3, 3.2, d_sub_dock)) * 0.62,
+        (1.0 - smoothstep(1.3, 3.2, d_sub_mill)) * 0.56,
+        (1.0 - smoothstep(1.8, 4.4, d_sub_main_s)) * 0.70,
+        (1.0 - smoothstep(1.4, 3.2, d_sub_pav)) * 0.58,
     )
     rock_w = max(
         smoothstep(-4.1, -1.6, gy),
-        smoothstep(0.95, 1.38, r_clear) * 0.35
+        smoothstep(0.95, 1.38, r_clear) * 0.35 * (1.0 - drop_south),
+        smoothstep(-8.20, -9.10, gy) * 0.82, # Cobblestone/pebble streambed texture underwater!
     )
     meadow_w = max(0.0, 1.0 - max(path_w, rock_w))
     s = max(1e-5, path_w + meadow_w + rock_w)
     return gy, (path_w / s, meadow_w / s, rock_w / s)
 
 # =========================================================================
-# 1. CONTINUOUS REAL 3D TERRAIN MESH
+# 1. CONTINUOUS REAL 3D TERRAIN MESH (Extended South to Z = 108.0 for Qinglan South Suburb!)
 # =========================================================================
 mesh_t = bpy.data.meshes.new("MountainFoot_ClearingTerrain")
 obj_t  = link_obj(bpy.data.objects.new("MountainFoot_ClearingTerrain", mesh_t))
 bm = bmesh.new()
 vcol_layer = bm.loops.layers.color.new("Col")
 
-NX, NZ = 112, 112
+NX, NZ = 112, 148
 X_MIN, X_MAX = -48.0, 62.0
-Z_MIN, Z_MAX = -38.0, 72.0
+Z_MIN, Z_MAX = -38.0, 108.0
 grid = []
 v_splat = {}
 for iz in range(NZ):

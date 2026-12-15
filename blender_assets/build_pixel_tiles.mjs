@@ -130,29 +130,29 @@ for(let y=0;y<128;y++)for(let x=0;x<128;x++){
 save('tile');
 
 // The clearing exporter writes a white COLOR_0 and stores Col as COLOR_1.
-// Bake the existing 112 x 112 vertex grid as linear data without rewriting the GLB.
+// Bake the extended 112 x 148 vertex grid (X in [-48..62], Z in [-38..108]) as linear data without rewriting the GLB.
 const {readFileSync}=await import('node:fs');
 const glb=readFileSync(new URL('../assets/models/mountain_foot_clearing.glb',import.meta.url));
 const length=glb.readUInt32LE(12);
 const model=JSON.parse(glb.subarray(20,20+length));
 const attrib=model.meshes.find(m=>m.name==='MountainFoot_ClearingTerrain').primitives[0].attributes;
+const NX=112, NZ=148;
 function stream(id,type){
   const a=model.accessors[id],v=model.bufferViews[a.bufferView];
-  if(a.componentType!==type||a.count!==112**2||v.byteStride)throw Error('Update clearing grid layout');
+  if(a.componentType!==type||a.count!==NX*NZ||v.byteStride)throw Error('Update clearing grid layout: got '+a.count);
   return 28+length+v.byteOffset+(a.byteOffset??0);
 }
 const points=stream(attrib.POSITION,5126), colors=stream(attrib.COLOR_1,5123);
-begin(112,'000000');
-const mask=Buffer.alloc(112*(112*3+1)), occupied=new Set();
-for(let i=0;i<112**2;i++){
-  const x=Math.round((glb.readFloatLE(points+i*12)+48)*111/110);
-  const y=Math.round((glb.readFloatLE(points+i*12+8)+38)*111/110);
-  if(x<0||x>111||y<0||y>111||occupied.has(y*112+x))throw Error('Unexpected clearing vertex');
-  occupied.add(y*112+x);
+const mask=Buffer.alloc(NZ*(NX*3+1)), occupied=new Set();
+for(let i=0;i<NX*NZ;i++){
+  const x=Math.round((glb.readFloatLE(points+i*12)+48)*(NX-1)/110);
+  const y=Math.round((glb.readFloatLE(points+i*12+8)+38)*(NZ-1)/146);
+  if(x<0||x>=NX||y<0||y>=NZ||occupied.has(y*NX+x))throw Error('Unexpected clearing vertex '+x+','+y);
+  occupied.add(y*NX+x);
   for(let c=0;c<3;c++){
     const t=glb.readUInt16LE(colors+i*8+c*2)/65535;
-    mask[y*337+x*3+1+c]=Math.round(255*(t<.0031308?12.92*t:1.055*t**(1/2.4)-.055));
+    mask[y*(NX*3+1)+x*3+1+c]=Math.round(255*(t<.0031308?12.92*t:1.055*t**(1/2.4)-.055));
   }
 }
-const header=Buffer.concat([uint(112),uint(112),Buffer.from([8,2,0,0,0])]);
+const header=Buffer.concat([uint(NX),uint(NZ),Buffer.from([8,2,0,0,0])]);
 writeFileSync(new URL('clearing_mask.png',dir),Buffer.concat([Buffer.from('89504e470d0a1a0a','hex'),chunk('IHDR',header),chunk('IDAT',deflateSync(mask)),chunk('IEND',Buffer.alloc(0))]));
