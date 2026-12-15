@@ -81,10 +81,10 @@
 ### 2.1 画幅、比例与风格标准
 | 规范项 | 标准值 | 说明 |
 |---|---|---|
-| 单帧 / 视口分辨率 | **`96 × 96 px`**（静态帧）或 **`128 × 128 px`**（骨骼像素 `SubViewport`） | 保持统一像素密度与 1px 深梅墨轮廓，避免不同角色颗粒粗细不一 |
+| 单帧分辨率 | **`96 × 96 px`** PNG（RGBA） | 主角与全部 NPC 严格对齐同一 `96×96` 像素网格，严禁 2D 旋转碎像素 |
 | 世界面片尺寸 | `QuadMesh(1.88m, 1.88m)`，`center_offset.y = 0.80m` | 人物实际视觉身高约 **`1.35m`**，靴底严格贴地 `Y = 0.0`（主角、联机队友与全部 NPC 统一） |
-| 头身比与画风 | **`1 : 2.2 ~ 1 : 2.5`**（《逸剑》Q 版武侠点阵） | 手绘点阵质感、深棕/深灰细描边（避免厚重纯黑硬框），衣袂配色克制雅致 |
-| 方向与帧数（主角） | **8 方向** ×（`1` 待机 + `6` 行走 + `1` 剑诀 + `4` 攻击 + `2` 跳跃）= **112 帧** | 非待机帧有回退链，见 2.2 |
+| 头身比与画风 | **`1 : 2.2 ~ 1 : 2.5`**（《逸剑》Q 版武侠点阵） | 手绘点阵质感、深梅墨 `1px` 外描边（`#281724`），衣袂配色克制雅致 |
+| 方向与帧数（主角） | **8 方向** ×（`1` 待机 + **`16` 超丝滑行走** + `1` 剑诀 + `4` 攻击 + `2` 跳跃）= **192 帧** | 自动兼容 `6/8/16` 帧行走包，非待机帧有回退链，见 2.2 |
 | 御剑飞行姿态 | **复用 `cmd_d*` 剑诀帧**（`player_controller.gd` 飞行时直接取 `cmd_frames`） | 没有独立飞行帧；若要新增 `fly_*` 动作，须先改 `character_appearance.gd` 加载与回退逻辑，再更新本表 |
 | 方向与帧数（NPC） | 使用共用加载器的静态 NPC 需备齐 8 方向待机（`idle_d0..d7`）+ 2 帧微呼吸 | 果摊人物使用 8 张待机图，5 个原方向加左右镜像。只放 `idle_*` 也能正常加载，其余动作自动回退 |
 | **唯一有效主角素材** | **`assets/sprites/hero_ws/`**（`player_controller.gd` 默认 `character_id = "hero_ws"`） | `assets/sprites/hero/`（16 帧）与 `hero_q/`（48 帧）为**废弃旧版**，默认主角不使用，联机账号可按 character_id 指定，禁止在其基础上续画；对应的 `hero_chatgpt_url.txt` / `hero_q_chatgpt_url.txt` 会话同样作废 |
@@ -92,7 +92,7 @@
 **动画节奏（以代码为准，新角色画帧时按此设计关键姿势）**：
 | 动作 | 播放方式 | 设计要求 |
 |---|---|---|
-| 行走 6 帧 | 满速约 `10.2` 帧/秒，随移动速度线性缩放（`walk_anim_time += delta * 10.2 * speed_ratio`） | **`f0` 与 `f3` 是左右脚落地帧**，必须画成脚掌完全着地的接触姿势 |
+| 行走 16 帧 | 位移锁步：完整左右两步周期 `2.56m`（每 `0.16m` 切一帧，满速约 `26.5 FPS` 超丝滑连贯，零滑步） | **`f0` 与 `f8` 为左右脚落地接触帧**，必须由单张 `4×4` 网格表一次性直出（正/背方向由 8 帧半周期精确镜像为 16 帧），全部脚底锁死 `y=89` |
 | 攻击 4 帧 | 按施法时间切帧：`0s → f0`、`0.06s → f1`、`0.14s → f2`、`0.24s → f3` | `f0` 蓄势、`f1~f2` 出招、`f3` 收势定格（停留最久，必须是最好看的一帧） |
 | 跳跃 2 帧 | `f0` 起跳/上升、`f1` 下落 | 缺失时回退到行走帧，见 2.2 |
 | 待机 | 单帧 + 代码层正弦上下浮动 | 不要在待机帧里画呼吸位移，避免和代码浮动叠加 |
@@ -100,7 +100,7 @@
 ### 2.2 文件命名、8 方向编码与缺帧回退链（`scripts/character_appearance.gd`）
 严格对齐 `load_sprite_pack(character_id)`，角色目录为 `assets/sprites/<character_id>/`：
 - 待机：`idle_d0.png` ~ `idle_d7.png`（**唯一必需项**，缺 d0 时回退为光球，其余方向由加载器直接读取，必须备齐）
-- 行走：`walk_d{0..7}_f{0..5}.png`
+- 行走：`walk_d{0..7}_f{0..15}.png`（自动兼容旧 `f0..f5` / `f0..f7` 角色包）
 - 剑诀：`cmd_d0.png` ~ `cmd_d7.png`
 - 攻击：`atk_d{0..7}_f{0..3}.png`
 - 跳跃：`jump_d{0..7}_f{0..1}.png`
@@ -145,39 +145,24 @@
 4. **贴图内光影**：角色会实时吃 3D 太阳光（暖金；地面锁定视角 `yaw = -16°` 下，光从镜头身后的左上方斜照进画面），因此贴图只允许 **2~3 阶弱明暗**，假定受光方向为**左上**，禁止画强烈高光、投影、环境色反光或脚下阴影（影子由 3D 阴影代理生成）。
 
 
-### 2.4 Google Flow（Nano Banana 3）与 AI 出图/拆件流程（2026-12-15 升级）
-1. **首选工具：Google Flow（Nano Banana 3，`https://labs.google/fx/tools/flow`）**：
-   - Antigravity / 网页端通过 `ego-browser` 优先在 Google Flow 内完成角色定妆、**图层拆分（Image Extract）**、透明底部件生成与 **SVG 矢量输出**，无需强制走 ChatGPT；
-   - 优势：支持**原生 RGBA 透明底**（免去洋红抠图溢色风险）、自动补全被手臂/衣摆遮挡的躯干像素、并可输出结构化 `<g>` 矢量文件用于清晰换色/换装。
-   - 若单次拆层不足以覆盖全部 8–10 个动画关节，按标准流程分两步：① 先生成定妆参考图 → ② 附定妆参考图让 Nano Banana 3 输出**透明底标准角色拆件图谱（Character Parts Sheet）**或分批拆层，再切片落盘到 `assets/sprites/<character_id>_rig/`。
+### 2.4 Google Flow（Nano Banana 3）单图 16 帧精灵表制作流程（2026-12-15 升级）
+1. **首选工具：Google Flow（Nano Banana 3，`https://flow.google.com/`）**：
+   - Antigravity / 网页端通过 `ego-browser` 优先在 Google Flow 内以已定妆参考图（`hero_v2_idle_ref.png`）为锚点生成角色动作精灵表，不再强制走 ChatGPT；
+   - **16 帧行走标准出图法（彻底杜绝跨图抖动与跳帧）**：
+     - 侧面（`d2`）、右前 45°（`d1`）、右后 45°（`d3`）：在 Google Flow 选择 **1:1 方形画幅**，单张图直出 **`4×4` 网格（16 帧完整左右两步循环）**；左向（`d5/d6/d7`）由对应右向精确水平镜像生成；
+     - 正面（`d0`）与背面（`d4`）：因左右步严格对称，单张图直出 **`4×2` 网格（8 帧左步半周期）**，由切片脚本精确镜像补全后半周期 `f8..f15`，保证南北直线行走 100% 对称、零偏移；
+     - 所有帧经统一中心对齐、头高锁定（`69px`）与 `y=89` 贴地基准切片，输出 `walk_d{0..7}_f{0..15}.png`（共 128 张步行帧），并通过连帧动图/接触表肉眼核验无跳帧后再入库。
 2. **兼容通道：GPT 内置生图**：
    - GPT 代理可直接生图，无需调用浏览器；直出时必须附原定妆参考图并把提示词与来源存档到 `blender_assets/market_review/imagegen_prompts.md`。
-   - 若工具不支持原生透明底，则沿用洋红单色底 `#FF00FF`（遇紫/粉配色改用 `#00FF00`）+ De-spill 切片规则，确保零紫边且脚底对齐。
+3. **严禁 2D 低像素纸片骨骼旋转**：
+   - 实机已验证，对 `96×96` 像素部件做 2D 旋转会造成严重碎像素与正面/背面透视失真；若未来需要彻底脱离序列帧与换装，只允许走 **Blender 3D 真骨骼低模 + 固定像素 `SubViewport`** 方案（《Dead Cells》路线）。
 
 ### 2.5 Godot 内像素角色挂接规范
-- **贴图导入设置**：`compress/mode = Lossless`、`mipmaps/generate = false`（像素精灵与骨骼拆件禁止 VRAM 压缩与 Mipmap，否则会糊边、出色块）；
-- 必须使用 `shaders/hd2d_pixel_hero.gdshader`（`filter_nearest`、抗 TAA 1px 墨边强化 `outline_boost`、发顶/肩头微日照边缘光 `top_rim_strength` 与柔和屋檐暗部提亮 `shadow_lift = 0.16`），确保角色在日光下吃真实 3D 光影、在商铺屋檐阴影里依然清晰锐利；
+- **贴图导入设置**：`compress/mode = Lossless`、`mipmaps/generate = false`（像素精灵禁止 VRAM 压缩与 Mipmap，否则会糊边、出色块）；
+- 必须使用 `shaders/hd2d_pixel_hero.gdshader`（`filter_nearest`、`mood_tint = (0.99, 0.99, 0.98)`、抗 TAA 1px 墨边强化 `outline_boost = 0.34`、发顶微日照边缘光 `top_rim_strength = 0.075` 与柔和屋檐暗部提亮 `shadow_lift = 0.11`），确保角色既不发白发飘，在商铺屋檐阴影里依然清晰锐利；
 - 角色主体 `cast_shadow = OFF`，额外挂一个共享材质的 `SHADOWS_ONLY` 影子代理（水平朝向太阳并沿光线移 `+0.36m`），保证 360° 任何镜头角度都有立体完整影子；
 - 可控主角额外挂 `shaders/hd2d_hero_xray.gdshader`（`render_priority = 2`），在树叶/亭柱遮挡时透出青玉轮廓；
 - **本地主角与远端同门共用 `scripts/character_appearance.gd`**，改外观逻辑只改这一个文件（`player_controller.gd` 与 `remote_player.gd` 都会调它）。
-
-<a id="skeletal-pixel-rig"></a>
-### 2.6 2D 骨骼拆件 + 物理驱动 + HD-2D 像素化管线（主角新标准）
-为彻底解决纯逐帧动画帧数受限、起停生硬以及后续新增动作/换装成本高的问题，主角与自定义角色采用 **Godot 2D 骨骼拆件 + 实时像素 `SubViewport` 架构**（`scripts/pixel_skeletal_rig.gd`）：
-1. **3 朝向模块拆件（+ 自动左右镜像覆盖全部移动方向）**：
-   - 拆件目录：`assets/sprites/<character_id>_rig/<view>/`（`view ∈ {front, side, back}`），按骨骼层级拆分为独立透明 PNG（或由 SVG 栅格化）：
-     - `head.png`（头部与发髻、玉冠）
-     - `eyes_open.png` / `eyes_blink.png`（可选独立五官层，支持自然眨眼与表情）
-     - `ribbon.png`（青玉发带，拆分为多段骨骼链，由真实水平速度 + 风力驱动二阶弹簧物理甩动）
-     - `torso.png`（上身道袍与腰带核心）
-     - `robe_back.png` / `robe_front.png`（独立衣摆片，随步频、跳跃与御剑气流实时摆动）
-     - `arm_l.png` / `arm_r.png`（独立左右臂，以肩关节为枢轴连续摆臂、掐剑诀、挥手）
-     - `leg_l.png` / `leg_r.png`（独立左右腿与靴，以髋关节为枢轴连续迈步、抬膝、起跳收腿与落地压缩缓冲）
-2. **固定分辨率像素 `SubViewport` 输出**：
-   - 骨骼树运行于 `SubViewport(96×96, transparent_bg=true, disable_3d=true)`（开启 `canvas_item_default_texture_filter = NEAREST`），以完整 60–165Hz 实时驱动所有骨骼角度、落地挤压拉伸（Squash & Stretch）、眨眼与飘带物理；
-   - `SubViewport.get_texture()` 直接绑定到 3D 公告板 `hero_mat`、`hero_xray_mat` 与 `hero_shadow_caster` 的 `sprite_tex` 参数：既获得 **165Hz 丝滑连续动作与实时物理细节**，又严格锁死 96px 像素网格、1px 墨边与真实 3D 太阳投影，与场景和 NPC 100% 风格统一！
-3. **自动回退兼容**：
-   - 当某角色存在 `assets/sprites/<character_id>_rig/` 拆件包时自动启用 2D 骨骼像素管线；否则无缝回退至 `assets/sprites/<character_id>/` 序列帧或灵体光球，现有全部 NPC 与联机旧角色零破坏。
 
 ---
 

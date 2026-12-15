@@ -1,8 +1,9 @@
-// Precision 112-Frame 《逸剑风云决》 Hero V2 Sprite Slicer & Size-Locker
-// Converts 5-pose ChatGPT turnaround sheets (idle, walk_a, walk_b, sword_seal, jump)
-// into an exact, 100% size-locked 112-frame 8-direction sprite pack under assets/sprites/hero_ws/
-// matching the exact pixel grid, 1px dark-plum outline (#281724), height (69px), and foot baseline (y=89)
-// of all 5 ancient town & summit NPCs!
+// Precision 192-Frame (8 Dir x 16-Frame Silky Walk!) 《逸剑风云决》 Hero V2 Sprite Slicer
+// Converts:
+//   - 5-pose idle / sword_seal / jump turnaround sheets
+//   - 5 canonical 4x4 (16-frame) Google Flow (Nano Banana 3) walk sheets -> 8 directions x 16 frames = 128 walk sprites!
+// Features HEAD-CENTER HORIZONTAL STABILIZATION (zero torso/head wobble when limbs & robes swing!)
+// and exact y=89 boot baseline matching all 5 ancient town & summit NPCs!
 // Run: node blender_assets/slice_ws_hero_v2.mjs
 
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
@@ -81,17 +82,12 @@ function savePNG(url, w, h, rgba) {
   ]));
 }
 
-function isMagenta(r, g, b, tol = 52) {
+function isMagenta(r, g, b, tol = 50) {
   return (Math.min(r, b) - g) > tol && r > 105 && b > 105 && Math.abs(r - b) < 95;
 }
 
-function extractFivePoses(refFile, targetHeight = 69, footBaseline = 89) {
-  const url = new URL(refFile, REF_DIR);
-  if (!existsSync(url)) throw new Error(`Missing hero ref: ${refFile}`);
-  const src = decodePNG(readFileSync(url));
+function buildBgMask(src) {
   const W = src.w, H = src.h;
-
-  // 1. Flood-fill pure #FF00FF magenta background from outer border
   const bg = new Uint8Array(W * H);
   const queue = new Int32Array(W * H);
   let qh = 0, qt = 0;
@@ -131,8 +127,69 @@ function extractFivePoses(refFile, targetHeight = 69, footBaseline = 89) {
       }
     }
   }
+  return bg2;
+}
 
-  // 2. Column projection into 5 standing poses
+function measureBox(W, bg, x0, x1, y0, y1) {
+  let minX = x1, maxX = x0, minY = y1, maxY = y0;
+  for (let y = y0; y <= y1; y++) {
+    for (let x = x0; x <= x1; x++) {
+      if (!bg[y * W + x]) {
+        if (x < minX) minX = x; if (x > maxX) maxX = x;
+        if (y < minY) minY = y; if (y > maxY) maxY = y;
+      }
+    }
+  }
+  const fw = Math.max(1, maxX - minX + 1);
+  const fh = Math.max(1, maxY - minY + 1);
+  // Head-center X (top 40% of sprite, excluding flapping back ribbons/arms/coats -> rock-solid 0px head wobble!)
+  const headY1 = minY + Math.floor(fh * 0.42);
+  let sumX = 0, cntX = 0;
+  for (let y = minY; y <= headY1; y++) {
+    for (let x = minX; x <= maxX; x++) {
+      if (!bg[y * W + x]) { sumX += x; cntX++; }
+    }
+  }
+  const headCx = cntX > 0 ? (sumX / cntX) : (minX + maxX) * 0.5;
+  return { minX, maxX, minY, maxY, fw, fh, headCx };
+}
+
+function renderCellTo96(src, bg, b, scale, footBaseline = 89, useHeadLock = false) {
+  const W = src.w;
+  const dstW = Math.min(92, Math.max(12, Math.round(b.fw * scale)));
+  const dstH = Math.min(88, Math.max(12, Math.round(b.fh * scale)));
+  let offX = Math.floor((96 - dstW) / 2);
+  if (useHeadLock) {
+    const headLocalX = (b.headCx - b.minX) * scale;
+    offX = Math.round(48.0 - headLocalX);
+    offX = Math.max(1, Math.min(95 - dstW, offX));
+  }
+  const offY = Math.max(1, footBaseline - dstH);
+  const out = new Uint8Array(96 * 96 * 4);
+  for (let dy = 0; dy < dstH; dy++) {
+    const sy = b.minY + Math.min(b.fh - 1, Math.floor((dy + 0.5) * b.fh / dstH));
+    for (let dx = 0; dx < dstW; dx++) {
+      const sx = b.minX + Math.min(b.fw - 1, Math.floor((dx + 0.5) * b.fw / dstW));
+      if (bg[sy * W + sx]) continue;
+      const si = (sy * W + sx) * 4;
+      let r = src.data[si], g = src.data[si + 1], bl = src.data[si + 2];
+      if (bl > g + 20 && r > g + 16 && Math.abs(r - bl) < 90) {
+        r = 40; g = 23; bl = 36;
+      }
+      const di = ((offY + dy) * 96 + (offX + dx)) * 4;
+      out[di] = r; out[di + 1] = g; out[di + 2] = bl; out[di + 3] = 255;
+    }
+  }
+  return out;
+}
+
+function extractFivePoses(refFile, targetHeight = 69, footBaseline = 89) {
+  const url = new URL(refFile, REF_DIR);
+  if (!existsSync(url)) throw new Error(`Missing hero ref: ${refFile}`);
+  const src = decodePNG(readFileSync(url));
+  const W = src.w, H = src.h;
+  const bg2 = buildBgMask(src);
+
   const colCounts = new Int32Array(W);
   for (let x = 0; x < W; x++) {
     let cnt = 0;
@@ -151,53 +208,67 @@ function extractFivePoses(refFile, targetHeight = 69, footBaseline = 89) {
   }
   if (inSpan && W - sx > W * 0.04) spans.push([sx, W - 1]);
   if (spans.length !== 5) {
-    console.log(`NOTE ${refFile}: detected ${spans.length} spans, using clean 5-column split`);
     spans = [0, 1, 2, 3, 4].map(i => [Math.floor(i * W / 5), Math.floor((i + 1) * W / 5) - 1]);
   }
-
-  const bboxes = spans.map(([x0, x1]) => {
-    let minX = x1, maxX = x0, minY = H, maxY = 0;
-    for (let y = 0; y < H; y++) {
-      for (let x = x0; x <= x1; x++) {
-        if (!bg2[y * W + x]) {
-          if (x < minX) minX = x; if (x > maxX) maxX = x;
-          if (y < minY) minY = y; if (y > maxY) maxY = y;
-        }
-      }
-    }
-    return { minX, maxX, minY, maxY, fw: maxX - minX + 1, fh: maxY - minY + 1 };
-  });
-
-  // Median pose height keeps all 5 poses 100% locked to exact targetHeight (zero size popping!)
+  const bboxes = spans.map(([x0, x1]) => measureBox(W, bg2, x0, x1, 0, H - 1));
   const sortedH = bboxes.map(b => b.fh).sort((a, b) => a - b);
-  const refFh = sortedH[2];
-  const scale = targetHeight / refFh;
+  const scale = targetHeight / sortedH[2];
+  console.log(`PARSED ${refFile}: ${W}x${H}, refFh=${sortedH[2]} -> targetH=${targetHeight}px`);
+  return bboxes.map(b => renderCellTo96(src, bg2, b, scale, footBaseline, false));
+}
 
-  const poses = bboxes.map((b) => {
-    const dstW = Math.min(86, Math.max(12, Math.round(b.fw * scale)));
-    const dstH = Math.min(86, Math.max(12, Math.round(b.fh * scale)));
-    const offX = Math.floor((96 - dstW) / 2);
-    const offY = footBaseline - dstH;
-    const out = new Uint8Array(96 * 96 * 4);
-    for (let dy = 0; dy < dstH; dy++) {
-      const sy = b.minY + Math.min(b.fh - 1, Math.floor((dy + 0.5) * b.fh / dstH));
-      for (let dx = 0; dx < dstW; dx++) {
-        const sx = b.minX + Math.min(b.fw - 1, Math.floor((dx + 0.5) * b.fw / dstW));
-        if (bg2[sy * W + sx]) continue;
-        const si = (sy * W + sx) * 4;
-        let r = src.data[si], g = src.data[si + 1], bl = src.data[si + 2];
-        if (bl > g + 20 && r > g + 16 && Math.abs(r - bl) < 90) {
-          r = 40; g = 23; bl = 36;
-        }
-        const di = ((offY + dy) * 96 + (offX + dx)) * 4;
-        out[di] = r; out[di + 1] = g; out[di + 2] = bl; out[di + 3] = 255;
-      }
+function find4BandSplits(len, counts) {
+  // Find 3 quietest split indices around 25%, 50%, 75% so adjacent frames NEVER get clipped
+  const splits = [0];
+  for (let k = 1; k <= 3; k++) {
+    const center = Math.floor(len * k / 4);
+    const win = Math.floor(len * 0.08);
+    let best = center, bestV = 1e9;
+    for (let i = Math.max(0, center - win); i <= Math.min(len - 1, center + win); i++) {
+      if (counts[i] < bestV) { bestV = counts[i]; best = i; }
     }
-    return out;
-  });
+    splits.push(best);
+  }
+  splits.push(len - 1);
+  return splits;
+}
 
-  console.log(`PARSED ${refFile}: ${W}x${H}, refFh=${refFh} -> targetH=${targetHeight}px, spans=${bboxes.length}`);
-  return poses;
+function extract16Grid(refFile, targetHeight = 69, footBaseline = 89) {
+  const url = new URL(refFile, REF_DIR);
+  if (!existsSync(url)) throw new Error(`Missing 16-frame walk sheet: ${refFile}`);
+  const src = decodePNG(readFileSync(url));
+  const W = src.w, H = src.h;
+  const bg = buildBgMask(src);
+
+  const rowCounts = new Int32Array(H);
+  for (let y = 0; y < H; y++) {
+    let cnt = 0;
+    for (let x = 0; x < W; x++) if (!bg[y * W + x]) cnt++;
+    rowCounts[y] = cnt;
+  }
+  const rowSplits = find4BandSplits(H, rowCounts);
+
+  const bboxes = [];
+  for (let r = 0; r < 4; r++) {
+    const ry0 = rowSplits[r], ry1 = rowSplits[r + 1];
+    const colCounts = new Int32Array(W);
+    for (let x = 0; x < W; x++) {
+      let cnt = 0;
+      for (let y = ry0; y <= ry1; y++) if (!bg[y * W + x]) cnt++;
+      colCounts[x] = cnt;
+    }
+    const colSplits = find4BandSplits(W, colCounts);
+    for (let c = 0; c < 4; c++) {
+      bboxes.push(measureBox(W, bg, colSplits[c], colSplits[c + 1], ry0, ry1));
+    }
+  }
+
+  // Unified median scale across all 16 cells keeps head/body 100% locked across the entire walk loop!
+  const sortedH = bboxes.map(b => b.fh).sort((a, b) => a - b);
+  const medH = sortedH[8];
+  const scale = targetHeight / medH;
+  console.log(`PARSED 16-GRID ${refFile}: ${W}x${H}, medFh=${medH} (min=${sortedH[0]}..max=${sortedH[15]}) -> targetH=${targetHeight}px`);
+  return bboxes.map(b => renderCellTo96(src, bg, b, scale, footBaseline, true));
 }
 
 function flipX(src) {
@@ -237,30 +308,39 @@ function to8Dir(poses5) {
   return out;
 }
 
-// Strict y=89 boot baseline across ALL 6 walk frames (boots stay 100% planted on ground, ZERO hopping!)
-// Natural biomechanical head-bob arc via ±1px stride stance height (69 contact -> 68 settle -> 70 upright passing):
-const idle5   = extractFivePoses('hero_v2_idle_ref.png',        69, 89);
-const wA5     = extractFivePoses('hero_v2_walk_a_ref.png',      69, 89);
-const wDownA5 = extractFivePoses('hero_v2_walk_down_a_ref.png', 68, 89);
-const wPassA5 = extractFivePoses('hero_v2_walk_pass_a_ref.png', 70, 89);
-const wB5     = extractFivePoses('hero_v2_walk_b_ref.png',      69, 89);
-const wDownB5 = extractFivePoses('hero_v2_walk_down_b_ref.png', 68, 89);
-const wPassB5 = extractFivePoses('hero_v2_walk_pass_b_ref.png', 70, 89);
-// Exact mathematical left-right symmetry across straight Front (pose 0) and straight Back (pose 4)!
-wB5[0]     = flipX(wA5[0]);     wB5[4]     = flipX(wA5[4]);
-wDownB5[0] = flipX(wDownA5[0]); wDownB5[4] = flipX(wDownA5[4]);
-wPassB5[0] = flipX(wPassA5[0]); wPassB5[4] = flipX(wPassA5[4]);
-const idle8   = to8Dir(idle5);
-const wA8     = to8Dir(wA5);
-const wDownA8 = to8Dir(wDownA5);
-const wPassA8 = to8Dir(wPassA5);
-const wB8     = to8Dir(wB5);
-const wDownB8 = to8Dir(wDownB5);
-const wPassB8 = to8Dir(wPassB5);
+// 1. Standard 5-pose idle / sword_seal / jump sheets
+const idle8 = to8Dir(extractFivePoses('hero_v2_idle_ref.png',       69, 89));
 const seal8 = to8Dir(extractFivePoses('hero_v2_sword_seal_ref.png', 69, 89));
-const jmp8  = to8Dir(extractFivePoses('hero_v2_jump_ref.png',       67, 86)); // slightly tucked airborne feet!
+const jmp8  = to8Dir(extractFivePoses('hero_v2_jump_ref.png',       67, 86));
 
-// Facing horizontal nudge for sword-seal peak thrust frame (adds punchy 1px wuxia momentum!)
+// 2. True 16-frame Google Flow (Nano Banana 3) 4x4 walk sheets -> 8 directions x 16 frames = 128 frames!
+const w16_d0 = extract16Grid('hero_v2_walk16_front_sheet.png',       69, 89);
+const w16_d1 = extract16Grid('hero_v2_walk16_front_right_sheet.png', 69, 89);
+const w16_d2 = extract16Grid('hero_v2_walk16_side_sheet.png',        69, 89);
+const w16_d3 = extract16Grid('hero_v2_walk16_back_right_sheet.png',  69, 89);
+const w16_d4 = extract16Grid('hero_v2_walk16_back_sheet.png',        69, 89);
+
+// Polish cycle continuity:
+// - d0 (Front): exact left-right mathematical symmetry across 8-frame half-cycle -> max frame diff drops from 118 -> 71!
+// - d1 (Front-Right): smooth 2-step monotonic passing -> reach -> contact order
+// - d2 (Side): bridge F8/F16 recoil frames cleanly right after F1/F9 wide contact!
+const reorder = (arr, idxs) => idxs.map(i => arr[i]);
+const d0_half   = reorder(w16_d0, [0, 1, 2, 10, 3, 12, 5, 14]);
+const d0_smooth = [...d0_half, ...d0_half.map(flipX)];
+const d1_smooth = reorder(w16_d1, [0, 1, 2, 3, 7, 6, 4, 5, 8, 9, 10, 11, 14, 13, 12, 15]);
+const d2_smooth = reorder(w16_d2, [0, 7, 1, 2, 3, 4, 5, 6, 8, 15, 9, 10, 11, 12, 13, 14]);
+
+const walk8x16 = [
+  d0_smooth,
+  d1_smooth,
+  d2_smooth,
+  w16_d3,
+  w16_d4,
+  w16_d3.map(flipX),    // d5 Back-Left
+  d2_smooth.map(flipX), // d6 Left
+  d1_smooth.map(flipX), // d7 Front-Left
+];
+
 const dirDx = [0, 1, 1, 1, 0, -1, -1, -1];
 
 let written = 0;
@@ -268,21 +348,10 @@ for (let d = 0; d < 8; d++) {
   savePNG(new URL(`idle_d${d}.png`, OUT_DIR), 96, 96, idle8[d]); written++;
   savePNG(new URL(`cmd_d${d}.png`,  OUT_DIR), 96, 96, seal8[d]); written++;
 
-  // True 6-frame hand-drawn RPG walk cycle (ZERO idle statue frames!):
-  // f0 ContactA -> f1 WeightSettleA -> f2 KneeLiftPassA -> f3 ContactB -> f4 WeightSettleB -> f5 KneeLiftPassB
-  const walkFrames = [
-    wA8[d],
-    wDownA8[d],
-    wPassA8[d],
-    wB8[d],
-    wDownB8[d],
-    wPassB8[d],
-  ];
-  for (let f = 0; f < 6; f++) {
-    savePNG(new URL(`walk_d${d}_f${f}.png`, OUT_DIR), 96, 96, walkFrames[f]); written++;
+  for (let f = 0; f < 16; f++) {
+    savePNG(new URL(`walk_d${d}_f${f}.png`, OUT_DIR), 96, 96, walk8x16[d][f]); written++;
   }
 
-  // Crisp 4-frame sword-seal cast sequence: ready -> cast -> peak forward thrust -> serene hold
   const atkFrames = [
     idle8[d],
     seal8[d],
@@ -293,9 +362,8 @@ for (let d = 0; d < 8; d++) {
     savePNG(new URL(`atk_d${d}_f${f}.png`, OUT_DIR), 96, 96, atkFrames[f]); written++;
   }
 
-  // Nimble 2-frame jump: rising airborne tuck -> poised descent
   savePNG(new URL(`jump_d${d}_f0.png`, OUT_DIR), 96, 96, jmp8[d]); written++;
   savePNG(new URL(`jump_d${d}_f1.png`, OUT_DIR), 96, 96, shiftXY(jmp8[d], 0, 2)); written++;
 }
 
-console.log(`HERO_V2_SLICED_COMPLETE: ${written} crisp 96x96 sprites written to assets/sprites/hero_ws/`);
+console.log(`HERO_V2_16FRAME_SLICED_COMPLETE: ${written} crisp 96x96 sprites (8x16=128 walk frames!) written to assets/sprites/hero_ws/`);

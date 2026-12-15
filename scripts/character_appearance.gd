@@ -35,11 +35,17 @@ static func load_sprite_pack(character_id: String) -> Dictionary:
 	var cmd_arr: Array[Texture2D] = []
 	var atk_arr: Array = []
 	var jump_arr: Array = []
+	# Auto-detect walk cycle length (supports 16-frame silky walk, 8-frame, or legacy 6-frame packs!)
+	var walk_len := 6
+	if ResourceLoader.exists("res://assets/sprites/%s/walk_d0_f15.png" % cid):
+		walk_len = 16
+	elif ResourceLoader.exists("res://assets/sprites/%s/walk_d0_f7.png" % cid):
+		walk_len = 8
 	for d in range(8):
 		var it: Texture2D = load("res://assets/sprites/%s/idle_d%d.png" % [cid, d])
 		idle_arr.append(it)
 		var wf: Array[Texture2D] = []
-		for f in range(6):
+		for f in range(walk_len):
 			var p := "res://assets/sprites/%s/walk_d%d_f%d.png" % [cid, d, f]
 			var t: Texture2D = load(p) if ResourceLoader.exists(p) else it
 			wf.append(t if t != null else it)

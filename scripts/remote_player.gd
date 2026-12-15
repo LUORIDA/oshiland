@@ -31,9 +31,6 @@ var _local_cmd: Array[Texture2D] = []
 var _local_atk: Array = []
 var _local_jump: Array = []
 var cast_elapsed: float = 0.0
-var _rig_script: Script = null
-var skeletal_rig: Node = null
-var use_skeletal_rig: bool = false
 
 # Network target state (smoothly interpolated at 60~165Hz)
 var target_pos: Vector3 = Vector3(2.2, 0.02, 0.8)
@@ -85,12 +82,14 @@ static func _ensure_shared_assets() -> void:
 	_cached_idle.clear()
 	_cached_walk.clear()
 	_cached_cmd.clear()
+	var wlen := 16 if ResourceLoader.exists("res://assets/sprites/hero_ws/walk_d0_f15.png") else 6
 	for d in range(8):
 		var it: Texture2D = load("res://assets/sprites/hero_ws/idle_d%d.png" % d)
 		_cached_idle.append(it)
 		var wf: Array[Texture2D] = []
-		for f in range(6):
-			var t: Texture2D = load("res://assets/sprites/hero_ws/walk_d%d_f%d.png" % [d, f])
+		for f in range(wlen):
+			var p := "res://assets/sprites/hero_ws/walk_d%d_f%d.png" % [d, f]
+			var t: Texture2D = load(p) if ResourceLoader.exists(p) else it
 			wf.append(t if t != null else it)
 		_cached_walk.append(wf)
 		var ct: Texture2D = load("res://assets/sprites/hero_ws/cmd_d%d.png" % d)
@@ -133,10 +132,6 @@ func set_character_appearance(cid: String, orb_hex: String = "#66e6ff") -> void:
 		app.update_spirit_orb_color(spirit_orb_visual, tint)
 
 	if is_orb_character:
-		use_skeletal_rig = false
-		if skeletal_rig != null and is_instance_valid(skeletal_rig):
-			skeletal_rig.queue_free()
-			skeletal_rig = null
 		spirit_orb_visual.visible = true
 		if hero_quad: hero_quad.visible = false
 		if hero_shadow_caster: hero_shadow_caster.visible = false
@@ -149,36 +144,12 @@ func set_character_appearance(cid: String, orb_hex: String = "#66e6ff") -> void:
 		_local_cmd = pack["cmd"]
 		_local_atk = pack.get("atk", [])
 		_local_jump = pack.get("jump", [])
-		_setup_skeletal_rig_if_available(character_id)
 		if hero_quad: hero_quad.visible = true
 		if hero_shadow_caster: hero_shadow_caster.visible = true
 		if name_label:
 			name_label.modulate = Color(0.96, 0.95, 0.86, 0.95)
 		last_tex_key = ""
 		_update_sprite(true)
-
-func _setup_skeletal_rig_if_available(cid: String) -> void:
-	if skeletal_rig != null and is_instance_valid(skeletal_rig):
-		skeletal_rig.queue_free()
-		skeletal_rig = null
-	use_skeletal_rig = false
-	if DisplayServer.get_name() == "headless":
-		return
-	if _rig_script == null:
-		_rig_script = load("res://scripts/pixel_skeletal_rig.gd")
-	if _rig_script == null:
-		return
-	var rig: Node = _rig_script.new()
-	add_child(rig)
-	if rig.setup(cid):
-		skeletal_rig = rig
-		use_skeletal_rig = true
-		var vtex: Texture2D = rig.get_viewport_texture()
-		if vtex != null and hero_mat != null:
-			hero_mat.set_shader_parameter("sprite_tex", vtex)
-			hero_mat.set_shader_parameter("wind_amount", 0.0)
-	else:
-		rig.queue_free()
 
 func show_chat_bubble(msg: String) -> void:
 	if chat_bubble_label == null:
@@ -521,7 +492,6 @@ func _update_sprite(force: bool) -> void:
 			contact_shadow_mat.set_shader_parameter("shadow_opacity", lerpf(0.45, 0.16, air_t))
 
 	var dir_idx := 3
-	var rel_ang := deg_to_rad(132.0)
 	if cam != null:
 		var cam_fwd_xz := Vector2(-cam.global_transform.basis.z.x, -cam.global_transform.basis.z.z)
 		if cam_fwd_xz.length() > 0.001:
@@ -529,30 +499,8 @@ func _update_sprite(force: bool) -> void:
 			var cam_right_xz := Vector2(cam.global_transform.basis.x.x, cam.global_transform.basis.x.z).normalized()
 			var to_cam_xz := -cam_fwd_xz
 			var hero_fwd_xz := Vector2(sin(hero_yaw), cos(hero_yaw))
-			rel_ang = atan2(hero_fwd_xz.dot(cam_right_xz), hero_fwd_xz.dot(to_cam_xz))
+			var rel_ang := atan2(hero_fwd_xz.dot(cam_right_xz), hero_fwd_xz.dot(to_cam_xz))
 			dir_idx = posmod(int(round(rel_ang / (TAU / 8.0))), 8)
-
-	if use_skeletal_rig and skeletal_rig != null and is_instance_valid(skeletal_rig):
-		if force:
-			var vtex: Texture2D = skeletal_rig.get_viewport_texture()
-			if vtex != null:
-				hero_mat.set_shader_parameter("sprite_tex", vtex)
-		hero_mat.set_shader_parameter("wind_amount", 0.0)
-		var est_hspd := Vector2(velocity_est.x, velocity_est.z).length()
-		if is_walking and est_hspd < 1.8:
-			est_hspd = 3.8
-		skeletal_rig.update_rig(
-			get_process_delta_time(),
-			rel_ang,
-			est_hspd if is_walking else 0.0,
-			velocity_est.y,
-			is_on_floor_net,
-			is_flying,
-			cast_anim_timer > 0.0,
-			clampf(cast_elapsed / 0.34, 0.0, 1.0),
-			force
-		)
-		return
 
 	var idle_src: Array = _local_idle if _local_idle.size() == 8 else _cached_idle
 	var walk_src: Array = _local_walk if _local_walk.size() == 8 else _cached_walk
@@ -576,9 +524,11 @@ func _update_sprite(force: bool) -> void:
 		var jf := 0 if velocity_est.y >= -0.6 else 1
 		state_tag = "jump_%d" % jf
 		tex = _local_jump[dir_idx][jf]
-	elif walk_frame_idx >= 0 and walk_frame_idx < 6:
-		state_tag = "walk_%d" % walk_frame_idx
-		tex = walk_src[dir_idx][walk_frame_idx]
+	elif walk_frame_idx >= 0 and walk_src.size() == 8 and (walk_src[dir_idx] as Array).size() > 0:
+		var wf_arr: Array = walk_src[dir_idx]
+		var wf_i: int = walk_frame_idx % wf_arr.size()
+		state_tag = "walk_%d" % wf_i
+		tex = wf_arr[wf_i]
 
 	var key := "%s_%d" % [state_tag, dir_idx]
 	if force or key != last_tex_key:

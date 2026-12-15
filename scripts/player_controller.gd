@@ -63,9 +63,6 @@ var character_id: String = "hero_ws"
 var orb_color_hex: String = "#66e6ff"
 var is_orb_character := false
 var _appearance_script: Script = null
-var _rig_script: Script = null
-var skeletal_rig: Node = null
-var use_skeletal_rig := false
 var key_sun_light: DirectionalLight3D
 
 func _app() -> Script:
@@ -144,10 +141,6 @@ func set_character_appearance(cid: String, orb_hex: String = "#66e6ff") -> void:
 		app.update_spirit_orb_color(spirit_orb_visual, tint)
 
 	if is_orb_character:
-		use_skeletal_rig = false
-		if skeletal_rig != null and is_instance_valid(skeletal_rig):
-			skeletal_rig.queue_free()
-			skeletal_rig = null
 		spirit_orb_visual.visible = true
 		if hero_quad: hero_quad.visible = false
 		if hero_xray_quad: hero_xray_quad.visible = false
@@ -159,38 +152,11 @@ func set_character_appearance(cid: String, orb_hex: String = "#66e6ff") -> void:
 		cmd_frames = pack["cmd"]
 		atk_frames = pack.get("atk", [])
 		jump_frames = pack.get("jump", [])
-		_setup_skeletal_rig_if_available(character_id)
 		if hero_quad: hero_quad.visible = true
 		if hero_xray_quad: hero_xray_quad.visible = true
 		if hero_shadow_caster: hero_shadow_caster.visible = true
 		last_tex_key = ""
 		_update_hero_sprite(true)
-
-func _setup_skeletal_rig_if_available(cid: String) -> void:
-	if skeletal_rig != null and is_instance_valid(skeletal_rig):
-		skeletal_rig.queue_free()
-		skeletal_rig = null
-	use_skeletal_rig = false
-	if DisplayServer.get_name() == "headless":
-		return
-	if _rig_script == null:
-		_rig_script = load("res://scripts/pixel_skeletal_rig.gd")
-	if _rig_script == null:
-		return
-	var rig: Node = _rig_script.new()
-	add_child(rig)
-	if rig.setup(cid):
-		skeletal_rig = rig
-		use_skeletal_rig = true
-		var vtex: Texture2D = rig.get_viewport_texture()
-		if vtex != null and hero_mat != null:
-			hero_mat.set_shader_parameter("sprite_tex", vtex)
-			hero_mat.set_shader_parameter("wind_amount", 0.0)
-			if hero_xray_mat != null:
-				hero_xray_mat.set_shader_parameter("sprite_tex", vtex)
-				hero_xray_mat.set_shader_parameter("wind_amount", 0.0)
-	else:
-		rig.queue_free()
 
 func show_chat_bubble(msg: String) -> void:
 	if chat_bubble_label == null:
@@ -205,13 +171,15 @@ func _load_ws_hero_sprites() -> void:
 	idle_frames.clear()
 	walk_frames.clear()
 	cmd_frames.clear()
+	var wlen := 16 if ResourceLoader.exists("res://assets/sprites/hero_ws/walk_d0_f15.png") else 6
 	for d in range(8):
 		var it: Texture2D = load("res://assets/sprites/hero_ws/idle_d%d.png" % d)
 		idle_frames.append(it)
 
 		var wf: Array[Texture2D] = []
-		for f in range(6):
-			var t: Texture2D = load("res://assets/sprites/hero_ws/walk_d%d_f%d.png" % [d, f])
+		for f in range(wlen):
+			var p := "res://assets/sprites/hero_ws/walk_d%d_f%d.png" % [d, f]
+			var t: Texture2D = load(p) if ResourceLoader.exists(p) else it
 			wf.append(t if t != null else it)
 		walk_frames.append(wf)
 
@@ -840,18 +808,6 @@ func _update_hero_sprite(force: bool) -> void:
 	var dir_idx := _compute_dir_idx()
 	current_dir_idx = dir_idx
 
-	# When real-time 2D Skeletal Pixel Rig is active, bind live SubViewport texture & skip discrete PNG swaps!
-	if use_skeletal_rig and skeletal_rig != null and is_instance_valid(skeletal_rig):
-		if force:
-			var vtex: Texture2D = skeletal_rig.get_viewport_texture()
-			if vtex != null:
-				hero_mat.set_shader_parameter("sprite_tex", vtex)
-				if hero_xray_mat != null:
-					hero_xray_mat.set_shader_parameter("sprite_tex", vtex)
-			var hspd0 := Vector2(velocity.x, velocity.z).length()
-			skeletal_rig.update_rig(0.016, _compute_rel_camera_angle(), hspd0, velocity.y, is_on_floor(), is_flying, cast_anim_timer > 0.0, clampf(cast_elapsed / ATTACK_ANIM_DUR, 0.0, 1.0), true)
-		return
-
 	var state_tag := "idle"
 	var tex: Texture2D = idle_frames[dir_idx]
 	if is_flying:
@@ -873,9 +829,11 @@ func _update_hero_sprite(force: bool) -> void:
 	elif jump_anim_idx >= 0 and jump_frames.size() == 8:
 		state_tag = "jump_%d" % jump_anim_idx
 		tex = jump_frames[dir_idx][jump_anim_idx]
-	elif walk_frame_idx >= 0:
-		state_tag = "walk_%d" % walk_frame_idx
-		tex = walk_frames[dir_idx][walk_frame_idx]
+	elif walk_frame_idx >= 0 and walk_frames.size() == 8 and (walk_frames[dir_idx] as Array).size() > 0:
+		var wf_arr: Array = walk_frames[dir_idx]
+		var wf_i: int = walk_frame_idx % wf_arr.size()
+		state_tag = "walk_%d" % wf_i
+		tex = wf_arr[wf_i]
 
 	var key := "%s_%d" % [state_tag, dir_idx]
 	if force or key != last_tex_key:
@@ -912,18 +870,21 @@ func _animate_hero(delta: float, move_amt: float) -> void:
 		contact_shadow.visible = true
 		contact_shadow_mat.set_shader_parameter("shadow_opacity", 0.45)
 	elif move_amt > 0.08 or hspeed > 1.35:
-		# TRUE 6-FRAME DISTANCE-LOCKED WALK CYCLE (ContactA -> SettleA -> KneeLiftA -> ContactB -> SettleB -> KneeLiftB):
-		# Advances strictly by real horizontal meters traveled (0.34m/frame -> 12.5 FPS silky stride, zero foot-slip!).
+		# DISTANCE-LOCKED SILKY WALK CYCLE (auto-adapts to 16-frame / 8-frame / 6-frame sprite packs!):
+		# Full Left+Right stride cycle = 2.40m (16 frames -> 0.15m/frame ~24-28 FPS cinema-grade fluidity, ZERO foot slip!).
+		var cycle_len: int = (walk_frames[0] as Array).size() if (walk_frames.size() > 0 and (walk_frames[0] as Array).size() > 0) else 6
+		var half_len: int = maxi(1, cycle_len / 2)
+		var meters_per_cycle: float = 2.56 if cycle_len >= 12 else 2.04
+		var meters_per_frame: float = meters_per_cycle / float(cycle_len)
 		if walk_frame_idx < 0:
 			if walk_stop_timer < 0.35:
-				walk_start_half = 3 - walk_start_half
+				walk_start_half = half_len - walk_start_half
 			else:
 				walk_start_half = 0
 			walk_anim_time = float(walk_start_half)
 		walk_stop_timer = 0.0
-		walk_anim_time += (maxf(hspeed, 1.4) * delta) / 0.34
-		walk_frame_idx = int(floor(walk_anim_time)) % 6
-		# Keep boots firmly planted on flagstones (vertical stride arc lives strictly on the pixel grid!)
+		walk_anim_time += (maxf(hspeed, 1.4) * delta) / meters_per_frame
+		walk_frame_idx = int(floor(walk_anim_time)) % cycle_len
 		hover = 0.0
 		hero_mat.set_shader_parameter("wind_amount", 0.004)
 		hero_mat.set_shader_parameter("wind_speed", 3.6)
@@ -940,20 +901,6 @@ func _animate_hero(delta: float, move_amt: float) -> void:
 		contact_shadow_mat.set_shader_parameter("shadow_opacity", 0.48)
 
 	hero_mat.set_shader_parameter("hover_bob", hover)
-	if use_skeletal_rig and skeletal_rig != null and is_instance_valid(skeletal_rig):
-		# Real-time 165Hz continuous 2D skeletal gait + physics ribbon & coat hem (disable legacy UV shear!)
-		hero_mat.set_shader_parameter("wind_amount", 0.0)
-		skeletal_rig.update_rig(
-			delta,
-			_compute_rel_camera_angle(),
-			hspeed,
-			velocity.y,
-			is_on_floor(),
-			is_flying,
-			cast_anim_timer > 0.0,
-			clampf(cast_elapsed / ATTACK_ANIM_DUR, 0.0, 1.0),
-			false
-		)
 	if hero_xray_mat != null:
 		hero_xray_mat.set_shader_parameter("hover_bob", hover)
 		hero_xray_mat.set_shader_parameter("wind_amount", hero_mat.get_shader_parameter("wind_amount"))

@@ -6,14 +6,14 @@ render_mode blend_mix, depth_draw_opaque, cull_disabled, diffuse_burley, specula
 // - Delicate inner-top daylight rim separation + gentle shadow-floor bounce so characters stay crystal clear under shop eaves
 // - Full genuine 3D directional sunlight, shadows & lantern light integration (zero neon sticker washout)
 uniform sampler2D sprite_tex : source_color, filter_nearest, repeat_disable;
-uniform vec4 mood_tint : source_color = vec4(1.06, 1.04, 1.01, 1.0);
+uniform vec4 mood_tint : source_color = vec4(0.99, 0.99, 0.98, 1.0);
 uniform float wind_amount = 0.004;
 uniform float wind_speed = 2.4;
 uniform float breath = 0.0;
 uniform float hover_bob = 0.0;
-uniform float shadow_lift = 0.16;
+uniform float shadow_lift = 0.11;
 uniform float outline_boost = 0.34;
-uniform float top_rim_strength = 0.09;
+uniform float top_rim_strength = 0.075;
 
 void vertex() {
 	VERTEX.y += hover_bob + breath * sin(TIME * 2.5) * max(VERTEX.y, 0.0);

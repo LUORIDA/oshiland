@@ -1,5 +1,5 @@
 {
-    "version":  25,
+    "version":  26,
     "min_base_version":  1,
     "asset_hashes":  {
                          "res://assets/art/cultivator_hd.svg":  "d98127cacddf991fc64ab009515c7bf82ce492948cc80fc113be8ed2aac92109",
@@ -222,6 +222,31 @@
                          "res://assets/sprites/hero_ws/walk_d7_f3.png":  "2b051ef3128a350a4bfc5970759f946157290846ec0fa816591670499751fcc1",
                          "res://assets/sprites/hero_ws/walk_d7_f4.png":  "2d8edd12cd0f7f058445a6bdbdd1c9f85cf9e52ba77b9a8ae6a0614a7afe0756",
                          "res://assets/sprites/hero_ws/walk_d7_f5.png":  "81f8b6c156ed38ec3d7cefa8cd6f3dbbebb60f53eb1ee6cea287d7e3a0013778",
+                         "res://assets/sprites/hero_ws_rig/back/arm_l.png":  "584a957a6bb05a0037b0b052dd3930454c4bd3e3792e8ed84006f6a25da9556f",
+                         "res://assets/sprites/hero_ws_rig/back/arm_r.png":  "2f99dd960c9bf63915a5cd9c6f376f1141487f0dddf84385f1c209a9ea8297ec",
+                         "res://assets/sprites/hero_ws_rig/back/head.png":  "6956c70e94b51171619e5c9a6393cd6b1dc8b097aa3e3e8ce30f36b1213f379f",
+                         "res://assets/sprites/hero_ws_rig/back/leg_l.png":  "53959660ea82dc82152b63a656087e9b77c84bed9a2bc05be023a49faf66588e",
+                         "res://assets/sprites/hero_ws_rig/back/leg_r.png":  "8aa170a4da7e2cfff627773748da855a05f3ae4c4f598de52f4b49c0aae9cee9",
+                         "res://assets/sprites/hero_ws_rig/back/ribbon.png":  "0d6603929240a5bea0705610cd53ff17cf94722edefc22ff2b6b1d61b4d24bc2",
+                         "res://assets/sprites/hero_ws_rig/back/robe.png":  "309147d98447dcf7a00a325afb0ec7359a061347bcf9791f3e2b32e0b6265738",
+                         "res://assets/sprites/hero_ws_rig/back/torso.png":  "02f93d9272f374f12f4a1e16b365adbfd3e143e74d6311c62f21ac9d89c15b1f",
+                         "res://assets/sprites/hero_ws_rig/front/arm_l.png":  "06758c387feaef0786736a16bfbd8a70eb3d1b7aeebbd6489ec80f23e2196f0e",
+                         "res://assets/sprites/hero_ws_rig/front/arm_r.png":  "d51a75c3a091475dbebd413c8d5fc09a650d4ad5cc4c873dfc02cc1ebba88df8",
+                         "res://assets/sprites/hero_ws_rig/front/head.png":  "407365a2ec7913c93eb8bed6ae5cbb9d55bde47d8fc0bbaf1d68fdcda8a631cd",
+                         "res://assets/sprites/hero_ws_rig/front/leg_l.png":  "e389ac993bc7dbe9c118f2059f2e589c099a87276a4c29810f32fe30e605247e",
+                         "res://assets/sprites/hero_ws_rig/front/leg_r.png":  "7afe88eabbd38f6cb09629fb0dc1815efd9ab0d3f51ca5a57841f2f8ed1c38dc",
+                         "res://assets/sprites/hero_ws_rig/front/robe_l.png":  "946a13f85214204adc285e21d9714d1c2a8856e5dce6ebcad7e2217161a16b7b",
+                         "res://assets/sprites/hero_ws_rig/front/robe_r.png":  "c7faf7c7dcdf567afdac5820437594982e91196277765c60b0754e15c5ef728a",
+                         "res://assets/sprites/hero_ws_rig/front/torso.png":  "231630338320db19c3b8dc00e9964781225426b2ae3de6905cdd07a65160d15e",
+                         "res://assets/sprites/hero_ws_rig/rig_meta.json":  "f96de7875db92d8cfd7e07759717389d75f1d3737c5c344aec1fed74b51d7a1b",
+                         "res://assets/sprites/hero_ws_rig/side/arm_far.png":  "c0f69e5c9489ebf6f1c74ad0c0c9b79d8f624ccb716990f24cb020a93be45679",
+                         "res://assets/sprites/hero_ws_rig/side/arm_near.png":  "9f0b1ccc3dd2c6cd31dc1c970ff1d62ee93c579ac4d341c4d5bf6e6f700f762b",
+                         "res://assets/sprites/hero_ws_rig/side/head.png":  "a89b54e79c660c8105f9cf48adeac473288d6f294e8a5bdb40e03eef07f163e1",
+                         "res://assets/sprites/hero_ws_rig/side/leg_far.png":  "23c0454b27ff299f285015b8a32b0e00d7623977ba9fc5f63aeefb32d0807065",
+                         "res://assets/sprites/hero_ws_rig/side/leg_near.png":  "36a58349c126f925e05d63e2c5d13977e99cd2fced3b91cab2b9d1fd19b9d745",
+                         "res://assets/sprites/hero_ws_rig/side/ribbon.png":  "025dd1443606b1b97a314565adf90d190567d3a0daa97f8a68d773a8da9ebc55",
+                         "res://assets/sprites/hero_ws_rig/side/robe.png":  "df9c85b54cbc2749e8c343659abb80e50fffb3a237ca8b82afe1cf9a413ec5fe",
+                         "res://assets/sprites/hero_ws_rig/side/torso.png":  "56213adbebf1ccc4bb42514f5fb588f17281a27251f8d34440b510a4ff43343e",
                          "res://assets/sprites/market_grower/idle_d0.png":  "94d7ce26aca1c244de029686a1e90e7bd209f1283d74fa7ab4668cece1cdc2ee",
                          "res://assets/sprites/market_grower/idle_d1.png":  "5b7e9e255971e882f930615ca653cbfac92aa09e25811abc2e938be4d4de6826",
                          "res://assets/sprites/market_grower/idle_d2.png":  "df610f5c1dc131cb4107870b522d8b0bf60e23e2ced9543cd46a32093174538e",
@@ -417,6 +442,13 @@
                               "url":  "patches/assets_v25.pck",
                               "sha256":  "6f1536ca5e64779d98f26b66886daa8e6939420916d78778bd6a20bbc5a1cfda",
                               "size":  229380
+                          },
+                          {
+                              "id":  "assets_v26",
+                              "file":  "assets_v26.pck",
+                              "url":  "patches/assets_v26.pck",
+                              "sha256":  "5848fe180dcd59721a1d3ab73de37691f96f77cad3ba3612c1105b206da0be0b",
+                              "size":  50456
                           }
                       ]
 }

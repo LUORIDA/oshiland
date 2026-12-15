@@ -117,8 +117,10 @@ Pixel Landscape 16-bit style modular low ancient-town street parapet planter wit
   - **Sword-Seal / Flight (`hero_v2_sword_seal_ref.png`)**: `https://chatgpt.com/c/6b1f9d8b-4cac-83ee-9ee5-8d93c184b00b`
   - **Light-Footed Jump (`hero_v2_jump_ref.png`)**: `https://chatgpt.com/c/6b1f9d90-c7e8-83ec-b575-a63296b7a59f`
 
-## hero_rig_{side,front,back}_parts.png (Google Flow / Nano Banana 3 — 2D Skeletal Rig Modular Parts)
-- Reference Anchor: `assets/refs/hero_v2_idle_ref.png` -> 24 separated transparent skeletal rig parts sliced via `blender_assets/slice_ws_hero_rig.mjs` into `assets/sprites/hero_ws_rig/{side,front,back}/`:
-  - **Side 8-Part Kit (`hero_rig_side_parts.png`, 2720x1530)**: `https://flow.google.com/project/8f338408-5a7f-4a3e-abdc-fd14171c2b8f`
-  - **Front 8-Part Kit (`hero_rig_front_parts.png`, 2720x1530)**: `https://flow.google.com/project/df1351d5-a5c9-4a42-a4a8-4c13dc9a1763`
-  - **Back 8-Part Kit (`hero_rig_back_parts.png`, 2720x1530)**: `https://flow.google.com/project/ba8a2d08-4764-476c-b6c8-6d6ac24b5674`
+## hero_v2_walk16_{front,front_right,side,back_right,back}_sheet.png (Google Flow / Nano Banana 3 — True 8x16=128-Frame Silky Walk Cycle)
+- Reference Anchor: `assets/refs/hero_v2_idle_ref.png` -> 5 canonical `2048x2048` 4x4 (16-frame) walk sheets sliced with head-center stabilization (`y=89` boot baseline) via `blender_assets/slice_ws_hero_v2.mjs` into `assets/sprites/hero_ws/walk_d{0..7}_f{0..15}.png`:
+  - **Front (`d0`)**: `https://flow.google.com/project/b81863ea-4abc-4240-98cc-94458b14799c`
+  - **Front-Right 3/4 (`d1`, mirrored to `d7`)**: `https://flow.google.com/project/dfee57ea-f0c4-42b2-a27a-246d2ca535a6`
+  - **Right Side (`d2`, mirrored to `d6`)**: `https://flow.google.com/project/d74f2f19-57ab-4ca7-8b4e-92a7d3d4be43`
+  - **Back-Right 3/4 (`d3`, mirrored to `d5`)**: `https://flow.google.com/project/65197c4e-f7c5-4dfe-bcdf-3eb2523276f7`
+  - **Back (`d4`)**: `https://flow.google.com/project/200f0016-6254-425d-a064-adb98c2c3527`
