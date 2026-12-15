@@ -116,3 +116,9 @@ Pixel Landscape 16-bit style modular low ancient-town street parapet planter wit
   - **Walk Knee-Lift Passing B (`hero_v2_walk_pass_b_ref.png`)**: `https://chatgpt.com/c/6b1fa6ca-faa0-83ee-8f0f-9da2a5065333`
   - **Sword-Seal / Flight (`hero_v2_sword_seal_ref.png`)**: `https://chatgpt.com/c/6b1f9d8b-4cac-83ee-9ee5-8d93c184b00b`
   - **Light-Footed Jump (`hero_v2_jump_ref.png`)**: `https://chatgpt.com/c/6b1f9d90-c7e8-83ec-b575-a63296b7a59f`
+
+## hero_rig_{side,front,back}_parts.png (Google Flow / Nano Banana 3 — 2D Skeletal Rig Modular Parts)
+- Reference Anchor: `assets/refs/hero_v2_idle_ref.png` -> 24 separated transparent skeletal rig parts sliced via `blender_assets/slice_ws_hero_rig.mjs` into `assets/sprites/hero_ws_rig/{side,front,back}/`:
+  - **Side 8-Part Kit (`hero_rig_side_parts.png`, 2720x1530)**: `https://flow.google.com/project/8f338408-5a7f-4a3e-abdc-fd14171c2b8f`
+  - **Front 8-Part Kit (`hero_rig_front_parts.png`, 2720x1530)**: `https://flow.google.com/project/df1351d5-a5c9-4a42-a4a8-4c13dc9a1763`
+  - **Back 8-Part Kit (`hero_rig_back_parts.png`, 2720x1530)**: `https://flow.google.com/project/ba8a2d08-4764-476c-b6c8-6d6ac24b5674`

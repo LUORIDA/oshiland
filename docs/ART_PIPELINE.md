@@ -81,8 +81,8 @@
 ### 2.1 画幅、比例与风格标准
 | 规范项 | 标准值 | 说明 |
 |---|---|---|
-| 单帧分辨率 | **`96 × 96 px`** PNG（RGBA） | 与主角 `assets/sprites/hero_ws/` 保持一致，避免不同角色像素颗粒大小不统一 |
-| 世界面片尺寸 | `QuadMesh(1.58m, 1.58m)`，`center_offset.y = 0.76m` | 人物实际视觉身高约 **`1.35m`**，靴底严格贴地 `Y = 0.0` |
+| 单帧 / 视口分辨率 | **`96 × 96 px`**（静态帧）或 **`128 × 128 px`**（骨骼像素 `SubViewport`） | 保持统一像素密度与 1px 深梅墨轮廓，避免不同角色颗粒粗细不一 |
+| 世界面片尺寸 | `QuadMesh(1.88m, 1.88m)`，`center_offset.y = 0.80m` | 人物实际视觉身高约 **`1.35m`**，靴底严格贴地 `Y = 0.0`（主角、联机队友与全部 NPC 统一） |
 | 头身比与画风 | **`1 : 2.2 ~ 1 : 2.5`**（《逸剑》Q 版武侠点阵） | 手绘点阵质感、深棕/深灰细描边（避免厚重纯黑硬框），衣袂配色克制雅致 |
 | 方向与帧数（主角） | **8 方向** ×（`1` 待机 + `6` 行走 + `1` 剑诀 + `4` 攻击 + `2` 跳跃）= **112 帧** | 非待机帧有回退链，见 2.2 |
 | 御剑飞行姿态 | **复用 `cmd_d*` 剑诀帧**（`player_controller.gd` 飞行时直接取 `cmd_frames`） | 没有独立飞行帧；若要新增 `fly_*` 动作，须先改 `character_appearance.gd` 加载与回退逻辑，再更新本表 |
@@ -145,25 +145,39 @@
 4. **贴图内光影**：角色会实时吃 3D 太阳光（暖金；地面锁定视角 `yaw = -16°` 下，光从镜头身后的左上方斜照进画面），因此贴图只允许 **2~3 阶弱明暗**，假定受光方向为**左上**，禁止画强烈高光、投影、环境色反光或脚下阴影（影子由 3D 阴影代理生成）。
 
 
-### 2.4 ChatGPT 出图流程与防跑偏铁律
-1. **GPT 可直接生图**，无需调用浏览器。直出时保存参考图和提示词，续作附原图，保持造型、色板、比例和像素密度。主角续画仍遵循下方原会话要求。
-   - 主角续画新动作时，**必须回到原会话** `assets/refs/hero_ws_chatgpt_url.txt`（`https://chatgpt.com/c/6b1776e8-f9dc-83ec-a649-ee8841a59598`），严禁新开空白会话；
-   - 使用网页版新增 NPC（如长老、弟子、反派）时，先新开一个专属对话并立刻把 URL 存为 `assets/refs/<npc_id>_chatgpt_url.txt`，该角色的所有方向/动作都在同一对话中追问完成。
-2. **抠图底色 Prompt 必写条款**：
-   - 默认背景强制指定 **纯洋红单色背景 `#FF00FF`（solid flat pure magenta `#FF00FF` background, zero shadows on ground, zero gradients, crisp pixel art edges, no anti-aliasing）**，绝不用白色或透明格背景（白底极易把白道袍/白发丝抠穿）；
-   - **底色选择规则**：角色身上若有**紫、粉、玫红、品红**等接近洋红的颜色（包括现主角的紫色长发），洋红去溢色会把这些区域一并压暗或抠穿，必须改用 **纯绿 `#00FF00`**（同时把去溢色规则改为"将边缘像素 `G` 压回不超过 `R/B` 周边均值"）；角色同时有紫和绿时，选用 **纯蓝 `#0000FF`**。同一角色的所有帧必须用同一种底色；
-   - 【现状债】`hero_ws` 是在洋红底上制作的，紫发边缘需逐帧 `4×` 放大复查有无缺像素；
-   - 从 `https://chatgpt.com/images` 下载成图时，先点“**我的图像**”页签再抓取；若返回 WebP 字节，参考图必须存为 `.webp` 后缀，避免 Godot PNG 导入报错。
-3. **零紫边切片与脚底对齐脚本规范（Python PIL）**：
-   - 抠图时用洋红色距 + 溢色抑制（De-spill：将边缘像素的 `R/B` 压回不超过 `G` 通道周边均值），并对 Alpha 做硬阈值二值化（`alpha = 255 if a >= 160 else 0`），**杜绝残留半透明粉紫边**；
-   - 每一帧按非透明像素包围盒**水平居中、脚底严格锁死在 `y = 88 px`**（离底边留 8px 安全边距），确保 6 帧行走与 8 方向切换时人物零抖动。
+### 2.4 Google Flow（Nano Banana 3）与 AI 出图/拆件流程（2026-12-15 升级）
+1. **首选工具：Google Flow（Nano Banana 3，`https://labs.google/fx/tools/flow`）**：
+   - Antigravity / 网页端通过 `ego-browser` 优先在 Google Flow 内完成角色定妆、**图层拆分（Image Extract）**、透明底部件生成与 **SVG 矢量输出**，无需强制走 ChatGPT；
+   - 优势：支持**原生 RGBA 透明底**（免去洋红抠图溢色风险）、自动补全被手臂/衣摆遮挡的躯干像素、并可输出结构化 `<g>` 矢量文件用于清晰换色/换装。
+   - 若单次拆层不足以覆盖全部 8–10 个动画关节，按标准流程分两步：① 先生成定妆参考图 → ② 附定妆参考图让 Nano Banana 3 输出**透明底标准角色拆件图谱（Character Parts Sheet）**或分批拆层，再切片落盘到 `assets/sprites/<character_id>_rig/`。
+2. **兼容通道：GPT 内置生图**：
+   - GPT 代理可直接生图，无需调用浏览器；直出时必须附原定妆参考图并把提示词与来源存档到 `blender_assets/market_review/imagegen_prompts.md`。
+   - 若工具不支持原生透明底，则沿用洋红单色底 `#FF00FF`（遇紫/粉配色改用 `#00FF00`）+ De-spill 切片规则，确保零紫边且脚底对齐。
 
 ### 2.5 Godot 内像素角色挂接规范
-- **贴图导入设置**：`compress/mode = Lossless`、`mipmaps/generate = false`（像素精灵禁止 VRAM 压缩与 Mipmap，否则会糊边、出色块）；
-- 必须使用 `shaders/hd2d_pixel_hero.gdshader`（`filter_nearest`、`ROUGHNESS = 0.94`、`SPECULAR = 0.02`、`EMISSION = 0.0`），确保角色完全融入 3D 太阳光、阴影与灯笼暖光；
+- **贴图导入设置**：`compress/mode = Lossless`、`mipmaps/generate = false`（像素精灵与骨骼拆件禁止 VRAM 压缩与 Mipmap，否则会糊边、出色块）；
+- 必须使用 `shaders/hd2d_pixel_hero.gdshader`（`filter_nearest`、抗 TAA 1px 墨边强化 `outline_boost`、发顶/肩头微日照边缘光 `top_rim_strength` 与柔和屋檐暗部提亮 `shadow_lift = 0.16`），确保角色在日光下吃真实 3D 光影、在商铺屋檐阴影里依然清晰锐利；
 - 角色主体 `cast_shadow = OFF`，额外挂一个共享材质的 `SHADOWS_ONLY` 影子代理（水平朝向太阳并沿光线移 `+0.36m`），保证 360° 任何镜头角度都有立体完整影子；
 - 可控主角额外挂 `shaders/hd2d_hero_xray.gdshader`（`render_priority = 2`），在树叶/亭柱遮挡时透出青玉轮廓；
 - **本地主角与远端同门共用 `scripts/character_appearance.gd`**，改外观逻辑只改这一个文件（`player_controller.gd` 与 `remote_player.gd` 都会调它）。
+
+<a id="skeletal-pixel-rig"></a>
+### 2.6 2D 骨骼拆件 + 物理驱动 + HD-2D 像素化管线（主角新标准）
+为彻底解决纯逐帧动画帧数受限、起停生硬以及后续新增动作/换装成本高的问题，主角与自定义角色采用 **Godot 2D 骨骼拆件 + 实时像素 `SubViewport` 架构**（`scripts/pixel_skeletal_rig.gd`）：
+1. **3 朝向模块拆件（+ 自动左右镜像覆盖全部移动方向）**：
+   - 拆件目录：`assets/sprites/<character_id>_rig/<view>/`（`view ∈ {front, side, back}`），按骨骼层级拆分为独立透明 PNG（或由 SVG 栅格化）：
+     - `head.png`（头部与发髻、玉冠）
+     - `eyes_open.png` / `eyes_blink.png`（可选独立五官层，支持自然眨眼与表情）
+     - `ribbon.png`（青玉发带，拆分为多段骨骼链，由真实水平速度 + 风力驱动二阶弹簧物理甩动）
+     - `torso.png`（上身道袍与腰带核心）
+     - `robe_back.png` / `robe_front.png`（独立衣摆片，随步频、跳跃与御剑气流实时摆动）
+     - `arm_l.png` / `arm_r.png`（独立左右臂，以肩关节为枢轴连续摆臂、掐剑诀、挥手）
+     - `leg_l.png` / `leg_r.png`（独立左右腿与靴，以髋关节为枢轴连续迈步、抬膝、起跳收腿与落地压缩缓冲）
+2. **固定分辨率像素 `SubViewport` 输出**：
+   - 骨骼树运行于 `SubViewport(96×96, transparent_bg=true, disable_3d=true)`（开启 `canvas_item_default_texture_filter = NEAREST`），以完整 60–165Hz 实时驱动所有骨骼角度、落地挤压拉伸（Squash & Stretch）、眨眼与飘带物理；
+   - `SubViewport.get_texture()` 直接绑定到 3D 公告板 `hero_mat`、`hero_xray_mat` 与 `hero_shadow_caster` 的 `sprite_tex` 参数：既获得 **165Hz 丝滑连续动作与实时物理细节**，又严格锁死 96px 像素网格、1px 墨边与真实 3D 太阳投影，与场景和 NPC 100% 风格统一！
+3. **自动回退兼容**：
+   - 当某角色存在 `assets/sprites/<character_id>_rig/` 拆件包时自动启用 2D 骨骼像素管线；否则无缝回退至 `assets/sprites/<character_id>/` 序列帧或灵体光球，现有全部 NPC 与联机旧角色零破坏。
 
 ---
 

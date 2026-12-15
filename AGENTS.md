@@ -21,7 +21,10 @@
 1. **严禁调用腾讯混元 3D API**（见 [资产规则](.agents/rules/asset-workflow.md)）。禁止调用 `gen_hunyuan3d*.mjs` 或任何混元接口。3D 资产纯本地免费制作，统一按 [美术规范第 1.1 节](docs/ART_PIPELINE.md#pixel-environment) 执行：原创 16-bit 像素设定图、Blender 5.2 Python 轮廓建模、像素贴图/图集与 Godot 实时光影，严禁再引入写实照片扫描 PBR 套图。
 2. **严禁使用平面贴图天空盒 / 假远景纸片墙**：用户明确要求 **100% 真实可探索 3D 实景地形**，禁止重新添加全景圆柱贴图（`XianxiaVistaPanoramaCylinder` 已废弃）或低模圆锥远山。
 3. **禁止擅自添加多余文字 UI / Debug HUD**：在用户明确要求做游戏 UI 之前，保持纯实景无文字遮挡画面。
-4. **GPT 可以直接生图**。GPT 可用内置生图工具制作概念图、三视图和像素素材，无需经 ego-browser。直出同系列素材时须附原参考图并沿用已确认设计。使用网页版时同角色/同系列素材必须复用原 ChatGPT 会话：主角像素图会话存档在 `assets/refs/hero_ws_chatgpt_url.txt`（`https://chatgpt.com/c/6b1776e8-f9dc-83ec-a649-ee8841a59598`），主角续画新动作仍须回到该会话。
+4. **AI 生图与拆件工具规范（2026-12-15 升级）**：
+   - **Antigravity / 网页端优先使用 Google Flow（Nano Banana 3，`https://labs.google/fx/tools/flow`）**，通过 `ego-browser` 驱动，善用其**原生透明底、图层拆分（Image Extract）与矢量 SVG 输出**制作角色拆件、服饰/发带部件与像素原画，不再强制走 ChatGPT。
+   - **GPT 代理可直接生图**，无需经 `ego-browser`。直出同系列素材时须附原参考图并沿用已确认设计。
+   - **角色架构升级为 2D 骨骼拆件 + 物理飘带 + `SubViewport` 像素化渲染**（详见 [美术规范第 2.6 节](docs/ART_PIPELINE.md#skeletal-pixel-rig)）：新主角与可定制联机角色不再单纯依赖静态逐帧图，而以独立关节拆件（头/表情/物理发带/躯干/衣摆/双臂/双腿）在低分辨率 `SubViewport` 中以 60–165Hz 连续骨骼驱动，并保留既有 `assets/sprites/<id>/` 序列帧自动回退兼容。
 5. **帧率测试和优化的时机由用户决定**。仅在用户明确要求时开展对应工作。日常开发按改动范围实机验证功能和画面，肉眼查图。阶段收尾和发布前也不自动测帧或优化。发现明显卡顿时告知用户，由用户决定何时处理。严禁仅凭推导声称已修好。
 6. **临时文件与素材分开**。`assets/` 内不留备份 GLB，WebP 参考图使用 `.webp` 后缀。备份与评审稿放 `blender_assets/`。临时测试照片和拼图查看后清理，聊天优先给小图或文件链接，保留正式交付图、原稿和用户文件。
 7. **热更新发布由用户亲手触发**：除非用户明确要求代为发布，否则严禁 Agent 自行运行 `deploy/publish_update.ps1` 或 `发布更新.bat` 推送线上版本。改动在本地实机验证通过后，提醒用户亲自双击根目录的 `发布更新.bat` 发版。
@@ -101,7 +104,7 @@
 |---|---|---|
 | 启动与环境 | `scenes/boot.tscn`、`scripts/boot.gd`、`scripts/main.gd`、`scenes/main.tscn` | 天空/光照/AgX/SSAO/DoF/雾效 + 自动化回归测试套件 |
 | 场景与物理 | `scripts/world_builder.gd` | 加载 GLB、像素材质绑定、3D 网格贴地采样、光滑斜坡、树木/山石实体碰撞、粒子与浑天仪动画 |
-| 角色与飞剑 | `scripts/character_appearance.gd`、 `scripts/player_controller.gd`、`scripts/remote_player.gd` | 8 方向 112 帧像素主角、跳跃、御剑飞行(`F`)、飞剑月牙斩(`LMB/J`)、Plan B 镜头、远端同门渲染与平滑插值 |
+| 角色与飞剑 | `scripts/character_appearance.gd`、`scripts/pixel_skeletal_rig.gd`、`scripts/player_controller.gd`、`scripts/remote_player.gd` | 2D 骨骼拆件 + 物理发带/衣摆 + 眨眼表情（`SubViewport` 实时像素化渲染，自动兼容 112 帧回退）、跳跃、御剑飞行(`F`)、飞剑月牙斩(`LMB/J`)、Plan B 镜头、远端同门渲染与平滑插值 |
 | 多人联机 | `scripts/network_manager.gd`、`docs/SERVER_DEPLOY.md` | ENet(UDP 7777) 专用服(`--server`) / 预建账号登录 / `Tab` 联机面板 / 目标 25Hz 状态与技能同步 |
 | 沿街客栈 | `blender_assets/build_market_inn.py`、`scripts/world_builder.gd::_build_market_inn()` | 游戏版用 `-- --game-export` 导出，保留 `Cut_` 分组与深青錾石台阶。 |
 | 集市人物 | `scripts/market_grower.gd`、`assets/sprites/market_grower/` | 果蔬摊本地环境人物，八向待机、朝向访客、胶囊碰撞。 |
