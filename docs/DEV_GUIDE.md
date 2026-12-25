@@ -1,209 +1,47 @@
-# 欧世兰德传奇（XianxiaHD2D）完整开发与交接文档
+# 开发指南
 
-> **文档版本**　2026-12-14（v4 全面《逸剑风云决》统一版）
-> **当前里程碑**　已完成山顶问道峰 + 贯通山阶 + 山脚青岚古镇全场景《逸剑风云决》16-bit HD-2D 统一：全 0° 正交中轴布局（`X = +1.40`）、4096 PCF13 无锯齿台阶阴影、四树种统一虬枝+透气像素叶冠（红枫/黄山松/垂柳/百年古樟）、风化粉墙/烟墨陶瓦/哑光胡桃木/暖烛窗格建筑、楷书像素木匾（青岚镇/醉云居/百炼铁铺/锦绣坊）、5 位可交互 8 向像素 NPC 与武侠对话系统（含醉云居歇脚）、屋檐炊烟与古樟飘叶。
-> **快速规则入口**：[`../AGENTS.md`](../AGENTS.md) ｜ **美术风格与素材制作全规范**：[`./ART_PIPELINE.md`](./ART_PIPELINE.md)
+[项目首页](../README.md) · [美术规范](ART_PIPELINE.md) · [发布与专用服](SERVER_DEPLOY.md)
 
----
+## 先分清场景和运行时
 
-## 一、项目概览与当前成品状态
+[启动场景](../scenes/boot.tscn)由 [boot.gd](../scripts/boot.gd) 处理更新并进入 [main.tscn](../scenes/main.tscn)。[main.gd](../scripts/main.gd) 在普通客户端加载 [world_v2.tscn](../scenes/world_v2.tscn)，调用 `build_world()`，再创建角色、镜头、天气和网络等内容。专用服从主脚本提前分流。
 
-《欧世兰德传奇》使用 Godot 4.7.2（Forward+ / Vulkan）与 Blender 5.2.3 LTS 制作 HD-2D 仙侠开放地形。新场景借鉴《逸剑风云决》的像素贴图和分层植被方法，保留可探索三维实景、可进入建筑和御剑自由视角。下文的 PBR 说明记录现有实现，新资产按 [美术规范第 1.1 节](ART_PIPELINE.md#pixel-environment) 制作。
+**改地图先打开 `world_v2.tscn`。** 编辑器显示已保存节点和材质预览。游戏还会按脚本补充碰撞、河岸草石、灯光和动画。编辑器里暂时看不到的物件，先查运行时创建逻辑，避免重复摆放。
 
-### 当前功能清单
-1. **《逸剑风云决》风 8 方向像素侠客 + 1:1 护体青玉莲花飞剑**：
-   - `assets/sprites/hero_ws/`：112 张 `96×96` 像素帧（8 方向，每方向 1 待机 + 6 行走 + 1 剑诀 + 4 攻击 + 2 跳跃）；
-   - `flying_spirit_sword.glb`：按 `assets/refs/spirit_sword_multiview_ref.png` 1:1 建模的青玉莲花仙剑，平时悬停肩后，按 `LMB / J` 放出 $C^\infty$ 连续平滑月牙剑气斩（带青金流光拖尾），按 `F` 飞落脚底承载**御剑飞行**；
-   - **360° 永不消失的立体日照投影**：主体像素片关闭投影，由独立 `hero_shadow_caster`（`SHADOWS_ONLY`）水平朝向太阳并沿光线微偏 `+0.36m`，彻底解决 90° 侧逆光时纸片影子变一条线的通病；
-   - **Reverse-Z 遮挡青玉轮廓显影**（`shaders/hd2d_hero_xray.gdshader`）：人物躲到红枫、问道亭或挡墙后自动透显青玉剪影，不丢视野。
-2. **操作与 Plan B 镜头系统（`scripts/player_controller.gd`）**：
-   - `WASD` / 方向键移动，`Space` 仙侠轻功跳跃（含土狼时间 Coyote Time + 跳跃输入缓冲 + 地面射线接触阴影）；
-   - `F` 切换**御剑飞行**（飞行中 `E / Space` 上升，`Q / Ctrl` 下降）；
-   - `LMB / J` 释放护体飞剑剑气斩；
-   - **Plan B 镜头**：地面探索锁定《逸剑》经典微缩视角（`Yaw = -16°`、`Pitch = 23°`、`FOV = 25°`，按住右键可 `±12°` 弹性微窥视差并自动回弹）；进入御剑飞行平滑展开 `FOV = 32.5°` 并解锁 360° 自由环绕。
-3. **100% 真实可步行 3D 山体与建筑群（零贴图背景墙）**：
-   - **崖顶问道亭**：双层琉璃瓦八角重檐亭（含 5 环独立进动旋转的鎏金浑天仪）、太极八卦广场、青苔盘龙石碑、东南/东北雕花汉白玉栏杆、崖畔红枫与黄山迎客松、飘落五裂红枫叶粒子与上升灵气浮光粒子；
-   - **贯通式古建山阶与八角观景台**：从太极广场南缘垂直拉直到底段观景台的 **18 级一体直跑石阶**（无缝接入广场东南栏杆） → **7 顶点共享角柱观景平台**（莲花地雕 + 左侧栏杆转角一体化石灯墩 + 7 层实心密缝错砌青石挡墙） → **12 级转角下段石阶** + 双石灯入口；
-   - **山脚开阔空地（`Y = -6.50m`，约 `48m × 36m`）**：自然错缝青石板路、三层世界空间 PBR 融合草坡/土路/山岩、四周为开阔草坡与山石。山阶旁留一棵松树，茶摊旁保留垂柳，集市中央留挂灯古樟。
-4. **全场景物理体积与零浮空贴地**：
-   - 山脚集市与山顶植被、山石等在启动时通过真实 3D 地形/崖体三角网格做 **中心 + 8 点周圈采样**（统计中心命中次数，边缘仍需查图），山石按坡面法线自动贴坡倾角，所有模型自带 `-0.70m ~ -1.52m` 深埋地基；
-   - 2 棵松树（树干圆柱碰撞，树冠下可走）、1 棵红枫（可跳上的根部护石 + 树干双层碰撞）、22 处青苔山石（仅石体凸包碰撞，不卡草叶）、盘龙石碑、全部栏杆石灯、观景台实心挡墙（网格碰撞 + 内部圆柱石芯双保险）均具实体碰撞。
-5. **客户端设置（`scripts/settings_menu.gd`）**
-   - 游戏内按 Esc 或在登录页、Tab 仙籍面板选择「游戏设置」。聊天输入框和仙籍面板优先响应 Esc。设置打开时屏蔽角色操作，联机继续运行。
-   - 窗口、分辨率、垂直同步、景深和镜头选项独立保存至 `user://display_controls.cfg`。恢复默认也需要保存。已移除旧「原版写实」画风选项及环境/动作音效。
-   - 仅交互式客户端动态加载菜单。主场景和网络脚本不能声明依赖菜单全局类的类型，专用服启动不需要菜单文件。
-6. **画质降噪与 165Hz 优化管线**：
-   - 去除白点地衣与过度法线噪点，柔化 SSAO（`detail=0.06`），启用 TAA + 粗糙度抗锯齿，移除冗余 4x MSAA；
-   - 问道亭 348 个静态散件无损合批为 18 网格，松枫引入内嵌式轻量化树冠阴影代理，着色器实现零损失分支跳过；
-   - **RTX 4060 Laptop 实测**：以 [`AGENTS.md`](../AGENTS.md) 3.2 **性能基线表**为准（本文不再重复维护数字）。
+| 要改的内容 | 从哪里入手 |
+| --- | --- |
+| 山势、河道、路面 | `Terrain3D` 节点和 [青岚地形分区](../assets/terrain_v2/qinglan/)。高度和涂层保存在分区资源中 |
+| 岩壁、台面、石阶 | `SteppedCliffTerraces`、`StoneTerracesAndStairs` 和 [曲线石阶](../scripts/curved_stone_stairs.gd) |
+| 山顶、镇内、河谷 | `PeakLandmarks`、`QinglanTown`、`ValleyLandmarks`。位置看场景，行为与碰撞看 [V2 世界脚本](../scripts/world_v2_builder.gd) 的 `_bind_v2_*` |
+| 树木、灌木、岸边草石 | `HeroTrees`、`VolumetricShrubs`。运行时地被在 `_dress_qinglan_banks()`，移动道路或建筑时留意其避让区域 |
+| 天气、镜头、动作 | [天气系统](../scripts/weather_system.gd)、[玩家控制器](../scripts/player_controller.gd)、[角色外观](../scripts/character_appearance.gd) |
+| 联机与客户端界面 | [网络与存档](../scripts/network_manager.gd)、[远端角色](../scripts/remote_player.gd)、[设置](../scripts/settings_menu.gd)、[对话](../scripts/wuxia_dialogue_ui.gd) |
 
----
+`--legacy-world` 进入旧地图，`--v2-greybox` 进入灰盒。[world_builder.gd](../scripts/world_builder.gd) 仍是 V2 的父类，修改共享的材质、贴地或碰撞方法会影响当前地图。
 
-## 二、目录结构与核心代码地图
+<a id="account-visual"></a>
 
-```text
-d:\project\XianxiaHD2D\
-├── AGENTS.md                         # 跨 Agent 强制规范与速查入口
-├── docs\DEV_GUIDE.md                 # 本文档（完整架构与扩展手册）
-├── project.godot                     # Godot 4.7.2 渲染/输入配置（1600x900, TAA, 2048 CSM）
-├── scenes\boot.tscn                  # 启动入口，挂载 scripts/boot.gd
-├── scenes\main.tscn                  # 主场景（挂载 scripts/main.gd）
-├── scripts\
-│   ├── network_manager.gd           # 专用服、登录、同步与聊天
-│   ├── character_appearance.gd      # 本地与远端角色外观
-│   ├── remote_player.gd             # 远端同门插值与渲染
-│   ├── main.gd                       # 环境光照/后处理/镜头参数 + 所有 --test-* 自动化测试
-│   ├── world_builder.gd              # 场景装配/PBR材质覆写/3D贴地索引/光滑斜坡/实体碰撞/粒子
-│   ├── player_controller.gd          # 主角移动/跳跃/御剑/飞剑斩/Plan B 镜头/阴影代理/X-Ray
-│   ├── pixel_palette.gd              # 像素山水材质、叶簇分色、场景配色
-│   └── settings_menu.gd              # 客户端画面和镜头设置
-├── shaders\                          # 14 个活跃像素与氛围着色器（旧写实 PBR 已彻底清理）
-│   ├── pixel_hills.gdshader          # 山地草坡/泥土/岩壁 + market_paving 连续主街铺装
-│   ├── pixel_craft.gdshader          # 木构/灰泥/石板/布篷/陶器/山岩像素着色器
-│   ├── pixel_masonry.gdshader        # 切石墙基 + 深青錾石山阶
-│   ├── pixel_town_atlas.gdshader     # 商铺图集、切石墙基、烟熏砖地、深青錾石台阶
-│   ├── pixel_canopy.gdshader         # 三阶像素树冠与草丛微风摆动
-│   ├── pixel_shrub_sprig.gdshader    # 双面镂空雏菊灌木
-│   ├── pixel_lantern.gdshader        # 全镇竹骨纸灯笼暖金自发光
-│   ├── inn_pan_tiles.gdshader        # 青灰像素筒瓦
-│   ├── market_lantern.gdshader       # 集市高空灯串纸罩、竹骨与暖光渐变
-│   ├── hd2d_pixel_hero.gdshader      # 像素主角锐利渲染（邻近采样 + 微边光）
-│   ├── hd2d_hero_xray.gdshader       # Reverse-Z 遮挡青玉轮廓透视
-│   ├── contact_shadow.gdshader       # 跳跃动态贴地软阴影圆斑
-│   ├── aura_ring.gdshader            # 太极阵法与御剑脚下灵气阵发光圈
-│   └── cloud_sea.gdshader            # 东侧低谷流动云海（Y=-16.5m / -23.5m）
-├── assets\
-│   ├── models\                       # 活跃 GLB（见 AGENTS.md 清单）
-│   ├── textures\pixel\               # 16-bit 像素底色、手绘平铺稿与商铺图集
-│   ├── sprites\hero_ws\              # 112 张《逸剑》风像素主角序列帧（活跃）
-│   └── refs\                         # ChatGPT 三视图/建筑参考图与对话 URL 存档
-└── blender_assets\                   # Blender 源工程、生成脚本与原版备份（含 .gdignore）
-    ├── build_cliff_terrace.py        # 生成 cliff_terrace_base.glb（崖体/太极台/亭基/广场栏杆）
-    ├── build_mountain_clearing.py    # 生成 mountain_foot_clearing.glb（地形/一体双段石阶/观景台/实心挡墙/石灯/石板路）
-    ├── build_pavilion.py             # 生成问道亭源工程
-    ├── build_pine_from_triview.py    # 按三视图生成黄山松
-    ├── build_maple_from_triview.py   # 按三视图生成崖畔红枫
-    ├── build_spirit_sword.py         # 按三视图生成 1:1 青玉莲花飞剑
-    ├── ground_foliage_glbs.py        # 为松/枫/石批量生成 -0.7m~-1.52m 埋地裙边（幂等）
-    ├── optimize_lossless_165hz.py    # 树干减面 + 树冠阴影代理 + 问道亭 348→18 合批（幂等）
-    ├── backup_orig_glbs\             # 原始未加裙边树/石 GLB 备份
-    └── backup_pre_165hz\             # 165Hz 合批前 GLB 备份
-```
+## 账号外观
 
-> **注意**：`assets/sprites/hero/`、`hero_q/` 仅为早期旧主角回退留档（清理前需核对联机账号的 `character_id`）。旧写实 PBR 贴图与废弃原型模型/着色器已在 2026-12-14 全面像素化时彻底清理（历史归档见 Git 标签 `v0.19-dual-style-baseline`）。
+[网络管理器](../scripts/network_manager.gd)的 `_visual_id` 按规范化登录名精确匹配 `oshi`，使用 [oshi 基础造型](ART_PIPELINE.md#oshi-base-v1)。改道号不影响匹配，显示映射不改写账号的 `character_id`。未载入账号时也用该造型作为离线预览。其他账号沿用各自角色配置，旧主角 ID 在本机使用第九版原装。
 
----
+本机登录和读取本地存档时会选择外观。联机时服务端用已有的角色 ID 字段向其他玩家发送外观标识，不公开登录名。远端显示需要服务端和观看方客户端都支持此版本。专用服不加载角色贴图。
 
-## 三、关键 3D 空间坐标与共享顶点建筑拓扑（Godot 世界坐标）
+## 保护手工编辑
 
-后续扩展建筑、NPC、任务点或续接道路时，直接按以下实测精确坐标对齐（单位：米，Godot 右手系 `+Y` 向上）：
+1. **摆放**　优先改场景里的目标节点。保留名称、父组和资源引用，改名时同步查找脚本绑定。未保存的编辑器内容先与磁盘版本区分，不自动重载或覆盖。
+2. **地形**　[地形资源](../assets/terrain_v2/terrain_assets.tres)的槽位依次为草地、石铺地、崖岩、土路。涂层引用槽位编号，别随意重排。地形材质看 [terrain_material.tres](../assets/terrain_v2/terrain_material.tres)。
+3. **贴地**　树石根据地形与石台实际表面取高，复用 `_sample_ground_point()` 和 `_sample_ground_footprint()`。坡上用多点采样、法线和埋地余量处理边缘，不靠猜高度。
+4. **通行**　台阶由平滑斜坡承载，挡墙保持实体碰撞。V2 的 `_build_v2_smooth_stair_ramps()` 识别`StoneTerracesAndStairs` 分组下的两种直梯资源和曲线石阶。新增梯型时同步处理坡道，桥头衔接依靠真实岸坡。
 
-| 区域 / 关键节点 | Godot `(X, Y, Z)` | 说明 |
-|---|---|---|
-| 问道亭中心底座 | `(1.40, 1.285, -10.50)` | 亭内可走地面 `Y = +2.205m`，严格 0° 正交居中于中轴 `X = +1.40` |
-| 盘龙石碑 | `(5.65, 0.00, -3.45)` | 问道台东翼实体石碑 |
-| 太极八卦阵中心 | `(1.40, 0.014, 0.90)` | 广场水平面 `Y = 0.00m`，玩家默认出生点 `(3.60, 0.02, 0.90)`，清虚道长位于 `(-1.45, 0.02, -0.45)` |
-| 贯通式正南山阶 + 观景平台 | `X = +1.40, Z ∈ [4.65, 22.80]` | 18 级上段直跑石阶 → 中段八角观景台 `(1.40, -3.55, 15.15)` → 12 级下段石阶直通古镇牌楼 |
-| 青岚古镇山门牌楼（「青岚镇」） | `(1.40, -6.50, 24.40)` | 严格 0° 承接正南山阶，顶悬楷书像素木匾 |
-| 山脚开阔古镇主街区域 | `X ∈ [-16, +26], Z ∈ [22, 44], Y = -6.50m` | 西侧「百炼铁铺」`(-10.55, 26.80)`（铁师傅）与「锦绣坊」`(-5.40, 26.80)`；东侧「醉云居」客栈 `(12.60, 25.60)`（沈掌柜）与茶摊（茶老伯）、果蔬摊（阿莲姑娘） |
-| 广场百年古樟树池 | `(3.40, -6.50, 33.40)` | 居中对齐南门大道，缩放 `0.72`，411 KB 统一虬枝像素叶冠 + 漂浮樟叶 + 两侧无阻通行 |
-| 东侧低谷云海层 | `Y = -16.5m` / `-23.5m` | 位于空地下方 10m+，专供崖顶东望与御剑俯瞰 |
+**整图生成会覆盖已有工作。** [场景生成器](../scripts/generate_world_v2_scene.gd) 会写回正式场景，`mcp_build_terrain3d_and_preview()` 会保存地形分区。日常编辑不调用它们。确需重建时，先确认范围并保留场景和分区的可恢复副本。只更新材质预览可用根节点的“刷新编辑器像素材质预览”。
 
----
+## 本机工具
 
-## 四、架构机制详解（接手开发必懂）
+| 工具 | 位置或用法 |
+| --- | --- |
+| Godot 4.7.2 · Forward+ | `D:\godot\Godot_v4.7.2-stable_win64_console.exe` |
+| Blender 5.2.3 LTS | `D:\Blender\blender.exe`，模型源脚本放在 [blender_assets](../blender_assets/) |
+| Godot MCP | [项目配置](../.codex/config.toml)启动 `D:/tools/godot-mcp/server/build/index.js`。Codex 与 Antigravity 轮流使用本机 `6505`，切换时先让原客户端释放端口 |
 
-### 4.1 场景启动与自动贴地流水线（`scripts/world_builder.gd`）
-`build_world()` 执行顺序非常严格，**新增地形必须先于树木/道具调用 `_index_ground_meshes()`**：
-1. `_build_unified_cliff_and_pavilion()` → 加载 `cliff_terrace_base.glb` 并调用 `_index_ground_meshes(cliff_root)`；加载问道亭与光滑斜坡 `_build_smooth_stair_ramps()`；
-2. `_build_mountain_foot_clearing()` → 加载 `mountain_foot_clearing.glb` 并调用 `_index_ground_meshes(clearing_root)`，随后生成山阶松树、山石和茶摊旁的垂柳并调用 `_build_entrance_market()` 装配山脚集市；
-3. `_build_true3d_trees_and_grounded_foliage()` → 生成崖顶松树、红枫、盘龙碑与山石；
-4. `_ground_tri_buckets.clear()` → 启动瞬间释放临时 2.5m 空间网格哈希索引，运行期零内存残留。
-
-#### 集市道路铺装
-
-`world_builder.gd` 直接隐藏旧独立石板 `ClearingFlagstone_Path` 与 `market_inn_InnLane`，碰撞和采样始终沿用实际地形。道路底色图 `market_paving.png` 覆盖 `X ∈ [-20, 30], Z ∈ [16, 48]`，每米 48 像素。移动牌楼、古樟、店铺或出入口后，更新 `blender_assets/build_market_paving.mjs` 的道路和摊位坐标，在项目根目录执行 `node blender_assets/build_market_paving.mjs`，随后执行 Godot 无头重导。
-
-#### 集市实机验收
-
-日常使用 `-- --test-market-tour` 检查古樟两侧通路、客栈往返和五项碰撞，查看 11 张集市截图。移动古樟或灯柱时检查挂绳锚点，移动摊位时检查桌椅与通行空间。涉及山阶时按需使用 `--test-stairs-jump`。
-
-果蔬摊的摊主使用 `scripts/market_grower.gd`。站位相对摊位定义，由地面采样校准，使用 `CharacterAppearance` 的八向贴图。角色只在本地响应接近的玩家，不加入账号和联机同步。原稿见 `assets/refs/market_grower_ref.png`，切片工具为 `tools/slice_market_grower.gd`。
-
-沿街客栈已接入主场景。参考图为 `assets/refs/market_inn_ref.png`。运行 Blender 的 `blender_assets/build_market_inn.py` 默认生成单体评审版，加 `-- --game-export` 导出无内嵌贴图的 `assets/models/market_inn.glb`，再用 Godot 无头重导。游戏版另含青石巷和按遮挡分组的网格，不要用评审文件替换。
-
-- `_build_market_inn()` 从门槛采样高度并校验四角。地板、临街门框、柜台、茶桌和长凳使用独立碰撞，门前两级台阶通过 `InnThreshold` 斜坡通行。二层为外观层，无上楼入口。
-- 本地角色进入一层时，`_update_inn_cutaway()` 隐藏临街遮挡物，保留实体碰撞与内侧窗格，出门恢复。门槛附近有 15 厘米切换缓冲。`InnRoofShadow` 负责整栋建筑的投影，入室后保持启用。瓦片保留显示与碰撞，室内补光只在入室时启用。
-- `--test-market-tour` 另检查主街到茶堂往返、茶桌、茶架、窗台、后墙和屋顶碰撞，并保存客栈正面、门内、茶堂和背面截图。
-
-### 4.2 光滑斜坡 + 实心挡墙防穿模机制
-- `CharacterBody3D`（`player_controller.gd`）设 `floor_max_angle = 52°`、`floor_snap_length = 0.35`、`floor_constant_speed = true`；
-- 台阶网格不挂物理碰撞，改由 `Ramp_MtnStair2 → Bridge_OctSouth → Deck_OctViewingPlatform (r=2.56m, h=0.08m) → Bridge_OctNorth → Ramp_UpperUnified → Bridge_TaijiEntry → Ramp_CourtyardToTerrace → Ramp_TerraceToPavilion → Ramp_PavilionEntryBridge` 组成无缝贴合斜坡链；
-- 观景台底面由 **`MtnStair_StoneRetainingWall` 精确 trimesh + `Core_OctRetainingWall` 实体圆柱（顶面位于 `Y=-3.88m`，低于平台面 33cm）**双重封死，既彻底杜绝玩家钻入台底，又绝不干涉上楼梯。
-
-### 4.3 渲染管线与 165Hz 性能预算
-- **抗锯齿**：`msaa_3d=0` + `use_taa=true` + `screen_space_roughness_limiter_enabled=true`；
-- **太阳级联阴影**：`DirectionalLight3D` 4-Split CSM，`size=4096`，`max_distance=48.0`，`soft_shadow_filter_quality=3`（PCF13），`shadow_normal_bias=0.32`，彻底消除石阶阴影锯齿；
-- **全镇可交互 NPC 与武侠对话（仅客户端）**：`scripts/town_npc.gd` + `scripts/wuxia_dialogue_ui.gd` 由客户端动态 `load()`（专用服零依赖），支持靠近提示 `E` 键交谈、像素头像与打字机对白、1-3 数字/点击分支选项及「醉云居」客栈饮茶小憩转场；使用 `-- --test-npc-tour` 可一键验收 5 位 NPC 与活跃对话 UI。
-- **点光源零阴影规范**：所有灯笼与问道亭暖光均强制 `shadow_enabled = false`（避免 6 面全向阴影立方体贴图拖垮帧率）；
-- **树冠阴影代理**：`huangshan_pine.glb` 与 `maple_tree.glb` 内的 `*_CanopyShadowProxy` 在 `world_builder.gd` 自动设为 `SHADOWS_ONLY`，而真 3D 树叶设为 `SHADOW_CASTING_SETTING_OFF`。
-
----
-
-#### 植被细节与山脚地形分块
-
-- 正常游戏使用 Godot 自动 LOD 和默认偏好。 `_apply_pbr_overrides()` 将松树和红枫的树皮与叶片加入 `pine_maple_lod` 对照组。只有测试附加 `--compare-tree-lod` 时才切换偏好，古樟、垂柳、草丛、投影代理与碰撞不参与。全景图元有所减少，但未观察到稳定的帧率提升。
-- 山脚当前整块渲染。试验过 2×2、3×3、4×4，均增加近景绘制调用，集市表现低于基线。当前仅保留可选导入脚本，未启用运行时流式加载。
-- 扩图时可将山脚 GLB 的 `import_script/path` 指向 `res://tools/import_clearing.gd` 并重新导入。脚本按三角形中心分区，保留地形着色器使用的位置、法线和顶点色。若着色器开始读取 UV 或切线，须同时扩展脚本。原始网格仍驻留，分块会增加内存占用。
-- 导入日志检查 `CLEARING_IMPORT` 的索引数是否一致。启动时 `_install_terrain_tiles()` 在碰撞和贴地索引建立后挂载显示网格。对照 `TERRAIN_TILES`、四机位帧时间、图元数和绘制调用，另用御剑镜头检查边界。清空导入脚本路径并重导即可恢复。
-- 地面采样索引目前仅覆盖 X 从 -28 到 36、Z 从 -16 到 52 附近的三角形。新增区域时同时检查 `_index_ground_meshes()` 的范围和命名过滤，避免物件落在未索引的区域。
-- 机位回归使用 `RenderingServer.frame_post_draw` 之间的实际时间。截图读取在计时区间外，默认写入 `blender_assets/verification/`。笔记本功耗和时钟影响较大，应优先同批对照，并以 AGENTS.md 第 3.2 节验收。
-
-### 4.4 启动与专用服
-
-入口为 `scenes/boot.tscn`。`scripts/boot.gd` 在挂载补丁后进入主场景，启动阶段避免提前加载业务类。测试、专用服和机器人跳过在线更新。`main.gd` 的专用服分支直接创建联机管理器并返回，保持 3D 资产在客户端按需加载。详见 [部署指南](SERVER_DEPLOY.md)。
-
-### 4.5 热更新与发布
-
-发布入口为 `deploy/publish_update.ps1`，配合 `pack_pck.gd` 和 `release_state.json`。默认发布涉及上传、服务器同步和重启。`-SkipServerSync` 仅跳过服务端同步，仍会发布客户端补丁。引导器未包含在日常代码补丁里，改动引导器需核对基础包。`-InitBase` 会重置远端补丁，不能用作本地测试。
-
-## 五、标准资产新增流程（给后续 Agent 的 SOP）
-
-涉及集市整景改造时，先按[集市美术方案](MARKET_ART_PLAN.md)确认整景和要修改的单品。以下步骤用于单品制作，已确认的造型和已有素材优先复用。
-
-1. **准备参考图**。新建模单品准备三视图，NPC 准备多方向像素序列帧。保存参考来源和提示词。整景确认稿放在 `blender_assets/market_review/`，单品原稿沿用 `assets/refs/`。
-2. **按轮廓建模，按主角尺度绘制像素贴图**。场景资产在 `blender_assets/build_<name>.py` 中使用 `g2b(gx, gy, gz)`。先做独立评审版，对照地面和御剑机位检查体积、像素密度与色彩，用户确认后再接入。角色按美术规范第二节制作。
-   - 地面资产按[美术规范第 3、4 节](ART_PIPELINE.md)中对应类别预留埋地基础，接入后核对边缘悬空和地面穿插。
-   - 静态结构件按材质和遮挡分组合并，保留客栈 `Cut_` 等运行时分组。现有材质名见美术规范 5.2。新像素贴图接入前，检查 `world_builder.gd::_resolve_material()` 与着色器实际读取的 UV，避免被旧的世界空间投射覆盖。
-   - 凡是手写 `bmesh` 闭合壳体，务必调用 `bmesh.ops.recalc_face_normals(bm, faces=bm.faces)`。
-3. **导出与导入**：导出 GLB 到 `assets/models/`，执行 `godot --headless --import`；
-4. **装配与验证**。在 `world_builder.gd` 中通过 `_sample_ground_footprint()` 贴地并配置实体碰撞。按改动范围实机检查画面、遮挡和通行。`--test-clearing` 包含帧率采样，仅在用户要求时运行。
-
----
-
-## 性能优化预定方案（待验证，未启用）
-
-以下性能试验仅在用户明确要求时进行。保持同一分辨率、景深、光照和机位，保留树荫遮挡与御剑视野，按 AGENTS.md 第 3.2 节验收。
-
-1. 静态材质烘焙。先选一组布篷、木梁和石材，把不随视角变化的风化细节烘焙，核对纹理接缝和显存。
-2. 植被渲染。检查古樟叶簇重叠与深度预绘制成本，优先减少不可见区域的重复绘制，保持树冠轮廓与背光。
-3. 静态和动态照明分离。试验建筑间接光烘焙，保留人物、风动枝叶和炉火的光影变化。
-4. 扩图后复测区域流式加载。按御剑速度预载相邻区域，验证跨区碰撞、地形接缝与加载卡顿。当前地形分块工具只用于显示网格试验。
-
-## 六、当前任务与后续候选
-
-**当前任务**　按[山脚集市美术方案](MARKET_ART_PLAN.md)准备目标图，确认后从茶摊到客栈门前做样板。详细顺序只在该方案中维护。
-
-**后续候选**　下面是备选工作，尚未排期。涉及新增 UI、扩图或性能优化时以用户指示为准。
-
-1. **南门外扩建**
-   - 从已建集市南出口向外规划实景建筑：**青云宗山门石牌坊 / 外门演武石台 / 宗门迎客长老与石桌茶亭**，用真实 3D 场景填活山脚空地；
-2. **飞剑战斗与可交互物件**
-   - 为 `player_controller.gd` 的飞剑月牙斩（`LMB / J`）接入 3D 命中判定和击中火花粒子。
-   - 在山脚空地摆设可斩击的**练剑木桩 / 灵石傀儡**（含受击闪烁、血条或浮字反馈、木桩摇晃动画）；
-3. **NPC 交互与对话**
-   - 复用或重绘《逸剑》风格像素 NPC（如问道峰守山长老、练剑弟子），在玩家靠近时展示简洁古风按键提示与对话气泡/选项；
-4. **地图延展与区域衔接**
-   - 沿着山脚空地向南/向东拓展下一块实景地形（如竹林溪谷、瀑布水潭、吊桥与次级山峰），保持 165Hz 预算（按区块做流式/视距管理与 `MultiMeshInstance3D` 植被批处理）；
-5. **昼夜光影与天气**
-   - 增加清晨朝霞 / 午后晴空 / 黄昏晚霞 / 月夜灯火平滑切换（动态联动太阳角度、天空色、石灯与问道亭暖光亮度、灵气萤火粒子）。
+保留 TAA 和屏幕空间粗糙度限制，3D MSAA 保持关闭。目标硬件为 RTX 4060 Laptop，窗口 1600×900，目标为尽量接近 165 Hz。历史旧地图成绩不能代表 V2。

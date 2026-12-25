@@ -44,8 +44,44 @@ blender_assets/market_review/*.jpg
 blender_assets/market_review/*.webp
 blender_assets/market_review/*.log
 blender_assets/market_review/**/*.png
+!blender_assets/market_review/v2_grove/camphor_01/qinglan_camphor_01.png
+!blender_assets/market_review/v2_grove/camphor_01/qinglan_scene_input.png
+!blender_assets/market_review/v2_grove/cottage_01/cottage_input.png
+!blender_assets/market_review/v2_grove/cottage_01/cottage_front.png
+!blender_assets/market_review/v2_grove/cottage_01/cottage_rear.png
+!blender_assets/market_review/v2_grove/cottage_01/cottage_parts.png
+!blender_assets/market_review/v2_grove/cottage_01/wood_*.png
+!blender_assets/market_review/v2_grove/cottage_01/cottage_01.png
 blender_assets/market_review/**/*.jpg
 blender_assets/market_review/**/*.webp
 blender_assets/market_review/**/*.glb
 blender_assets/market_review/**/*.blend
 blender_assets/market_review/**/*.log
+
+# Godot Windows GDExtension shadow-copy temp locks
+addons/**/bin/~*
+
+# Heavy regenerable Blender backups, review archives, HTML previews & render outputs
+# (Source *.py / *.mjs build scripts and approved design records remain tracked)
+blender_assets/terrain_backups/
+blender_assets/hero_review/*.zip
+blender_assets/hero_review/*.png
+blender_assets/hero_review/**/*.blend
+blender_assets/hero_review/**/*.blend1
+blender_assets/hero_review/**/*.html
+blender_assets/hero_review/**/poses.json
+blender_assets/hero_review/**/sheets/
+blender_assets/hero_review/**/*.png
+!blender_assets/hero_review/mortal_05/concept.png
+blender_assets/hero_review/**/*.jpg
+blender_assets/hero_review/**/*.webp
+blender_assets/hero_review/**/*.glb
+blender_assets/martial_hall/*.blend
+blender_assets/martial_hall/*.blend1
+blender_assets/martial_hall/renders/
+blender_assets/martial_hall/concept/current_*.png
+blender_assets/martial_hall/concept/concept_puppet_v1.jpg
+blender_assets/martial_hall/puppet/*.blend
+blender_assets/martial_hall/puppet/*.blend1
+blender_assets/martial_hall/puppet/poses.json
+blender_assets/martial_hall/puppet/preview_*.png
