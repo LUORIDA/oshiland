@@ -24,6 +24,7 @@ from mathutils import Euler, Matrix, Vector
 SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
+import v2_architecture as arch
 import build_market_stalls as MS
 
 
@@ -256,7 +257,7 @@ def export_model(name, game_export, target, review_scale):
 # 1. VILLAGE MARKET ARCHWAY (1:1 from `market_archway_ref.webp`)
 # =========================================================================
 def build_archway(game_export=False):
-    bpy.ops.wm.read_factory_settings(use_empty=True)
+    arch.clear_export_scene()
     wood  = flat_or_pbr("Mat_DarkCedar",    "pavilion_wood", (0.23, 0.115, 0.053), 0.44, game_export)
     stone = flat_or_pbr("Mat_CarvedStone",  "carved_stone",  (0.38, 0.36,  0.32),  0.46, game_export)
     tile  = flat_or_pbr("Mat_RoofRidge",    "carved_stone",  (0.135, 0.142, 0.140), 0.40, game_export)
@@ -317,8 +318,8 @@ def build_archway(game_export=False):
         MS.box("PlaqueVFrame", (dx, 0.0, pz), (0.08, 0.22, 0.54), wood, 0.010)
 
     # 3. Authentic Grey Clay Barrel-and-Pan Tiled Pitched Saddle Roof (筒板灰瓦坡顶 — outward slope verified!)
-    roof_half_x = 2.66
-    eave_y = 0.88
+    roof_half_x = 2.86
+    eave_y = 1.04
     z_eave = 3.54
     z_ridge = 4.34
     slope_len = Vector((0.0, eave_y, z_ridge - z_eave)).length
@@ -337,7 +338,7 @@ def build_archway(game_export=False):
         MS.box("PanTileBed", p_pan, (roof_half_x * 2.02, slope_len + 0.04, 0.060), tile, 0.010,
                direction=slope_normal, grain_axis=0)
         # 15 crisp half-round cylindrical barrel tile ribs (筒瓦) + round eave WaDang medallions (瓦当)!
-        n_ribs = 15
+        n_ribs = 16
         for ri in range(n_ribs):
             rx = -roof_half_x + 0.14 + ri * ((roof_half_x * 2.0 - 0.28) / (n_ribs - 1))
             p_top = Vector((rx, side * 0.04, z_ridge)) + slope_normal * 0.055
@@ -350,6 +351,10 @@ def build_archway(game_export=False):
             p_vt = Vector((ex, 0.0, z_ridge)) + slope_normal * 0.095
             p_vb = Vector((ex, side * (eave_y + 0.05), z_eave)) + slope_normal * 0.095
             MS.beam(p_vt, p_vb, 0.12, ridge, 0.14)
+            tip = p_vb + Vector((.26 if ex>0 else -.26,side*.17,.19))
+            MS.sweep([p_vb,tip],[.106,.048],ridge,8,"Upturned verge")
+            MS.box("Corbel",(ex*.69,side*.46,3.57),(.49,.88,.12),wood,.012)
+            MS.box("Corbel shoe",(ex*.69,side*.25,3.43),(.38,.54,.15),wood,.012)
 
     # Heavy weathered stone main ridge beam + iconic twin square carved ridge end-caps (matching ref!)
     MS.box("MainRoofRidge", (0.0, 0.0, z_ridge + 0.15), (roof_half_x * 2.02, 0.24, 0.22), ridge, 0.020, grain_axis=0)
@@ -368,7 +373,7 @@ def build_archway(game_export=False):
 # 2. STEAMING BAOZI & NOODLE STALL (1:1 from `snack_stall_ref.webp`)
 # =========================================================================
 def build_snack_stall(game_export=False):
-    bpy.ops.wm.read_factory_settings(use_empty=True)
+    arch.clear_export_scene()
     wood   = flat_or_pbr("Mat_DarkCedar",   "pavilion_wood", (0.23, 0.115, 0.053), 0.44, game_export)
     stone  = flat_or_pbr("Mat_CarvedStone", "carved_stone",  (0.42, 0.39,  0.35),  0.46, game_export)
     rope   = MS.material("Mat_Stall_Hemp",     (0.44, 0.29, 0.14), 0.94)
@@ -473,7 +478,7 @@ def build_snack_stall(game_export=False):
 # 3. VILLAGE BLACKSMITH & TOOL FORGE (1:1 from `blacksmith_stall_ref.webp`)
 # =========================================================================
 def build_blacksmith_stall(game_export=False):
-    bpy.ops.wm.read_factory_settings(use_empty=True)
+    arch.clear_export_scene()
     wood   = flat_or_pbr("Mat_DarkCedar",   "pavilion_wood", (0.23, 0.115, 0.053), 0.44, game_export)
     stone  = flat_or_pbr("Mat_CarvedStone", "carved_stone",  (0.40, 0.38,  0.35),  0.46, game_export)
     bark   = flat_or_pbr("Mat_CamphorBark", "maple_bark",    (0.26, 0.18,  0.12),  0.42, game_export)
@@ -579,7 +584,7 @@ def build_blacksmith_stall(game_export=False):
 # 4. CLOTH, UMBRELLA & LANTERN BAZAAR STALL (1:1 from `goods_stall_ref.webp`)
 # =========================================================================
 def build_goods_stall(game_export=False):
-    bpy.ops.wm.read_factory_settings(use_empty=True)
+    arch.clear_export_scene()
     wood   = flat_or_pbr("Mat_DarkCedar", "pavilion_wood", (0.23, 0.115, 0.053), 0.44, game_export)
     stone  = flat_or_pbr("Mat_CarvedStone", "carved_stone", (0.42, 0.39, 0.35), 0.46, game_export)
     rope   = MS.material("Mat_Stall_Hemp",    (0.44, 0.29, 0.14), 0.94)

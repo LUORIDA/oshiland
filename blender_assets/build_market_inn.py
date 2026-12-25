@@ -10,9 +10,10 @@ from mathutils import Vector
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import v2_architecture as arch
 import build_mortal_market_from_triview as M
 from build_market_stalls import mesh_object, material, vessel
-bpy.ops.wm.read_factory_settings(use_empty=True)
+arch.clear_export_scene()
 export = "--game-export" in sys.argv
 rng = Random(1212)
 out = HERE / "market_review"
@@ -159,13 +160,13 @@ for x in (-3.83,-1.28,1.28,3.83):
 for y,z in [(-2.45,2.6),(-3.35,3.23),(-3.26,5.60),(2.38,5.72),(2.38,3.16),(-2.4,5.59)]:
     box(wood,0,y,z,8.14,.19,.19)
 def window(x,y,z,side):
-    box(paper,x,y,z,1.32,.045,1.18,0)
-    for k in range(-4,5):
-        box(trim,x+k*.162,y+side*.048,z,.033,.054,1.20,0)
-        box(trim,x,y+side*.046,z+k*.144,1.34,.05,.032,0)
+    width = 2.04 if z>4 else 1.32
+    box(paper,x,y,z,width,.045,1.23,0)
+    for k in (-1,0,1):
+        box(trim,x+k*width*.25,y+side*.048,z,.042,.054,1.24,0)
     for s in (-1,1):
-        box(wood,x+s*.706,y+side*.045,z,.105,.18,1.41)
-        box(wood,x,y+side*.052,z+s*.65,1.64,.20,.115)
+        box(wood,x+s*(width*.5+.046),y+side*.045,z,.105,.18,1.41)
+        box(wood,x,y+side*.052,z+s*.65,width+.32,.20,.115)
 for x in (-2.56,0,2.56):
     window(x,-2.43,4.50,-1)
     window(x,2.45,4.50,1)
@@ -187,9 +188,9 @@ for x in (-3.84,3.84):
 if export:
     box(roof_shadow,0,0,7.46,8.84,.28,.31,0)
 # Tile runs follow the roof cross-section, with the four outer corners gently raised.
-for side,depth,origin,peak,drop,width,rows in [(-1,3.84,0,7.39,1.55,4.46,9),(1,3.84,0,7.39,1.55,4.46,9),(-1,1.22,-2.38,3.21,.59,4.19,3)]:
+for side,depth,origin,peak,drop,width,rows in [(-1,3.84,0,7.39,1.55,4.79,9),(1,3.84,0,7.39,1.55,4.79,9),(-1,1.44,-2.38,3.21,.59,4.65,3)]:
     def roof(x,t):
-        return peak-drop*(1.43*t-.43*t*t)+.17*t*t*(abs(x)/width)**8
+        return peak-drop*(1.43*t-.43*t*t)+.44*t*t*(abs(x)/width)**7
     for k in range(8):
         # Segmented underside and fascia, closed even where the eaves sweep up.
         def section(x):
@@ -202,7 +203,7 @@ for side,depth,origin,peak,drop,width,rows in [(-1,3.84,0,7.39,1.55,4.46,9),(1,3
                         for t,h in [(i/rows,.012) for i in range(rows+1)] +
                                    [(i/rows,.098) for i in reversed(range(rows+1))]]
             loft(roof_shadow,[shell(width*(k/4-1)),shell(width*((k+1)/4-1))])
-    count=round(width*6.45)
+    count=round(width*5.45)
     pitch=2*width/count
     for i in range(count):
         x=-width+pitch*(i+.5)
@@ -216,10 +217,29 @@ for side,depth,origin,peak,drop,width,rows in [(-1,3.84,0,7.39,1.55,4.46,9),(1,3
             box(trim,x,origin+side*(depth-.15),roof(x,1)-.155,.092,.37,.12)
     for x in (-width,width):
         loft(tile,[[(x+dx,origin+side*t*depth,roof(x,t)+h) for dx,h in [(-.077,-.115),(.077,-.115),(.077,.109),(-.077,.109)]] for t in (i/rows for i in range(rows+1))])
-for i in range(16):
-    box(tile,(i-7.5)*.55,0,7.53,.545,.32,.27,.021)
-for x in (-4.36,4.36):
+for i in range(17):
+    box(tile,(i-8)*.55,0,7.53,.545,.32,.27,.021)
+for x in (-4.64,4.64):
     box(tile,x,0,7.64,.34,.41,.37,.021)
+# Lacquer lanterns, lifted ridge tips and double corbels. Keep all
+# facade additions in the same exterior visibility group as the balcony.
+for side in (-1,1):
+    for x,y,z in [(side*3.92,-3.57,5.54),(side*1.28,-3.54,5.50),(side*3.66,-3.22,2.39)]:
+        box(cut(wood),x,y+.23,z+.04,.105,.73,.12,0)
+        box(cut(wood),x,y,z-.085,.033,.034,.24,0)
+        vessel("Crimson silk",(x,y,z-.72),[(.01,0),(.16,.03),(.22,.16),(.22,.40),(.15,.54),(.01,.55)],lamp,12)
+        for dz in (-.73,-.20):
+            box(cut(trim),x,y,z+dz,.25,.25,.062,0)
+        box(cut(trim),x,y,z-.825,.052,.05,.16,0)
+    for j in range(5):
+        box(trim,side*(1.49+.46*j),-3.30,3.72,.055,.086,.67,0)
+    box(wood,side*1.28,-2.79,2.47,.25,.82,.16)
+    box(wood,side*1.28,-2.63,2.33,.32,.60,.14)
+    vessel("Wine store",(side*3.44,-3.13,0),[(.01,-.06),(.22,-.06),(.32,.37),(.25,.66),(.19,.70),(.01,.70)],pot,14)
+    box(cut(trim),side*3.44,-3.13,.72,.37,.37,.07,0)
+    box(cut(wood),side*2.74,-3.03,.25,.60,.55,.52)
+    for dx in (-.23,.23):
+        box(cut(trim),side*2.74+dx,-3.32,.25,.055,.06,.54,0)
 # Tea counter, central table, benches, lamps and split cloth.
 for x in (-1.26,1.26):
     start=set(bpy.context.scene.objects)

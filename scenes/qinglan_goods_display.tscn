@@ -1,0 +1,74 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/shop_display.gd" id="display"]
+[ext_resource type="PackedScene" path="res://assets/models/qinglan/shop_props/Goods_Crate.glb" id="Crate"]
+[ext_resource type="PackedScene" path="res://assets/models/qinglan/shop_props/Goods_ClothRolls.glb" id="ClothRolls"]
+[ext_resource type="PackedScene" path="res://assets/models/qinglan/shop_props/Goods_BambooBasket.glb" id="BambooBasket"]
+[ext_resource type="PackedScene" path="res://assets/models/qinglan/shop_props/Goods_RiceSack.glb" id="RiceSack"]
+[ext_resource type="PackedScene" path="res://assets/models/qinglan/shop_props/Goods_TiedSack.glb" id="TiedSack"]
+
+[sub_resource type="BoxShape3D" id="Box_Crate"]
+size = Vector3(0.84, 0.55, 0.64)
+
+[sub_resource type="BoxShape3D" id="Box_ClothRolls"]
+size = Vector3(0.9, 0.35, 0.58)
+
+[sub_resource type="BoxShape3D" id="Box_BambooBasket"]
+size = Vector3(0.49, 0.52, 0.49)
+
+[sub_resource type="BoxShape3D" id="Box_RiceSack"]
+size = Vector3(0.465, 0.57, 0.465)
+
+[sub_resource type="BoxShape3D" id="Box_TiedSack"]
+size = Vector3(0.463, 0.69, 0.463)
+
+[node name="GoodsDisplay" type="Node3D"]
+script = ExtResource("display")
+
+[node name="Crate" parent="." instance=ExtResource("Crate")]
+position = Vector3(1.61, 0.023, 2.62)
+
+[node name="Body" type="StaticBody3D" parent="Crate"]
+
+[node name="Footprint" type="CollisionShape3D" parent="Crate/Body"]
+position = Vector3(0, 0.275, 0)
+shape = SubResource("Box_Crate")
+
+[node name="ClothRolls" parent="Crate" instance=ExtResource("ClothRolls")]
+position = Vector3(0, 0.544, 0)
+
+[node name="Body" type="StaticBody3D" parent="Crate/ClothRolls"]
+
+[node name="Footprint" type="CollisionShape3D" parent="Crate/ClothRolls/Body"]
+position = Vector3(0, 0.175, 0)
+shape = SubResource("Box_ClothRolls")
+
+[node name="BambooBasket" parent="." instance=ExtResource("BambooBasket")]
+position = Vector3(0.845, 0.023, 2.791)
+rotation = Vector3(0, 0.14, 0)
+
+[node name="Body" type="StaticBody3D" parent="BambooBasket"]
+
+[node name="Footprint" type="CollisionShape3D" parent="BambooBasket/Body"]
+position = Vector3(0, 0.26, 0)
+shape = SubResource("Box_BambooBasket")
+
+[node name="RiceSack" parent="." instance=ExtResource("RiceSack")]
+position = Vector3(-1.041, 0.023, 2.793)
+rotation = Vector3(0, 0.2, 0)
+
+[node name="Body" type="StaticBody3D" parent="RiceSack"]
+
+[node name="Footprint" type="CollisionShape3D" parent="RiceSack/Body"]
+position = Vector3(0, 0.285, 0)
+shape = SubResource("Box_RiceSack")
+
+[node name="TiedSack" parent="." instance=ExtResource("TiedSack")]
+position = Vector3(-1.647, 0.023, 2.53)
+rotation = Vector3(0, -0.16, 0)
+
+[node name="Body" type="StaticBody3D" parent="TiedSack"]
+
+[node name="Footprint" type="CollisionShape3D" parent="TiedSack/Body"]
+position = Vector3(0, 0.345, 0)
+shape = SubResource("Box_TiedSack")

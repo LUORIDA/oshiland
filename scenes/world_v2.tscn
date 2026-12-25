@@ -1,0 +1,596 @@
+[gd_scene format=3 uid="uid://qmqvmpiydr8f"]
+
+[ext_resource type="Script" uid="uid://du7o5rnmw1fxp" path="res://scripts/world_v2_builder.gd" id="1_erk68"]
+[ext_resource type="Terrain3DMaterial" uid="uid://ddw5mhqghcln4" path="res://assets/terrain_v2/terrain_material.tres" id="2_ybhvw"]
+[ext_resource type="Terrain3DAssets" uid="uid://b4yp7b7465t67" path="res://assets/terrain_v2/terrain_assets.tres" id="3_yxq6a"]
+[ext_resource type="PackedScene" uid="uid://dop32pq07c8t3" path="res://assets/models/kit/kit_stream_ribbon.glb" id="4_a5s8u"]
+[ext_resource type="PackedScene" uid="uid://ki5t8h3bptxc" path="res://assets/models/kit/kit_cliff_crag_tall.glb" id="8_1mo7q"]
+[ext_resource type="PackedScene" uid="uid://n5wblwtpmqwy" path="res://assets/models/kit/kit_cliff_crag_wide.glb" id="9_wsr3l"]
+[ext_resource type="PackedScene" uid="uid://ddrvsrrqnvlwt" path="res://assets/models/kit/kit_stone_deck_rect.glb" id="10_11cxo"]
+[ext_resource type="PackedScene" uid="uid://gym7305hs6ws" path="res://assets/models/kit/kit_pavilion_plinth_oct.glb" id="11_osb6b"]
+[ext_resource type="PackedScene" uid="uid://cmps5dsnb2qx0" path="res://assets/models/kit/kit_balustrade_seg.glb" id="12_437jw"]
+[ext_resource type="PackedScene" uid="uid://dcc32tr0lsv4" path="res://assets/models/kit/kit_stone_deck_round.glb" id="13_xkv0u"]
+[ext_resource type="PackedScene" uid="uid://cxojad8airxlg" path="res://assets/models/kit/kit_camphor_curb.glb" id="14_nfd1q"]
+[ext_resource type="PackedScene" uid="uid://h084x8ok0nsw" path="res://assets/models/kit/kit_cobble_wall.glb" id="15_vf3r1"]
+[ext_resource type="PackedScene" uid="uid://dwd3ayovbvtdj" path="res://assets/models/kit/kit_riverbank_ledge.glb" id="16_vilsl"]
+[ext_resource type="PackedScene" uid="uid://djksjxi677uuk" path="res://assets/models/kit/kit_stone_stairs_6.glb" id="17_me5xe"]
+[ext_resource type="PackedScene" uid="uid://dm00qe57falt5" path="res://assets/models/kit/kit_stone_stairs_15.glb" id="18_serec"]
+[ext_resource type="PackedScene" uid="uid://c3djjn7ixyujd" path="res://assets/models/pavilion_hero_v1.glb" id="19_fdig4"]
+[ext_resource type="PackedScene" uid="uid://bgjchqq64r0je" path="res://assets/models/dragon_stele.glb" id="20_50hkw"]
+[ext_resource type="PackedScene" uid="uid://dwcyr4ddhixq4" path="res://assets/models/qinglan/market_archway.glb" id="21_abjkd"]
+[ext_resource type="PackedScene" uid="uid://di4cl58doajmt" path="res://assets/models/market_notice_board.glb" id="22_i74yo"]
+[ext_resource type="PackedScene" uid="uid://b2234c7w62np0" path="res://assets/models/qinglan/market_inn.glb" id="23_f680m"]
+[ext_resource type="PackedScene" uid="uid://boce2ypbpo6ga" path="res://assets/models/qinglan/shop_blacksmith.glb" id="24_i65mr"]
+[ext_resource type="PackedScene" uid="uid://4b1a12rt21qx" path="res://assets/models/qinglan/shop_general.glb" id="25_lhihp"]
+[ext_resource type="PackedScene" uid="uid://dgybv4tdom483" path="res://assets/models/qinglan/inn_annex.glb" id="26_1e31c"]
+[ext_resource type="PackedScene" uid="uid://de6yu8506kr8m" path="res://assets/models/qinglan/market_courtyard_wall.glb" id="27_ujp6g"]
+[ext_resource type="PackedScene" uid="uid://dmdurtbmihfb0" path="res://assets/models/produce_stall.glb" id="28_likip"]
+[ext_resource type="PackedScene" uid="uid://cbq50nk8ku3p6" path="res://assets/models/tea_stall.glb" id="29_fp75p"]
+[ext_resource type="PackedScene" uid="uid://bgmfxbb4ms0ci" path="res://assets/models/market_tea_table.glb" id="30_4v6kb"]
+[ext_resource type="PackedScene" uid="uid://cqvci15jkmwcb" path="res://assets/models/market_handcart.glb" id="31_khfkt"]
+[ext_resource type="PackedScene" uid="uid://4na165irk0c8" path="res://assets/models/market_lantern_post.glb" id="32_6dmmi"]
+[ext_resource type="PackedScene" uid="uid://bqhedyj51yc6i" path="res://assets/models/stone_arch_bridge.glb" id="33_ri8c0"]
+[ext_resource type="PackedScene" uid="uid://ckg1k7kltg5gt" path="res://assets/models/waterwheel_mill.glb" id="34_60pkb"]
+[ext_resource type="PackedScene" uid="uid://b187btq7aeq7q" path="res://assets/models/waterwheel_wheel.glb" id="35_gmrub"]
+[ext_resource type="PackedScene" uid="uid://kajkpkux47gs" path="res://assets/models/river_pier.glb" id="36_40miu"]
+[ext_resource type="PackedScene" uid="uid://peyrpnurkbyu" path="res://assets/models/black_awning_boat.glb" id="37_okra5"]
+[ext_resource type="PackedScene" uid="uid://d0svlfrko5nl0" path="res://assets/models/roadside_pavilion.glb" id="38_lqf3f"]
+[ext_resource type="PackedScene" uid="uid://chqh5f518ky3s" path="res://assets/models/waymarker_stele.glb" id="39_ujg25"]
+[ext_resource type="PackedScene" uid="uid://djowuw042wcnf" path="res://assets/models/camphor_tree.glb" id="40_e685r"]
+[ext_resource type="PackedScene" uid="uid://wfvx0ligrgq0" path="res://assets/models/maple_tree.glb" id="41_pjkk8"]
+[ext_resource type="PackedScene" uid="uid://b56685idendmt" path="res://assets/models/huangshan_pine.glb" id="42_4fkye"]
+[ext_resource type="PackedScene" uid="uid://bllw0vbyehn62" path="res://assets/models/qinglan_willow.glb" id="43_dnhuv"]
+[ext_resource type="PackedScene" uid="uid://rj427oo8e3hd" path="res://assets/models/bamboo_clump.glb" id="44_421d8"]
+[ext_resource type="Script" uid="uid://dxxmlnwi1thm4" path="res://scripts/curved_stone_stairs.gd" id="49_cstr"]
+[ext_resource type="PackedScene" path="res://scenes/qinglan_riverside.tscn" id="49_nqvul"]
+[ext_resource type="PackedScene" path="res://scenes/qinglan_goods_display.tscn" id="goods_display"]
+[ext_resource type="PackedScene" uid="uid://lt5phl8hclho" path="res://assets/models/qinglan_hurdle.glb" id="hurdle"]
+[ext_resource type="PackedScene" path="res://scenes/qinglan_inn_display.tscn" id="inn_display"]
+[ext_resource type="PackedScene" uid="uid://srsuov81w3l3" path="res://assets/models/qinglan_buttress_roots.glb" id="roots_qinglan"]
+[ext_resource type="PackedScene" path="res://scenes/qinglan_smith_display.tscn" id="smith_display"]
+[ext_resource type="Script" uid="uid://20rynw2yv5y" path="res://scripts/qinglan_understory.gd" id="understory"]
+[ext_resource type="PackedScene" uid="uid://7rcb7jf7bio1" path="res://assets/models/qinglan/hill_cottage.glb" id="west_cottage"]
+[ext_resource type="PackedScene" uid="uid://bcvusyx00vr0q" path="res://assets/models/qinglan/market_woodshed.glb" id="wood_shed"]
+
+[sub_resource type="Curve3D" id="Curve3D_mtn_leg1"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 1.12, -1.15, 2.1, -10.76, 5.4, -5.9, -1.92, 1.15, -1.4, 0, 0, 0, -5.85, 1.8, -1.03),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
+
+[sub_resource type="Curve3D" id="Curve3D_mtn_leg2a"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, -1.35, -1.25, 1.86, -4.95, 1.8, 4.77, 0, 0.94, -1.58, 0, 0, 0, -8.45, -1.7, 9.05),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
+
+[node name="XianxiaWorldV2" type="Node3D" unique_id=872171752]
+script = ExtResource("1_erk68")
+
+[node name="Terrain3D" type="Terrain3D" parent="." unique_id=1784935901]
+data_directory = "res://assets/terrain_v2/qinglan"
+material = ExtResource("2_ybhvw")
+assets = ExtResource("3_yxq6a")
+collision_mode = 3
+vertex_spacing = 0.5
+displacement_sharpness = 0.5
+top_level = true
+metadata/_edit_lock_ = true
+
+[node name="BaseGround" type="Node3D" parent="." unique_id=2128344234]
+
+[node name="JadeStreamWater" parent="BaseGround" unique_id=537403810 instance=ExtResource("4_a5s8u")]
+
+[node name="SteppedCliffTerraces" type="Node3D" parent="." unique_id=1171503177]
+
+[node name="CliffCrags" type="Node3D" parent="SteppedCliffTerraces" unique_id=1049912302]
+
+[node name="Crag_NWPeak_1" parent="SteppedCliffTerraces/CliffCrags" unique_id=1217921310 instance=ExtResource("8_1mo7q")]
+transform = Transform3D(1.093715, 0, 0.3399187, 0, 1.25, 0, -0.35536954, 0, 1.0461622, -26.5, 6.718186, -16.5)
+
+[node name="Crag_NWPeak_2" parent="SteppedCliffTerraces/CliffCrags" unique_id=1828997888 instance=ExtResource("8_1mo7q")]
+transform = Transform3D(1.1234926, 0, -0.5041268, 0, 1.2, 0, 0.5479639, 0, 1.0336131, -28.8, 7.876198, -8.5)
+
+[node name="Crag_NWPeak_3" parent="SteppedCliffTerraces/CliffCrags" unique_id=127313858 instance=ExtResource("9_wsr3l")]
+transform = Transform3D(0.9533932, 0, 0.6151122, 0, 1.15, 0, -0.64307183, 0, 0.9119414, 2.2, 10.490192, -9.8)
+
+[node name="Crag_MidCliff_E" parent="SteppedCliffTerraces/CliffCrags" unique_id=1768359526 instance=ExtResource("8_1mo7q")]
+transform = Transform3D(1.0188105, 0, -0.2419219, 0, 1.15, 0, 0.25401798, 0, 0.9702957, 3.2, -2.201115, 4.8)
+
+[node name="Crag_MidCliff_S" parent="SteppedCliffTerraces/CliffCrags" unique_id=1760636943 instance=ExtResource("9_wsr3l")]
+transform = Transform3D(0.85300916, 0, 0.33714592, 0, 0.95, 0, -0.34463805, 0, 0.83446544, -1.8, -4.885087, 9.6)
+
+[node name="Crag_NorthWall_1" parent="SteppedCliffTerraces/CliffCrags" unique_id=1927287860 instance=ExtResource("8_1mo7q")]
+transform = Transform3D(1.0759624, 0, 0.21830727, 0, 1.15, 0, -0.22870287, 0, 1.0270549, 7.2, -2.650819, 4.8)
+
+[node name="Crag_NorthWall_2" parent="SteppedCliffTerraces/CliffCrags" unique_id=275985722 instance=ExtResource("8_1mo7q")]
+transform = Transform3D(1.0006967, 0, -0.5829112, 0, 1.22, 0, 0.6253047, 0, 0.9328529, 17.5, -3.284584, 4.2)
+
+[node name="Crag_EastGorge_1" parent="SteppedCliffTerraces/CliffCrags" unique_id=570102383 instance=ExtResource("8_1mo7q")]
+transform = Transform3D(0.3493065, 0, 0.0870919, 0, 0.36, 0, -0.0870919, 0, 0.3493065, 21.8, -8.27088, 34.2)
+
+[node name="Crag_EastGorge_2" parent="SteppedCliffTerraces/CliffCrags" unique_id=1557430129 instance=ExtResource("9_wsr3l")]
+transform = Transform3D(0.7235633, 0, -0.2633555, 0, 0.77, 0, 0.2633555, 0, 0.7235633, 23.6, -10.05, 39.2)
+
+[node name="Crag_WestCove" parent="SteppedCliffTerraces/CliffCrags" unique_id=2112200250 instance=ExtResource("9_wsr3l")]
+transform = Transform3D(0.76856613, 0, 0.558396, 0, 0.85, 0, -0.558396, 0, 0.76856613, -18.2, -10.05, 48.2)
+
+[node name="Crag_SWShore" parent="SteppedCliffTerraces/CliffCrags" unique_id=1762900964 instance=ExtResource("9_wsr3l")]
+transform = Transform3D(0.2953155, 0, 0.2391417, 0, 0.38, 0, -0.2391417, 0, 0.2953155, -3.6, -8.43, 48.4)
+
+[node name="Crag_SEShore" parent="SteppedCliffTerraces/CliffCrags" unique_id=436374537 instance=ExtResource("9_wsr3l")]
+transform = Transform3D(0.326829, 0, -0.0937167, 0, 0.34, 0, 0.0937167, 0, 0.326829, 9.2, -8.43, 44)
+
+[node name="StoneTerracesAndStairs" type="Node3D" parent="." unique_id=1447830101]
+
+[node name="PeakPlaza_Deck" parent="StoneTerracesAndStairs" unique_id=869227005 instance=ExtResource("10_11cxo")]
+transform = Transform3D(13.597392, 0, 6.6664963, 0, 1.2, 0, -7.229862, 0, 12.537855, -14, 5.4, -12)
+
+[node name="PeakPavilion_Plinth" parent="StoneTerracesAndStairs" unique_id=1878016520 instance=ExtResource("11_osb6b")]
+transform = Transform3D(0.88294756, 0, 0.46947157, 0, 1, 0, -0.46947157, 0, 0.88294756, -17.4, 6.68, -16.8)
+
+[node name="PeakDragonStele_Base" parent="StoneTerracesAndStairs" unique_id=2030478409 instance=ExtResource("10_11cxo")]
+transform = Transform3D(1.5987045, 0, -0.5897682, 0, 0.25, 0, 0.71178913, 0, 1.3246409, -7.6, 5.76, -12)
+
+[node name="PeakBalustrade_N_1" parent="StoneTerracesAndStairs" unique_id=81233121 instance=ExtResource("12_437jw")]
+transform = Transform3D(0.82776344, 0, 0.4694715, 0, 1, 0, -0.44012958, 0, 0.8829476, -22.53704, 5.4, -15.275509)
+
+[node name="PeakBalustrade_N_2" parent="StoneTerracesAndStairs" unique_id=1917206988 instance=ExtResource("12_437jw")]
+transform = Transform3D(0.82776344, 0, 0.4694715, 0, 1, 0, -0.44012958, 0, 0.8829476, -19.888197, 5.4, -16.683924)
+
+[node name="PeakBalustrade_N_3" parent="StoneTerracesAndStairs" unique_id=2826316 instance=ExtResource("12_437jw")]
+transform = Transform3D(0.82776344, 0, 0.4694715, 0, 1, 0, -0.44012958, 0, 0.8829476, -17.239353, 5.4, -18.092339)
+
+[node name="PeakBalustrade_N_4" parent="StoneTerracesAndStairs" unique_id=614367384 instance=ExtResource("12_437jw")]
+transform = Transform3D(0.82776344, 0, 0.4694715, 0, 1, 0, -0.44012958, 0, 0.8829476, -14.590511, 5.4, -19.500751)
+
+[node name="PeakBalustrade_N_5" parent="StoneTerracesAndStairs" unique_id=1581936586 instance=ExtResource("12_437jw")]
+transform = Transform3D(0.82776344, 0, 0.4694715, 0, 1, 0, -0.44012958, 0, 0.8829476, -11.9416685, 5.4, -20.909168)
+
+[node name="PeakBalustrade_W_1" parent="StoneTerracesAndStairs" unique_id=2026990294 instance=ExtResource("12_437jw")]
+transform = Transform3D(0.50614905, 0, -0.88294756, 0, 1, 0, 0.95192784, 0, 0.4694716, -23.051622, 5.4, -13.048217)
+
+[node name="PeakBalustrade_W_2" parent="StoneTerracesAndStairs" unique_id=1912291542 instance=ExtResource("12_437jw")]
+transform = Transform3D(0.50614905, 0, -0.88294756, 0, 1, 0, 0.95192784, 0, 0.4694716, -21.431946, 5.4, -10.002048)
+
+[node name="PeakBalustrade_W_3" parent="StoneTerracesAndStairs" unique_id=426843713 instance=ExtResource("12_437jw")]
+transform = Transform3D(0.50614905, 0, -0.88294756, 0, 1, 0, 0.95192784, 0, 0.4694716, -19.81227, 5.4, -6.9558783)
+
+[node name="PeakBalustrade_W_4" parent="StoneTerracesAndStairs" unique_id=312445712 instance=ExtResource("12_437jw")]
+transform = Transform3D(0.50614905, 0, -0.88294756, 0, 1, 0, 0.95192784, 0, 0.4694716, -18.192593, 5.4, -3.909709)
+
+[node name="PeakBalustrade_E_1" parent="StoneTerracesAndStairs" unique_id=235343455 instance=ExtResource("12_437jw")]
+transform = Transform3D(0.50614905, 0, -0.88294756, 0, 1, 0, 0.95192784, 0, 0.4694716, -9.807408, 5.4, -20.09029)
+
+[node name="PeakBalustrade_E_2" parent="StoneTerracesAndStairs" unique_id=401427336 instance=ExtResource("12_437jw")]
+transform = Transform3D(0.50614905, 0, -0.88294756, 0, 1, 0, 0.95192784, 0, 0.4694716, -8.187731, 5.4, -17.04412)
+
+[node name="PeakBalustrade_E_3" parent="StoneTerracesAndStairs" unique_id=985925160 instance=ExtResource("12_437jw")]
+transform = Transform3D(0.50614905, 0, -0.88294756, 0, 1, 0, 0.95192784, 0, 0.4694716, -6.5680547, 5.4, -13.9979515)
+
+[node name="PeakBalustrade_E_4" parent="StoneTerracesAndStairs" unique_id=1121862992 instance=ExtResource("12_437jw")]
+transform = Transform3D(0.50614905, 0, -0.88294756, 0, 1, 0, 0.95192784, 0, 0.4694716, -4.9483776, 5.4, -10.951783)
+
+[node name="PeakBalustrade_SW_1" parent="StoneTerracesAndStairs" unique_id=435292682 instance=ExtResource("12_437jw")]
+transform = Transform3D(0.74498713, 0, 0.46947157, 0, 1, 0, -0.3961167, 0, 0.88294756, -16.190773, 5.4, -3.0204115)
+
+[node name="PeakBalustrade_SW_2" parent="StoneTerracesAndStairs" unique_id=907011443 instance=ExtResource("12_437jw")]
+transform = Transform3D(0.74498713, 0, 0.46947157, 0, 1, 0, -0.3961167, 0, 0.88294756, -13.806815, 5.4, -4.287985)
+
+[node name="PeakBalustrade_SE_1" parent="StoneTerracesAndStairs" unique_id=571359244 instance=ExtResource("12_437jw")]
+transform = Transform3D(0.744987, 0, 0.46947163, 0, 1, 0, -0.3961167, 0, 0.88294756, -7.7144766, 5.4, -7.5273385)
+
+[node name="PeakBalustrade_SE_2" parent="StoneTerracesAndStairs" unique_id=434577243 instance=ExtResource("12_437jw")]
+transform = Transform3D(0.744987, 0, 0.46947163, 0, 1, 0, -0.3961167, 0, 0.88294756, -5.3305187, 5.4, -8.794912)
+
+[node name="MidCliff_ViewingDeck" parent="StoneTerracesAndStairs" unique_id=1538412798 instance=ExtResource("13_xkv0u")]
+transform = Transform3D(4.592751, 0, 0.72742, 0, 1.15, 0, -0.72742, 0, 4.592751, -2.5, 1.8, 1.4)
+
+[node name="MidDeckBal_1_1" parent="StoneTerracesAndStairs" unique_id=1062669743 instance=ExtResource("12_437jw")]
+transform = Transform3D(-1.055013, 0, -0.156434, 0, 1, 0, 0.167098, 0, -0.987688, -3.145455, 1.8, -2.675241)
+
+[node name="MidDeckBal_2_1" parent="StoneTerracesAndStairs" unique_id=1623286126 instance=ExtResource("12_437jw")]
+transform = Transform3D(-0.864162, 0, 0.587785, 0, 1, 0, -0.627851, 0, -0.809017, -0.074775, 1.8, -1.938036)
+
+[node name="MidDeckBal_3_1" parent="StoneTerracesAndStairs" unique_id=2004244952 instance=ExtResource("12_437jw")]
+transform = Transform3D(-0.167098, 0, 0.987688, 0, 1, 0, -1.055013, 0, -0.156434, 1.575241, 1.8, 0.754545)
+
+[node name="MidDeckBal_4_1" parent="StoneTerracesAndStairs" unique_id=1680279775 instance=ExtResource("12_437jw")]
+transform = Transform3D(0.627851, 0, 0.809017, 0, 1, 0, -0.864162, 0, 0.587785, 0.838036, 1.8, 3.825225)
+
+[node name="MidDeckBal_5_1" parent="StoneTerracesAndStairs" unique_id=1165624347 instance=ExtResource("12_437jw")]
+transform = Transform3D(1.055013, 0, 0.156434, 0, 1, 0, -0.167098, 0, 0.987688, -1.854545, 1.8, 5.475241)
+
+[node name="MidDeckBal_6_1" parent="StoneTerracesAndStairs" unique_id=1373087452 instance=ExtResource("12_437jw")]
+transform = Transform3D(0.167098, 0, -0.987688, 0, 1, 0, 1.055013, 0, 0.156434, -6.575241, 1.8, 2.045455)
+
+[node name="Switchback_Landing" parent="StoneTerracesAndStairs" unique_id=1778708480 instance=ExtResource("10_11cxo")]
+transform = Transform3D(4, 0, 0, 0, 1.1, 0, 0, 0, 3.1, -8.45, -1.7, 10.6)
+
+[node name="SwitchbackBal_W_1" parent="StoneTerracesAndStairs" unique_id=593151205 instance=ExtResource("12_437jw")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 0.96875, 0, 0, -10.23, -1.7, 10.6)
+
+[node name="SwitchbackBal_E_1" parent="StoneTerracesAndStairs" unique_id=593151206 instance=ExtResource("12_437jw")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -0.96875, 0, 0, -6.67, -1.7, 10.6)
+
+[node name="NWGate_Terrace" parent="StoneTerracesAndStairs" unique_id=1237074816 instance=ExtResource("10_11cxo")]
+transform = Transform3D(8.4, 0, 0, 0, 0.72, 0, 0, 0, 3.8, -8.5, -5.2, 19)
+
+[node name="NEInn_Terrace" parent="StoneTerracesAndStairs" unique_id=1514889049 instance=ExtResource("10_11cxo")]
+transform = Transform3D(13.778199, 0, -2.0805285, 0, 0.72, 0, 3.435291, 0, 8.344543, 11.8, -5.2, 14.6)
+
+[node name="NEInnBal_L_1" parent="StoneTerracesAndStairs" unique_id=1459179755 instance=ExtResource("12_437jw")]
+transform = Transform3D(1.0915829, 0, -0.24192223, 0, 1, 0, 0.27216256, 0, 0.97029567, 5.859612, -5.2, 17.34441)
+
+[node name="NEInnBal_R_1" parent="StoneTerracesAndStairs" unique_id=1506590163 instance=ExtResource("12_437jw")]
+transform = Transform3D(1.4251217, 0, -0.24192163, 0, 1, 0, 0.35532233, 0, 0.9702958, 15.222965, -5.2, 19.678957)
+
+[node name="Camphor_PlanterCurb" parent="StoneTerracesAndStairs" unique_id=1291941089 instance=ExtResource("14_nfd1q")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2, -6.4, 24.8)
+
+[node name="BridgeAbutment_1" parent="StoneTerracesAndStairs" unique_id=1423364278 instance=ExtResource("15_vf3r1")]
+transform = Transform3D(0.49727848, 0, 0.39470178, 0, 0.85, 0, -0.15203327, 0, 1.2910115, -1.2936167, -8.08, 36.275093)
+
+[node name="BridgeAbutment_2" parent="StoneTerracesAndStairs" unique_id=1430933979 instance=ExtResource("15_vf3r1")]
+transform = Transform3D(0.49727848, 0, 0.39470178, 0, 0.85, 0, -0.15203327, 0, 1.2910115, 4.252951, -8.08, 34.579338)
+
+[node name="RiverbankN_1" parent="StoneTerracesAndStairs" unique_id=172600724 instance=ExtResource("16_vilsl")]
+transform = Transform3D(0.8496922, 0, 0.41146284, 0, 1, 0, -0.4248801, 0, 0.8228599, -18.5, -7.98, 46.238422)
+
+[node name="RiverbankN_2" parent="StoneTerracesAndStairs" unique_id=1627376732 instance=ExtResource("16_vilsl")]
+transform = Transform3D(0.827362, 0, 0.45213142, 0, 1, 0, -0.4668748, 0, 0.8012348, -14.8, -7.98, 43.33106)
+
+[node name="RiverbankN_3" parent="StoneTerracesAndStairs" unique_id=1446351746 instance=ExtResource("16_vilsl")]
+transform = Transform3D(0.83520764, 0, 0.43839452, 0, 1, 0, -0.45268998, 0, 0.8088327, -6.2, -7.98, 38.95515)
+
+[node name="RiverbankN_4" parent="StoneTerracesAndStairs" unique_id=973529210 instance=ExtResource("16_vilsl")]
+transform = Transform3D(0.8631491, 0, 0.3842979, 0, 1, 0, -0.39682934, 0, 0.8358918, -2.4, -7.98, 37.75091)
+
+[node name="RiverbankN_5" parent="StoneTerracesAndStairs" unique_id=673892285 instance=ExtResource("16_vilsl")]
+transform = Transform3D(0.9414485, 0, 0.12316351, 0, 1, 0, -0.1271797, 0, 0.9117186, 8.6, -7.98, 34.640274)
+
+[node name="RiverbankN_6" parent="StoneTerracesAndStairs" unique_id=1668898515 instance=ExtResource("16_vilsl")]
+transform = Transform3D(0.9484066, 0, 0.053262327, 0, 1, 0, -0.05499914, 0, 0.9184569, 12.2, -7.98, 34.452484)
+
+[node name="RiverbankS_7" parent="StoneTerracesAndStairs" unique_id=305978803 instance=ExtResource("16_vilsl")]
+transform = Transform3D(-0.8459751, 0, -0.41858435, 0, 1, 0, 0.4322338, 0, -0.8192601, -18, -7.98, 56.209335)
+
+[node name="RiverbankS_8" parent="StoneTerracesAndStairs" unique_id=82854748 instance=ExtResource("16_vilsl")]
+transform = Transform3D(-0.821191, 0, -0.46256205, 0, 1, 0, 0.4776456, 0, -0.7952587, -9.8, -7.98, 52.799984)
+
+[node name="RiverbankS_9" parent="StoneTerracesAndStairs" unique_id=145591138 instance=ExtResource("16_vilsl")]
+transform = Transform3D(-0.84149677, 0, -0.42696628, 0, 1, 0, 0.4408891, 0, -0.81492317, -5.2, -7.98, 49.033867)
+
+[node name="RiverbankS_10" parent="StoneTerracesAndStairs" unique_id=572362372 instance=ExtResource("16_vilsl")]
+transform = Transform3D(-0.8700809, 0, -0.36934718, 0, 1, 0, 0.38139108, 0, -0.8426047, -1.6, -7.98, 46.712524)
+
+[node name="RiverbankS_11" parent="StoneTerracesAndStairs" unique_id=746099173 instance=ExtResource("16_vilsl")]
+transform = Transform3D(-0.9432236, 0, -0.10968942, 0, 1, 0, 0.11326625, 0, -0.9134376, 9.2, -7.98, 43.68817)
+
+[node name="RiverbankS_12" parent="StoneTerracesAndStairs" unique_id=403144555 instance=ExtResource("16_vilsl")]
+transform = Transform3D(-0.94941086, 0, -0.03239548, 0, 1, 0, 0.03345185, 0, -0.9194295, 13.8, -7.98, 43.03988)
+
+[node name="RiverbankS_13" parent="StoneTerracesAndStairs" unique_id=1368575957 instance=ExtResource("16_vilsl")]
+transform = Transform3D(-0.94987786, 0, -0.014751941, 0, 1, 0, 0.015232982, 0, -0.91988176, 18.2, -7.98, 42.86818)
+
+[node name="PavilionEntryLanding" parent="StoneTerracesAndStairs" unique_id=1751337810 instance=ExtResource("10_11cxo")]
+transform = Transform3D(3.567108, 0, 0.619702, 0, 0.32, 0, -1.896665, 0, 1.165491, -15.052642, 6.685, -12.385262)
+
+[node name="Stairs_PeakToPav" parent="StoneTerracesAndStairs" unique_id=1355942497 instance=ExtResource("17_me5xe")]
+transform = Transform3D(0.76677, 0, 0.356505, 0, 0.94814795, 0, -0.407699, 0, 0.670487, -14.75218, 6.68, -11.820176)
+
+[node name="Stairs_MtnLeg1" type="Path3D" parent="StoneTerracesAndStairs" unique_id=1827762808]
+curve = SubResource("Curve3D_mtn_leg1")
+script = ExtResource("49_cstr")
+step_count = 20
+skirt_depth = 4.4
+end_finials = false
+
+[node name="Stairs_MtnLeg2a" type="Path3D" parent="StoneTerracesAndStairs" unique_id=966633113]
+curve = SubResource("Curve3D_mtn_leg2a")
+script = ExtResource("49_cstr")
+stair_width = 3.22
+spread_turn = true
+step_count = 18
+skirt_depth = 4.4
+end_finials = false
+
+[node name="Stairs_MtnLeg2b" parent="StoneTerracesAndStairs" unique_id=529725282 instance=ExtResource("18_serec")]
+transform = Transform3D(0.946809, 0, 0, 0, 0.985915, 0, 0, 0, 0.901786, -8.45, -1.7, 12.15)
+
+[node name="Stairs_GateToPlaza" parent="StoneTerracesAndStairs" unique_id=302288571 instance=ExtResource("17_me5xe")]
+transform = Transform3D(0.91404235, 0, 0.37499997, 0, 0.8888891, 0, -0.4667449, 0, 0.7343751, -8, -5.2, 20.85)
+
+[node name="Stairs_InnGrand" parent="StoneTerracesAndStairs" unique_id=1045687830 instance=ExtResource("17_me5xe")]
+transform = Transform3D(1.0549515, 0, -0.31249997, 0, 0.8888891, 0, 0.32967225, 0, 1.0000002, 9.8, -5.2, 18.8)
+
+[node name="PeakLandmarks" type="Node3D" parent="." unique_id=1664207839]
+
+[node name="AskingTheDaoPavilion" parent="PeakLandmarks" unique_id=1875788401 instance=ExtResource("19_fdig4")]
+transform = Transform3D(0.88294756, 0, 0.46947157, 0, 1, 0, -0.46947157, 0, 0.88294756, -17.4, 6.68, -16.8)
+
+[node name="PeakDragonStele" parent="PeakLandmarks" unique_id=750712143 instance=ExtResource("20_50hkw")]
+transform = Transform3D(0.91402745, -0.010577562, -0.4055143, 0.0123818405, 0.9999217, 0.0018263375, 0.40546322, -0.0066903397, 0.9140868, -7.6591315, 4.8232117, -11.91801)
+
+[node name="QinglanTown" type="Node3D" parent="." unique_id=755997129]
+
+[node name="MarketArchway" parent="QinglanTown" unique_id=358193188 instance=ExtResource("21_abjkd")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.5, -5.2, 19)
+
+[node name="TownNoticeBoard" parent="QinglanTown" unique_id=450252008 instance=ExtResource("22_i74yo")]
+transform = Transform3D(0.95105654, 0, -0.309017, 0, 1, 0, 0.309017, 0, 0.95105654, -4.75, -5.2, 19.45)
+
+[node name="MarketInn" parent="QinglanTown" unique_id=929910921 instance=ExtResource("23_f680m")]
+transform = Transform3D(0.9702957, 0, -0.2419219, 0, 1, 0, 0.2419219, 0, 0.9702957, 12.2, -5.2, 13.6)
+
+[node name="InnDisplay" parent="QinglanTown/MarketInn" unique_id=936184459 instance=ExtResource("inn_display")]
+
+[node name="ShopBlacksmith" parent="QinglanTown" unique_id=124111825 instance=ExtResource("24_i65mr")]
+transform = Transform3D(0.99939084, 0, 0.0348995, 0, 1, 0, -0.0348995, 0, 0.99939084, -15.16, -6.4, 25.36)
+
+[node name="SmithDisplay" parent="QinglanTown/ShopBlacksmith" unique_id=1499506873 instance=ExtResource("smith_display")]
+
+[node name="ShopGeneral" parent="QinglanTown" unique_id=85347296 instance=ExtResource("25_lhihp")]
+transform = Transform3D(0.98768836, 0, -0.15643448, 0, 1, 0, 0.15643448, 0, 0.98768836, 14.55, -6.4, 24.2)
+
+[node name="GoodsDisplay" parent="QinglanTown/ShopGeneral" unique_id=1511198547 instance=ExtResource("goods_display")]
+
+[node name="TownWestHillCottage" parent="QinglanTown" unique_id=975670740 instance=ExtResource("west_cottage")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.86, -6.365, 18.32)
+
+[node name="TownEastInnAnnex" parent="QinglanTown" unique_id=405311944 instance=ExtResource("26_1e31c")]
+transform = Transform3D(0.9975641, 0, -0.06975647, 0, 1, 0, 0.06975647, 0, 0.9975641, 25.75, -6.4, 17.05)
+
+[node name="TownInnWestGardenWall" parent="QinglanTown" unique_id=409687087 instance=ExtResource("27_ujp6g")]
+transform = Transform3D(0.9781476, 0, -0.20791169, 0, 1, 0, 0.20791169, 0, 0.9781476, 0.35, -6.4, 18.75)
+
+[node name="MarketWoodshed" parent="QinglanTown" unique_id=1755389111 instance=ExtResource("wood_shed")]
+transform = Transform3D(0.98768836, 0, -0.15643448, 0, 1, 0, 0.15643448, 0, 0.98768836, 19.62, -6.4, 23.68)
+
+[node name="ProduceStall" parent="QinglanTown" unique_id=1712089885 instance=ExtResource("28_likip")]
+transform = Transform3D(0.9781476, 0, 0.2079117, 0, 1, 0, -0.2079117, 0, 0.9781476, -7.8, -6.4, 27.6)
+
+[node name="TeaStall" parent="QinglanTown" unique_id=566499372 instance=ExtResource("29_fp75p")]
+transform = Transform3D(0.9612617, 0, -0.27563736, 0, 1, 0, 0.27563736, 0, 0.9612617, 6.4, -6.4, 28.4)
+
+[node name="TownTeaTableE" parent="QinglanTown" unique_id=402646292 instance=ExtResource("30_4v6kb")]
+transform = Transform3D(0.9390217, 0, -0.19959523, 0, 0.96, 0, 0.19959523, 0, 0.9390217, 10.6, -6.4, 28.8)
+
+[node name="TownHandcartW" parent="QinglanTown" unique_id=1875435604 instance=ExtResource("31_khfkt")]
+transform = Transform3D(0.22256814, 0, 0.89267206, 0, 0.92, 0, -0.89267206, 0, 0.22256814, -11.54, -6.4, 29.08)
+
+[node name="V2LanternPost_W" parent="QinglanTown" unique_id=190300264 instance=ExtResource("32_6dmmi")]
+transform = Transform3D(0.8660254, 0, 0.5, 0, 1, 0, -0.5, 0, 0.8660254, -9.55, -6.4, 26.04)
+
+[node name="V2LanternPost_SW" parent="QinglanTown" unique_id=917524120 instance=ExtResource("32_6dmmi")]
+transform = Transform3D(0.9271839, 0, 0.3746066, 0, 1, 0, -0.3746066, 0, 0.9271839, -5.93, -6.4, 26.76)
+
+[node name="V2LanternPost_E" parent="QinglanTown" unique_id=2138999613 instance=ExtResource("32_6dmmi")]
+transform = Transform3D(0.9961947, 0, -0.0871557, 0, 1, 0, 0.0871557, 0, 0.9961947, 4.59, -6.4, 27.19)
+
+[node name="V2LanternPost_SE" parent="QinglanTown" unique_id=340921458 instance=ExtResource("32_6dmmi")]
+transform = Transform3D(0.9876883, 0, 0.1564345, 0, 1, 0, -0.1564345, 0, 0.9876883, 8.3, -6.4, 27.08)
+
+[node name="ValleyLandmarks" type="Node3D" parent="." unique_id=583594761]
+
+[node name="V2AngledArchBridge" parent="ValleyLandmarks" unique_id=995712104 instance=ExtResource("33_ri8c0")]
+transform = Transform3D(0.9563048, 0, 0.2923717, 0, 1, 0, -0.2923717, 0, 0.9563048, 3, -7.98, 40.4)
+
+[node name="MillGardenHurdle" parent="ValleyLandmarks" unique_id=1727519782 instance=ExtResource("hurdle")]
+transform = Transform3D(0.99863, 0, -0.052336, 0, 1, 0, 0.052336, 0, 0.99863, 7.35, -6.87, 31.53)
+
+[node name="V2EastWaterwheelMill" parent="ValleyLandmarks" unique_id=722193880 instance=ExtResource("34_60pkb")]
+transform = Transform3D(0.9135455, 0, 0.4067366, 0, 1, 0, -0.4067366, 0, 0.9135455, 15.05, -7.86, 34.28)
+
+[node name="RotatingWaterwheel" parent="ValleyLandmarks/V2EastWaterwheelMill" unique_id=1984203838 instance=ExtResource("35_gmrub")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.54, -0.22, 2.48)
+
+[node name="V2WestFerryPier" parent="ValleyLandmarks" unique_id=772880541 instance=ExtResource("36_40miu")]
+transform = Transform3D(0.9702957, 0, -0.2419219, 0, 1, 0, 0.2419219, 0, 0.9702957, -9.4, -7.98, 41.2)
+
+[node name="BlackAwningBoat" parent="ValleyLandmarks" unique_id=1211825579 instance=ExtResource("37_okra5")]
+transform = Transform3D(1.0832886, 0, -0.191013, 0, 1.1, 0, 0.191013, 0, 1.0832886, -10.98, -8.56, 46.09)
+
+[node name="V2RoadsidePavilion" parent="ValleyLandmarks" unique_id=478762675 instance=ExtResource("38_lqf3f")]
+transform = Transform3D(0.9728579, 0, 0.6317813, 0, 1.16, 0, -0.6317813, 0, 0.9728579, 13.45, -7.98, 49.45)
+
+[node name="V2WaymarkerStele" parent="ValleyLandmarks" unique_id=116352893 instance=ExtResource("39_ujg25")]
+transform = Transform3D(0.71287, 0, 0.4629432, 0, 0.85, 0, -0.4629432, 0, 0.71287, 18.75, -7.98, 51.4)
+
+[node name="HeroTrees" type="Node3D" parent="." unique_id=1998761779]
+
+[node name="CenturyCamphor" parent="HeroTrees" unique_id=1589695197 instance=ExtResource("40_e685r")]
+transform = Transform3D(0.7418241, 0, -0.24103326, 0, 0.78, 0, 0.24103326, 0, 0.7418241, -2.2, -6.4, 24.8)
+
+[node name="ButtressRoots" parent="HeroTrees/CenturyCamphor" unique_id=1358513230 instance=ExtResource("roots_qinglan")]
+
+[node name="Maple_PeakWest" parent="HeroTrees" unique_id=1096792087 instance=ExtResource("41_pjkk8")]
+transform = Transform3D(0.93181634, 0, 0.41487136, 0, 1.02, 0, -0.41487136, 0, 0.93181634, -23.28327, 4.740625, -11.208992)
+
+[node name="Maple_PeakCliffE" parent="HeroTrees" unique_id=1951068175 instance=ExtResource("41_pjkk8")]
+transform = Transform3D(0.760476, 0, -0.5525181, 0, 0.94, 0, 0.5525181, 0, 0.760476, -6.8, 4.61349, -16.8)
+
+[node name="Maple_Blacksmith" parent="HeroTrees" unique_id=955180516 instance=ExtResource("41_pjkk8")]
+transform = Transform3D(0.89399314, 0, 0.29047596, 0, 0.94, 0, -0.29047596, 0, 0.89399314, -21.66, -6.4752, 25.74)
+
+[node name="Maple_EastBank" parent="HeroTrees" unique_id=91690697 instance=ExtResource("41_pjkk8")]
+transform = Transform3D(0.7543072, 0, -0.4532335, 0, 0.88, 0, 0.4532335, 0, 0.7543072, 9.770451, -8.541128, 44.58094)
+
+[node name="Maple_EastTown" parent="HeroTrees" unique_id=11965826 instance=ExtResource("41_pjkk8")]
+transform = Transform3D(0.591035, 0, 0.7564903, 0, 0.96, 0, -0.7564903, 0, 0.591035, 22.8, -6.4768, 26.5)
+
+[node name="Pine_PeakSkyW" parent="HeroTrees" unique_id=1597357061 instance=ExtResource("42_4fkye")]
+transform = Transform3D(1.0818369, 0, 0.28987733, 0, 1.12, 0, -0.28987733, 0, 1.0818369, -25.8, 7.719658, -21)
+
+[node name="Pine_PeakSkyN" parent="HeroTrees" unique_id=2044937022 instance=ExtResource("42_4fkye")]
+transform = Transform3D(0.87691087, 0, -0.7895741, 0, 1.18, 0, 0.7895741, 0, 0.87691087, -18.5, 8.241327, -23.5)
+
+[node name="Pine_PeakSkyNE" parent="HeroTrees" unique_id=1298616866 instance=ExtResource("42_4fkye")]
+transform = Transform3D(0.42705157, 0, 1.0569896, 0, 1.14, 0, -1.0569896, 0, 0.42705157, -9.800769, 4.0885024, -22.173244)
+
+[node name="Pine_PeakRimE" parent="HeroTrees" unique_id=1474485518 instance=ExtResource("42_4fkye")]
+transform = Transform3D(1.0271411, 0, -0.3337384, 0, 1.08, 0, 0.3337384, 0, 1.0271411, -1.6837521, 9.995468, -15.249772)
+
+[node name="Pine_MidCliffHero" parent="HeroTrees" unique_id=1536358641 instance=ExtResource("42_4fkye")]
+transform = Transform3D(0.81412613, 0, 0.5087225, 0, 0.96, 0, -0.5087225, 0, 0.81412613, -7.75, 1.223604, 2.25)
+
+[node name="Pine_InnBackW" parent="HeroTrees" unique_id=108072106 instance=ExtResource("42_4fkye")]
+transform = Transform3D(0.45590597, 0, -0.9347458, 0, 1.04, 0, 0.9347458, 0, 0.45590597, 3.8, -1.97007, 6.2)
+
+[node name="Pine_InnBackE" parent="HeroTrees" unique_id=651530420 instance=ExtResource("42_4fkye")]
+transform = Transform3D(0.9535834, 0, 0.5070293, 0, 1.08, 0, -0.5070293, 0, 0.9535834, 21.5, -5.603981, 11.8)
+
+[node name="Pine_WestShoulder" parent="HeroTrees" unique_id=1469066512 instance=ExtResource("42_4fkye")]
+transform = Transform3D(-0.38209873, 0, 0.9457275, 0, 1.02, 0, -0.9457275, 0, -0.38209873, -21.8, 0.329876, 5.8)
+
+[node name="Pine_WestValley" parent="HeroTrees" unique_id=1324862798 instance=ExtResource("42_4fkye")]
+transform = Transform3D(0.7625001, 0, 0.73633784, 0, 1.06, 0, -0.73633784, 0, 0.7625001, -24.5, -5.364261, 31.5)
+
+[node name="Pine_EastValley" parent="HeroTrees" unique_id=297321132 instance=ExtResource("42_4fkye")]
+transform = Transform3D(0.61129665, 0, -0.8413777, 0, 1.04, 0, 0.8413777, 0, 0.61129665, 23.2, -7.393448, 48.5)
+
+[node name="Pine_RidgeNW" parent="HeroTrees" unique_id=1049470995 instance=ExtResource("42_4fkye")]
+transform = Transform3D(0.12961525, 0, 1.2332072, 0, 1.24, 0, -1.2332072, 0, 0.12961525, -32, 6.970065, -26)
+
+[node name="Pine_RidgeN1" parent="HeroTrees" unique_id=1479901618 instance=ExtResource("42_4fkye")]
+transform = Transform3D(1.0875694, 0, -0.50714195, 0, 1.2, 0, 0.50714195, 0, 1.0875694, -1.4248452, 9.836661, -23.995846)
+
+[node name="Pine_RidgeN2" parent="HeroTrees" unique_id=512388432 instance=ExtResource("42_4fkye")]
+transform = Transform3D(0.8474833, 0, 0.8775946, 0, 1.22, 0, -0.8775946, 0, 0.8474833, 12.5, 10.599032, -14)
+
+[node name="Pine_RidgeNE1" parent="HeroTrees" unique_id=277785535 instance=ExtResource("42_4fkye")]
+transform = Transform3D(0.36464, 0, -1.1222466, 0, 1.18, 0, 1.1222466, 0, 0.36464, 31, 8.291682, -16.5)
+
+[node name="Pine_RidgeNE2" parent="HeroTrees" unique_id=845968688 instance=ExtResource("42_4fkye")]
+transform = Transform3D(1.1032256, 0, 0.3584597, 0, 1.16, 0, -0.3584597, 0, 1.1032256, 38.5, -3.935751, -4)
+
+[node name="Willow_WestCovePier" parent="HeroTrees" unique_id=108565429 instance=ExtResource("43_dnhuv")]
+transform = Transform3D(0.8081357, 0, 0.2941373, 0, 0.86, 0, -0.2941373, 0, 0.8081357, -17.35, -6.473521, 40.2)
+
+[node name="Willow_SWBridgehead" parent="HeroTrees" unique_id=681716021 instance=ExtResource("43_dnhuv")]
+transform = Transform3D(0.973543, 0, -0.3933369, 0, 1.05, 0, 0.3933369, 0, 0.973543, -4.72, -8.064, 49.68)
+
+[node name="Willow_EastMill" parent="HeroTrees" unique_id=999372268 instance=ExtResource("41_pjkk8")]
+transform = Transform3D(0.8319851, 0, -0.2543634, 0, 0.87, 0, 0.2543634, 0, 0.8319851, 9.4, -7.625012, 32.45)
+
+[node name="Bamboo_SW_1" parent="HeroTrees" unique_id=190872469 instance=ExtResource("44_421d8")]
+transform = Transform3D(0.8666308, 0, 0.1528104, 0, 0.88, 0, -0.1528104, 0, 0.8666308, -14.4, -8.050371, 57.4)
+
+[node name="Bamboo_SW_2" parent="HeroTrees" unique_id=1919503214 instance=ExtResource("44_421d8")]
+transform = Transform3D(0.32755798, 0, 1.0081198, 0, 1.06, 0, -1.0081198, 0, 0.32755798, -14.8, -8.0648, 55.8)
+
+[node name="Bamboo_SW_3" parent="HeroTrees" unique_id=758018207 instance=ExtResource("44_421d8")]
+transform = Transform3D(0.8500147, 0, 0.2277608, 0, 0.88, 0, -0.2277608, 0, 0.8500147, -11.4, -8.047786, 58.6)
+
+[node name="Bamboo_SW_4" parent="HeroTrees" unique_id=21039319 instance=ExtResource("44_421d8")]
+transform = Transform3D(0.7454284, 0, 0.5219546, 0, 0.91, 0, -0.5219546, 0, 0.7454284, -19.5, -8.051103, 58.4)
+
+[node name="Bamboo_SW_5" parent="HeroTrees" unique_id=1686155021 instance=ExtResource("44_421d8")]
+transform = Transform3D(0.47344086, 0, -0.97069764, 0, 1.08, 0, 0.97069764, 0, 0.47344086, -11.4, -8.060118, 60.2)
+
+[node name="Bamboo_SW_6" parent="HeroTrees" unique_id=960944766 instance=ExtResource("44_421d8")]
+transform = Transform3D(0.9084895, 0, -0.2777531, 0, 0.95, 0, 0.2777531, 0, 0.9084895, -10.9, -8.04205, 61.8)
+
+[node name="Bamboo_SE_1" parent="HeroTrees" unique_id=869221529 instance=ExtResource("44_421d8")]
+transform = Transform3D(0.74811333, 0, -0.7224447, 0, 1.04, 0, 0.7224447, 0, 0.74811333, 18.4, -8.062446, 56.8)
+
+[node name="Pine_HillNE_A" parent="HeroTrees" unique_id=332650923 instance=ExtResource("42_4fkye")]
+transform = Transform3D(0.88468426, 0, 0.6194626, 0, 1.08, 0, -0.6194626, 0, 0.88468426, 31.5, -6.4864, 11)
+
+[node name="Pine_HillNE_B" parent="HeroTrees" unique_id=441716893 instance=ExtResource("42_4fkye")]
+transform = Transform3D(0.8323222, 0, -0.7494263, 0, 1.12, 0, 0.7494263, 0, 0.8323222, 42, -6.4896, 15.5)
+
+[node name="Pine_HillNE_C" parent="HeroTrees" unique_id=1437423511 instance=ExtResource("42_4fkye")]
+transform = Transform3D(0.397083, 0, 0.98281485, 0, 1.06, 0, -0.98281485, 0, 0.397083, 38.5, -3.1048, 24)
+
+[node name="Pine_HillW_A" parent="HeroTrees" unique_id=1427304638 instance=ExtResource("42_4fkye")]
+transform = Transform3D(0.9592227, 0, -0.42707345, 0, 1.05, 0, 0.42707345, 0, 0.9592227, -25.5, 0.032344, 6.5)
+
+[node name="Pine_HillW_B" parent="HeroTrees" unique_id=140775807 instance=ExtResource("42_4fkye")]
+transform = Transform3D(0.73604363, 0, 0.81745934, 0, 1.1, 0, -0.81745934, 0, 0.73604363, -32, -5.038, 18.5)
+
+[node name="Pine_HillW_C" parent="HeroTrees" unique_id=1841589809 instance=ExtResource("42_4fkye")]
+transform = Transform3D(0.4646734, 0, -0.95272166, 0, 1.06, 0, 0.95272166, 0, 0.4646734, -29, -3.555523, 36)
+
+[node name="Pine_HillMidN" parent="HeroTrees" unique_id=7183051 instance=ExtResource("42_4fkye")]
+transform = Transform3D(1.0081198, 0, 0.327558, 0, 1.06, 0, -0.327558, 0, 1.0081198, 6.2, 6.869567, -4.5)
+
+[node name="VolumetricShrubs" type="Node3D" parent="." unique_id=1643865194]
+
+[node name="Shrub_PeakE" type="Node3D" parent="VolumetricShrubs" unique_id=2055855574]
+transform = Transform3D(0.903586, 0, 0.25909913, 0, 0.94, 0, -0.25909913, 0, 0.903586, -6.2, 5.35, -10.8)
+script = ExtResource("understory")
+
+[node name="Shrub_PeakW" type="Node3D" parent="VolumetricShrubs" unique_id=1849064020]
+transform = Transform3D(0.9592227, 0, -0.42707345, 0, 1.05, 0, 0.42707345, 0, 0.9592227, -19.8, 5.35, -10.2)
+script = ExtResource("understory")
+kind = 1
+
+[node name="Shrub_MidDeck" type="Node3D" parent="VolumetricShrubs" unique_id=120954938]
+transform = Transform3D(0.78020424, 0, 0.48752573, 0, 0.92, 0, -0.48752573, 0, 0.78020424, -1.4, 0.2, 6.6)
+script = ExtResource("understory")
+kind = 2
+
+[node name="Shrub_SouthWallW" type="Node3D" parent="VolumetricShrubs" unique_id=1692550837]
+transform = Transform3D(0.7212567, 0, 0.4683896, 0, 0.86, 0, -0.4683896, 0, 0.7212567, -2.8, -7.624389, 35.8)
+script = ExtResource("understory")
+
+[node name="Shrub_SouthWallE" type="Node3D" parent="VolumetricShrubs" unique_id=206551271]
+transform = Transform3D(0.6928203, 0, 0.4, 0, 0.8, 0, -0.4, 0, 0.6928203, 5.6, -7.472961, 32.3)
+script = ExtResource("understory")
+
+[node name="Shrub_InnTerrace" type="Node3D" parent="VolumetricShrubs" unique_id=487604192]
+transform = Transform3D(0.9006065, 0, 0.478861, 0, 1.02, 0, -0.478861, 0, 0.9006065, 5.2, -5.29, 16.2)
+script = ExtResource("understory")
+kind = 1
+
+[node name="Shrub_TownW" type="Node3D" parent="VolumetricShrubs" unique_id=399835683]
+transform = Transform3D(0.91301423, 0, -0.2966563, 0, 0.96, 0, 0.2966563, 0, 0.91301423, -18.3, -6.45, 28.25)
+script = ExtResource("understory")
+kind = 2
+
+[node name="Shrub_TownE" type="Node3D" parent="VolumetricShrubs" unique_id=936311007]
+transform = Transform3D(1.0479194, 0, -0.26127568, 0, 1.08, 0, 0.26127568, 0, 1.0479194, 18.4, -6.45, 27.5)
+script = ExtResource("understory")
+kind = 3
+
+[node name="Shrub_BankNW" type="Node3D" parent="VolumetricShrubs" unique_id=852264549]
+transform = Transform3D(1.1542141, 0, -0.2453358, 0, 1.18, 0, 0.2453358, 0, 1.1542141, -1.8, -8.03, 37.8)
+script = ExtResource("understory")
+kind = 1
+
+[node name="Shrub_BankPier" type="Node3D" parent="VolumetricShrubs" unique_id=260536970]
+transform = Transform3D(0.8412069, 0, 0.1788041, 0, 0.86, 0, -0.1788041, 0, 0.8412069, -6.65, -7.847257, 38.6)
+script = ExtResource("understory")
+kind = 2
+
+[node name="Shrub_BridgeSW" type="Node3D" parent="VolumetricShrubs" unique_id=1512409768]
+transform = Transform3D(0.6754998, 0, -0.39, 0, 0.78, 0, 0.39, 0, 0.6754998, 0.1, -8.03, 46.86)
+script = ExtResource("understory")
+
+[node name="Shrub_BridgeSE" type="Node3D" parent="VolumetricShrubs" unique_id=574551183]
+transform = Transform3D(0.5821938, 0, 0.4885186, 0, 0.76, 0, -0.4885186, 0, 0.5821938, 8.42, -8.03, 46.3)
+script = ExtResource("understory")
+kind = 1
+
+[node name="Shrub_PavilionN" type="Node3D" parent="VolumetricShrubs" unique_id=2077029339]
+transform = Transform3D(0.5888973, 0, 0.34, 0, 0.68, 0, -0.34, 0, 0.5888973, 11.72, -8.03, 46.9)
+script = ExtResource("understory")
+kind = 3
+
+[node name="Shrub_SouthMeadow" type="Node3D" parent="VolumetricShrubs" unique_id=786226040]
+transform = Transform3D(0.8413777, 0, 0.61129665, 0, 1.04, 0, -0.61129665, 0, 0.8413777, -3.6, -8.03, 53.8)
+script = ExtResource("understory")
+
+[node name="Shrub_SouthEast" type="Node3D" parent="VolumetricShrubs" unique_id=1163743314]
+transform = Transform3D(0.8487049, 0, -0.49, 0, 0.98, 0, 0.49, 0, 0.8487049, 15.8, -8.03, 53.2)
+script = ExtResource("understory")
+kind = 2
+
+[node name="Shrub_WestLedge" type="Node3D" parent="VolumetricShrubs" unique_id=1089476381]
+transform = Transform3D(0.8174593, 0, 0.7360437, 0, 1.1, 0, -0.7360437, 0, 0.8174593, -25.8, -5, 15.2)
+script = ExtResource("understory")
+
+[node name="QinglanRiverside" parent="." unique_id=1385465507 instance=ExtResource("49_nqvul")]

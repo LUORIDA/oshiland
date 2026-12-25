@@ -1,0 +1,159 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/inn_display.gd" id="display"]
+[ext_resource type="PackedScene" path="res://assets/models/qinglan/inn_props/Inn_Flagstand.glb" id="Flagstand"]
+[ext_resource type="PackedScene" path="res://assets/models/qinglan/inn_props/Inn_WineFlag.glb" id="WineFlag"]
+[ext_resource type="PackedScene" path="res://assets/models/qinglan/inn_props/Inn_Bench.glb" id="Bench"]
+[ext_resource type="PackedScene" path="res://assets/models/qinglan/inn_props/Inn_Welcome.glb" id="Welcome"]
+[ext_resource type="PackedScene" path="res://assets/models/qinglan/inn_props/Inn_WineJar.glb" id="WineJar"]
+[ext_resource type="PackedScene" path="res://assets/models/qinglan/inn_props/Inn_WineVat.glb" id="WineVat"]
+[ext_resource type="PackedScene" path="res://assets/models/qinglan/inn_props/Inn_Barrel.glb" id="Barrel"]
+[ext_resource type="PackedScene" path="res://assets/models/qinglan/inn_props/Inn_WineCase.glb" id="WineCase"]
+
+[sub_resource type="BoxShape3D" id="Box_Flagstand"]
+size = Vector3(0.52, 3.3, 0.52)
+
+[sub_resource type="BoxShape3D" id="Box_Bench"]
+size = Vector3(1.7, 0.51, 0.4)
+
+[sub_resource type="BoxShape3D" id="Box_Welcome"]
+size = Vector3(0.56, 1, 0.42)
+
+[sub_resource type="BoxShape3D" id="Box_WineJar"]
+size = Vector3(0.47, 0.67, 0.47)
+
+[sub_resource type="BoxShape3D" id="Box_WineVat"]
+size = Vector3(0.71, 1.04, 0.71)
+
+[sub_resource type="BoxShape3D" id="Box_Barrel"]
+size = Vector3(0.55, 0.7, 0.55)
+
+[sub_resource type="BoxShape3D" id="Box_WineCase"]
+size = Vector3(0.79, 0.56, 0.78)
+
+[node name="InnDisplay" type="Node3D"]
+script = ExtResource("display")
+
+[node name="Flagstand" parent="." instance=ExtResource("Flagstand")]
+position = Vector3(-5.037, 0, 3.65)
+rotation = Vector3(0, 0.15, 0)
+
+[node name="Body" type="StaticBody3D" parent="Flagstand"]
+
+[node name="Footprint" type="CollisionShape3D" parent="Flagstand/Body"]
+position = Vector3(0, 1.65, 0)
+shape = SubResource("Box_Flagstand")
+
+[node name="WineFlag" parent="Flagstand" instance=ExtResource("WineFlag")]
+position = Vector3(0, 0, 0)
+rotation = Vector3(0, 0, 0)
+
+[node name="Bench" parent="." instance=ExtResource("Bench")]
+position = Vector3(-2.797, 0, 3.956)
+rotation = Vector3(0, 0.03, 0)
+
+[node name="Body" type="StaticBody3D" parent="Bench"]
+
+[node name="Footprint" type="CollisionShape3D" parent="Bench/Body"]
+position = Vector3(0, 0.255, 0)
+shape = SubResource("Box_Bench")
+
+[node name="Welcome" parent="." instance=ExtResource("Welcome")]
+position = Vector3(1.678, 0, 3.513)
+rotation = Vector3(0, -0.18, 0)
+
+[node name="Body" type="StaticBody3D" parent="Welcome"]
+
+[node name="Footprint" type="CollisionShape3D" parent="Welcome/Body"]
+position = Vector3(0, 0.5, 0)
+shape = SubResource("Box_Welcome")
+
+[node name="WineJar" parent="." instance=ExtResource("WineJar")]
+position = Vector3(2.361, 0, 3.84)
+rotation = Vector3(0, 0.17, 0)
+
+[node name="Body" type="StaticBody3D" parent="WineJar"]
+
+[node name="Footprint" type="CollisionShape3D" parent="WineJar/Body"]
+position = Vector3(0, 0.335, 0)
+shape = SubResource("Box_WineJar")
+
+[node name="WineJarB" parent="." instance=ExtResource("WineJar")]
+position = Vector3(2.961, 0, 3.911)
+rotation = Vector3(0, -0.127, 0)
+
+[node name="Body" type="StaticBody3D" parent="WineJarB"]
+
+[node name="Footprint" type="CollisionShape3D" parent="WineJarB/Body"]
+position = Vector3(0, 0.335, 0)
+shape = SubResource("Box_WineJar")
+
+[node name="WineJarC" parent="." instance=ExtResource("WineJar")]
+position = Vector3(2.73, 0, 4.357)
+rotation = Vector3(0, 0.22, 0)
+
+[node name="Body" type="StaticBody3D" parent="WineJarC"]
+
+[node name="Footprint" type="CollisionShape3D" parent="WineJarC/Body"]
+position = Vector3(0, 0.335, 0)
+shape = SubResource("Box_WineJar")
+
+[node name="WineVat" parent="." instance=ExtResource("WineVat")]
+position = Vector3(4.601, 0, 1.922)
+rotation = Vector3(0, -0.4, 0)
+
+[node name="Body" type="StaticBody3D" parent="WineVat"]
+
+[node name="Footprint" type="CollisionShape3D" parent="WineVat/Body"]
+position = Vector3(0, 0.52, 0)
+shape = SubResource("Box_WineVat")
+
+[node name="Barrel" parent="." instance=ExtResource("Barrel")]
+position = Vector3(4.731, 0, 2.731)
+rotation = Vector3(0, 0.43, 0)
+
+[node name="Body" type="StaticBody3D" parent="Barrel"]
+
+[node name="Footprint" type="CollisionShape3D" parent="Barrel/Body"]
+position = Vector3(0, 0.35, 0)
+shape = SubResource("Box_Barrel")
+
+[node name="WineCase" parent="." instance=ExtResource("WineCase")]
+position = Vector3(4.59, 0, 0.895)
+rotation = Vector3(0, 0, 0)
+
+[node name="Body" type="StaticBody3D" parent="WineCase"]
+
+[node name="Footprint" type="CollisionShape3D" parent="WineCase/Body"]
+position = Vector3(0, 0.28, 0)
+shape = SubResource("Box_WineCase")
+
+[node name="TopCase" parent="WineCase" instance=ExtResource("WineCase")]
+position = Vector3(0, 0.559, 0)
+rotation = Vector3(0, -0.026, 0)
+
+[node name="Body" type="StaticBody3D" parent="WineCase/TopCase"]
+
+[node name="Footprint" type="CollisionShape3D" parent="WineCase/TopCase/Body"]
+position = Vector3(0, 0.28, 0)
+shape = SubResource("Box_WineCase")
+
+[node name="SideCase" parent="." instance=ExtResource("WineCase")]
+position = Vector3(5.433, 0, 1.044)
+rotation = Vector3(0, 0.081, 0)
+
+[node name="Body" type="StaticBody3D" parent="SideCase"]
+
+[node name="Footprint" type="CollisionShape3D" parent="SideCase/Body"]
+position = Vector3(0, 0.28, 0)
+shape = SubResource("Box_WineCase")
+
+[node name="SideJar" parent="." instance=ExtResource("WineJar")]
+position = Vector3(5.357, 0, 1.817)
+rotation = Vector3(0, -0.726, 0)
+
+[node name="Body" type="StaticBody3D" parent="SideJar"]
+
+[node name="Footprint" type="CollisionShape3D" parent="SideJar/Body"]
+position = Vector3(0, 0.335, 0)
+shape = SubResource("Box_WineJar")

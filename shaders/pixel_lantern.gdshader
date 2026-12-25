@@ -3,6 +3,7 @@ render_mode cull_back, diffuse_lambert, specular_disabled;
 
 // Object-space 16-bit pixel bamboo-ribbed warm wuxia paper lantern (works on every stall, inn, archway & garland lantern!)
 uniform float emit_strength = 1.55;
+uniform vec3 paper_tint = vec3(1.0);
 varying vec3 lp;
 varying vec3 fn;
 
@@ -40,6 +41,7 @@ void fragment() {
 	float fres = pow(1.0 - max(dot(normalize(NORMAL), VIEW), 0.0), 2.8);
 	col *= (1.0 - 0.18 * fres);
 
+	col *= paper_tint;
 	ALBEDO = col;
 	ROUGHNESS = 0.88;
 	float glow = smoothstep(0.22, 0.55, core) * mix(1.0, 0.38, rib);

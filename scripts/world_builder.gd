@@ -1,3 +1,4 @@
+@tool
 extends Node3D
 class_name XianxiaWorldBuilder
 
@@ -15,6 +16,7 @@ var mat_inn_wood: ShaderMaterial
 var mat_inn_window: Material
 var mat_market_slate: ShaderMaterial
 var mat_pavers: ShaderMaterial
+var mat_pavers_oct: ShaderMaterial
 var mat_pavilion_deck: ShaderMaterial
 var mat_dragon_stele: ShaderMaterial
 var mat_carved_stone: ShaderMaterial
@@ -24,7 +26,22 @@ var mat_bark_maple: ShaderMaterial
 var mat_bark_pine: ShaderMaterial
 var mat_bark_willow: ShaderMaterial
 var mat_bark_camphor: ShaderMaterial
+var mat_qinglan_bark: ShaderMaterial
 var mat_weathered_plank: ShaderMaterial
+var mat_warm_timber: ShaderMaterial
+var mat_boat_hull: ShaderMaterial
+var mat_bridge_limestone: ShaderMaterial
+var mat_retaining_wall: ShaderMaterial
+var mat_stele_carved: ShaderMaterial
+var mat_slate_roof_clean: ShaderMaterial
+var mat_bamboo_awning: ShaderMaterial
+var mat_burlap_sack: ShaderMaterial
+var mat_meadow_tufts: ShaderMaterial
+var mat_south_shrub: ShaderMaterial
+var mat_riverbank_cliff: ShaderMaterial
+var mat_riverbank_turf: ShaderMaterial
+var mat_granite_facet: ShaderMaterial
+var mat_riverbed_stone: ShaderMaterial
 
 # Aged Market Stall Woven Linen & Weathered Ceramic/Goods Materials (shared PBR, 0 VRAM bloat!)
 var mat_stall_indigo: ShaderMaterial
@@ -74,6 +91,7 @@ var mat_maple_leaves: ShaderMaterial
 var mat_pine_needles: ShaderMaterial
 var mat_willow_leaves: ShaderMaterial
 var mat_camphor_leaves: ShaderMaterial
+var mat_mill_maple_leaves: ShaderMaterial
 var mat_bamboo_leaves: ShaderMaterial
 var mat_bamboo_culm: ShaderMaterial
 var mat_pixel_water: ShaderMaterial
@@ -132,6 +150,8 @@ func build_world() -> void:
 	print("GROUND_SNAP_SUMMARY grounded=%d/%d" % [_ground_snap_hits, _ground_snap_total])
 
 func _process(delta: float) -> void:
+	if Engine.is_editor_hint():
+		return
 	world_time += delta
 	_update_inn_cutaway()
 	# Smooth independent multi-axis orbital precession for all 5 golden Armillary Sphere rings!
@@ -235,6 +255,8 @@ func _apply_pbr_overrides(root: Node, add_collision: bool) -> void:
 	var stack: Array[Node] = [root]
 	while not stack.is_empty():
 		var n: Node = stack.pop_back()
+		if n is CurvedStoneStairs:
+			continue
 		if n is MeshInstance3D:
 			var mi := n as MeshInstance3D
 			if mi.name.contains("CanopyShadowProxy") or mi.name.contains("InnRoofShadow"):
@@ -247,24 +269,29 @@ func _apply_pbr_overrides(root: Node, add_collision: bool) -> void:
 					if src_mat == null:
 						continue
 					var mname := src_mat.resource_name
-					if mname in ["Mat_LanternPaper", "Mat_Stall_Hemp"] and mi.mesh.get_surface_count() == 1:
+					if mname in ["Mat_LanternPaper", "Mat_Stall_Hemp", "Mat_PixelWater"] and mi.mesh.get_surface_count() == 1:
 						cast_sh = false
-					if root.scene_file_path == "res://assets/models/market_inn.glb":
-						if mname.begins_with("Cut_") or mname in ["Mat_RoofRidge", "Mat_LanternPaper", "Mat_Stall_Indigo", "Mat_Stall_Iron", "Mat_Stall_Ochre"]:
+					if root.scene_file_path.get_file() == "market_inn.glb":
+						# 模块屋顶有多个材质面，进门时每个网格只切换一次。
+						if si == 0 and (mname.begins_with("Cut_") or mname in ["Mat_RoofRidge", "Mat_LanternPaper", "Mat_Stall_Indigo", "Mat_Stall_Iron", "Mat_Stall_Ochre"]):
 							_inn_exterior.append(mi)
 						mname = mname.trim_prefix("Cut_")
 						# The permanently visible proxy contains the entire structural shell.
 						cast_sh = false
-					# Lossless 165Hz shadow optimization: dense 3D leaf meshes skip raw shadow pass (exact CanopyShadowProxy casts their shadows!); grass blades never cast shadow!
+					# Permanently hide legacy 2D paper grass/shrub cards baked inside old props/parapets/boulders (ZERO cardboard tufts!)
+					if mname.begins_with("Mat_ParapetShrub") or mname.begins_with("Mat_True3D_Grass") or mname.begins_with("Mat_True3D_FallenMaple"):
+						mi.visible = false
+						cast_sh = false
+						continue
+					# These trees and shrubs retain a separate CanopyShadowProxy.
 					if (
-						mname.begins_with("Mat_True3D_Grass") or
-						mname.begins_with("Mat_ParapetShrub") or
-						mname.begins_with("Mat_True3D_FallenMaple") or
 						mname.begins_with("Mat_True3D_MapleLeaves") or
 						mname.begins_with("Mat_True3D_PineNeedles") or
 						mname.begins_with("Mat_True3D_WillowLeaves") or
+						mname.begins_with("Mat_WillowSprays") or
 						mname.begins_with("Mat_True3D_CamphorLeaves") or
-						mname.begins_with("Mat_True3D_BambooLeaves")
+						mname.begins_with("Mat_True3D_BambooLeaves") or
+						mname.begins_with("Mat_True3D_SouthShrub")
 					):
 						cast_sh = false
 					var m := _resolve_material(mname, mi.name)
@@ -287,6 +314,8 @@ func _apply_pbr_overrides(root: Node, add_collision: bool) -> void:
 				mi.name.begins_with("FG_ApproachStep_") or
 				mi.name.begins_with("MtnStair1_Step_") or
 				mi.name.begins_with("MtnStair2_Step_") or
+				mi.name.begins_with("MtnStairV2_Step_") or
+				mi.name.contains("_NOCOL") or
 				mi.name.begins_with("MtnStair_OctDeck") or
 				mi.name.begins_with("MtnStair_OctCoping") or
 				mi.name.begins_with("MtnStair_LotusMedallion") or
@@ -314,17 +343,33 @@ func _resolve_material(mname: String, mesh_name: String) -> Material:
 	if mname == "Mat_InnLime": return mat_inn_lime
 	if mname == "Mat_InnJoinery": return mat_inn_wood
 	if mname == "Mat_WeatheredPlank": return mat_weathered_plank
+	if mname == "Mat_WarmTimber": return mat_boat_hull if mesh_name == "Boat_WoodenHull" else mat_warm_timber
+	if mname == "Mat_BridgeLimestone": return mat_retaining_wall if mesh_name.begins_with("SouthTerrace_") else mat_bridge_limestone
+	if mname in ["Mat_HillStone", "Mat_PierMossyStep"]: return mat_retaining_wall
+	if mname == "Mat_SteleCarved": return mat_stele_carved
+	if mname == "Mat_SlateRoofClean": return mat_slate_roof_clean
+	if mname == "Mat_BambooAwning": return mat_bamboo_awning
+	if mname == "Mat_BurlapSack": return mat_burlap_sack
+	if mname == "Mat_RiverbankCliff": return mat_riverbank_cliff
+	if mname == "Mat_RiverbankTurfCap": return mat_riverbank_turf
+	if mname == "Mat_GraniteFacetRock": return mat_granite_facet
+	if mname == "Mat_RiverbedStone": return mat_riverbed_stone
+	if mname == "Mat_PixelWater": return mat_pixel_water
 	if mname == "Mat_InnWindow": return mat_inn_window
 	if mname.begins_with("Mat_TerrainSplat"):      return mat_terrain_splat
 	if mname.begins_with("Mat_CourtyardPavers"):
-		return mat_market_slate if mesh_name.begins_with("ClearingFlagstone_") else mat_pavers
+		if mesh_name.begins_with("ClearingFlagstone_"):
+			return mat_market_slate
+		if mesh_name.begins_with("Kit_RoundDeckPavers"):
+			return mat_pavers_oct
+		return mat_pavers
 	if mname.begins_with("Mat_CarvedStone"):
 		if mesh_name == "Pavilion_TerraceCoping":
 			return mat_pavilion_deck
 		return mat_carved_stone
 	if mname.begins_with("Mat_PavilionStoneDark"): return mat_carved_stone
 	if mname.begins_with("Mat_PavilionStone"):
-		if mesh_name == "Base_UpperDeck":
+		if mesh_name == "Base_UpperDeck" or mesh_name == "WorldV2_PavilionDeck_SOLID":
 			return mat_pavilion_deck
 		return mat_carved_stone
 	if mname.begins_with("Mat_DragonStele"):       return mat_dragon_stele
@@ -336,7 +381,10 @@ func _resolve_material(mname: String, mesh_name: String) -> Material:
 	if mname.begins_with("Mat_MapleBark"):         return mat_bark_maple
 	if mname.begins_with("Mat_PineBark"):          return mat_bark_pine
 	if mname.begins_with("Mat_WillowBark"):        return mat_bark_willow
-	if mname.begins_with("Mat_CamphorBark"):       return mat_bark_camphor
+	if mname.begins_with("Mat_CamphorBark"):
+		if mesh_name in ["WS_Camphor_TrunkAndBoughs", "CamphorButtresses"]:
+			return mat_qinglan_bark
+		return mat_bark_camphor
 	if mname.begins_with("Mat_VermilionWood"):     return mat_vermilion
 	if mname.begins_with("Mat_DarkCedar"):         return mat_cedar
 	if mname.begins_with("Mat_GlazedRoofTile"):    return mat_roof_tile
@@ -384,6 +432,7 @@ func _resolve_material(mname: String, mesh_name: String) -> Material:
 	if mname.begins_with("Mat_True3D_WillowLeaves"):return mat_willow_leaves
 	if mname.begins_with("Mat_True3D_CamphorLeaves"):return mat_camphor_leaves
 	if mname.begins_with("Mat_True3D_BambooLeaves"): return mat_bamboo_leaves
+	if mname.begins_with("Mat_True3D_SouthShrub"):   return mat_south_shrub
 	if mname.begins_with("Mat_BambooCulm"):          return mat_bamboo_culm
 	if mname.begins_with("Mat_True3D_Grass"):      return mat_grass_3d
 	if mname.begins_with("Mat_True3D_FallenMaple"):return mat_fallen_maple
@@ -427,8 +476,14 @@ func _index_ground_meshes(root: Node) -> void:
 				nm.begins_with("MountainFoot_ClearingTerrain") or
 				nm.begins_with("Cliff_") or
 				nm.begins_with("CliffEdgeCrag_") or
-				nm.begins_with("TaijiCourtyard_Deck")
-			)
+				nm.begins_with("TaijiCourtyard_Deck") or
+				nm.begins_with("WorldV2_") or
+				nm.begins_with("Kit_GrassCap") or
+				nm.begins_with("Kit_DeckPavers") or
+				nm.begins_with("Kit_RoundDeckPavers") or
+				nm.begins_with("Kit_PavDeck") or
+				nm.begins_with("Kit_RiverbankCap")
+			) and not nm.contains("_NOCOL")
 			if is_ground and mi.mesh != null:
 				for si in range(mi.mesh.get_surface_count()):
 					var arr := mi.mesh.surface_get_arrays(si)
@@ -653,6 +708,8 @@ func _spawn_boulder_solid(pos: Vector3, yaw_deg: float, sc: float) -> Node3D:
 	var stack: Array[Node] = [inst]
 	while not stack.is_empty():
 		var n: Node = stack.pop_back()
+		if n is CurvedStoneStairs:
+			continue
 		if n is MeshInstance3D:
 			var mi := n as MeshInstance3D
 			if mi.name.begins_with("MossyBoulder_") and mi.mesh != null:
@@ -715,10 +772,8 @@ func _build_mountain_foot_clearing() -> void:
 		[Vector3(  5.6, -6.48, 20.8), -65.0, 0.96],
 		[Vector3( -3.2, -3.15,  9.6),  15.0, 1.00],
 		[Vector3(  6.0, -3.15,  9.6), -75.0, 0.98],
-		# Outer town perimeter boulders (kept cleanly outside the 42m x 26m orthogonal town plateau!)
+		# Outer town perimeter boulders (kept cleanly outside the 42m x 26m orthogonal town plateau & north of South Suburb!)
 		[Vector3(-22.0, -6.50, 24.5),  75.0, 1.25],
-		[Vector3(-10.5, -6.50, 43.2), 130.0, 1.15],
-		[Vector3(  8.8, -6.50, 43.4), -15.0, 1.10],
 		[Vector3( 29.2, -6.50, 35.8),  55.0, 1.08],
 		[Vector3( 11.1, -6.52, 14.7), -85.0, 1.05],
 		[Vector3(  8.8, -6.52, 11.4),  32.0, 1.12],
@@ -849,16 +904,14 @@ func _build_entrance_market() -> void:
 	_build_market_overhead_garlands(arch_inst, camphor_inst, poles)
 	_build_market_life_particles(tea_inst, snack_inst, smith_inst)
 
-	# Outer corner accent stones cleanly clear of all streets & buildings
+	# Outer corner accent stones cleanly clear of all streets, buildings & South Suburb!
 	_spawn_boulder_solid(Vector3(-19.20, -6.50, 34.50),  38.0, 0.82)
-	_spawn_boulder_solid(Vector3( -2.40, -6.50, 42.20), -52.0, 0.72)
-	_spawn_boulder_solid(Vector3( 19.60, -6.50, 42.40), -25.0, 0.78)
 	_spawn_boulder_solid(Vector3( 28.20, -6.50, 24.80),  18.0, 0.84)
 	_build_market_verges()
 	_build_market_inn()
 	_build_market_enclosure()
 	_build_town_edge_foliage()
-	_spawn_town_and_summit_npcs(produce, tea_inst)
+	# Legacy chibi NPCs temporarily removed until M4 96x96 Wandering-Sword NPC overhaul
 	_build_camphor_leaves_and_chimney_smoke(camphor_inst, smith_inst)
 	_build_qinglan_south_suburb()
 
@@ -1054,30 +1107,28 @@ func _build_town_edge_foliage() -> void:
 	var bush_root := Node3D.new()
 	bush_root.name = "TownEdgePixelBushes"
 	add_child(bush_root)
+	# 2D cardboard flora cards permanently retired: replace town edge accents with true 3D volumetric shrubs!
+	var scene_shrub_low: PackedScene = load("res://assets/models/shrub_low_herb.glb")
+	var scene_shrub_round: PackedScene = load("res://assets/models/shrub_leafy_round.glb")
 	var bush_spots := [
-		[Vector3( -2.40, -6.50, 38.95), 0.88, 3],
-		[Vector3( -6.40, -6.50, 38.95), 0.94, 0],
-		[Vector3(-10.60, -6.50, 39.00), 0.92, 2],
-		[Vector3( -2.85, -6.50, 41.55), 1.08, 1],
-		[Vector3(  9.40, -6.50, 38.95), 0.90, 3],
-		[Vector3( 13.80, -6.50, 38.95), 0.96, 0],
-		[Vector3( 17.60, -6.50, 39.00), 0.92, 2],
-		[Vector3( 18.85, -6.50, 41.75), 1.10, 1],
-		[Vector3(-13.60, -6.50, 29.00), 0.86, 2],
-		[Vector3( 20.10, -6.50, 28.60), 0.88, 3],
-		[Vector3( 25.80, -6.50, 29.40), 0.98, 1],
-		[Vector3(-13.20, -6.50, 39.60), 0.94, 1],
-		[Vector3( 20.40, -6.50, 39.60), 0.94, 3],
-		[Vector3( -3.50, -6.50, 25.20), 0.86, 0],
-		[Vector3(  5.25, -6.50, 25.40), 0.90, 2],
-		[Vector3(  7.60, -6.50, 23.60), 1.02, 1],
+		[Vector3(-13.60, -6.50, 29.00), 0.78, scene_shrub_low,   18.0],
+		[Vector3( 20.10, -6.50, 28.60), 0.82, scene_shrub_round, -22.0],
+		[Vector3( 25.80, -6.50, 29.40), 0.88, scene_shrub_round, 34.0],
+		[Vector3( -3.50, -6.50, 25.20), 0.72, scene_shrub_low,   -14.0],
+		[Vector3(  5.25, -6.50, 25.40), 0.74, scene_shrub_low,   26.0],
+		[Vector3(  7.60, -6.50, 23.60), 0.80, scene_shrub_low,   -30.0],
 	]
-	var card_mesh := QuadMesh.new()
-	card_mesh.size = Vector2(0.96, 0.78)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 20261214
 	for bs in bush_spots:
-		_spawn_flora_clump(bush_root, card_mesh, bs[0], bs[1], bs[2], rng)
+		var sc_res: PackedScene = bs[2]
+		if sc_res == null:
+			continue
+		var p: Vector3 = bs[0]
+		var fp := _sample_ground_point(p.x, p.z, p.y)
+		if fp["hit"]:
+			p.y = fp["y"] - 0.04
+		var sinst := _spawn_glb(sc_res, p, float(bs[3]), float(bs[1]), false)
+		if sinst != null:
+			sinst.name = "TownEdgeVolumetricShrub"
 
 	# Framing village pixel trees tucked neatly outside the 2nd-row cottages (adds rich mountain-village silhouette!)
 	if scene_maple != null:
@@ -1087,44 +1138,8 @@ func _build_town_edge_foliage() -> void:
 		_spawn_pine_solid(Vector3(-20.40, -6.50, 32.80),  45.0, 0.84)
 
 func _build_market_verges() -> void:
-	# Reuse the grass and leaf meshes without any extra rock or collision.
-	var source := scene_rock_grass.instantiate()
-	var grass := source.find_child("True3D_GrassClumps*", true, false) as MeshInstance3D
-	var leaves := source.find_child("True3D_FallenLeaves*", true, false) as MeshInstance3D
-	if not grass or not leaves:
-		source.free()
-		push_warning("Market verge meshes missing from the boulder scene.")
-		return
-	# Store X, uniform scale and Z. Y is sampled from the ground mesh.
-	var verge: Array[Vector3] = [
-		# Soft wild grass & fallen leaf clusters hugging South parapets & town edges
-		Vector3(-11.2, 0.72, 38.7), Vector3(-7.6, 0.68, 38.7),
-		Vector3( -3.8, 0.74, 38.7), Vector3(-1.2, 0.62, 38.7),
-		Vector3(  8.4, 0.68, 38.7), Vector3(11.8, 0.72, 38.7),
-		Vector3( 15.2, 0.70, 38.7), Vector3(18.4, 0.66, 38.7),
-		Vector3(-12.6, 0.68, 28.6), Vector3(-7.2, 0.62, 26.2),
-		Vector3(  5.2, 0.64, 27.0), Vector3(19.6, 0.66, 27.6),
-		Vector3( 25.8, 0.70, 28.8), Vector3(-13.2, 0.68, 39.2),
-		Vector3( 20.6, 0.68, 39.2), Vector3( 3.2, 0.56, 23.6)
-	]
-	var locations: Array[Vector3] = verge.duplicate()
-	locations.append_array([
-		Vector3( 8.6, 0.68, 26.9),
-		Vector3(16.8, 0.65, 27.2), Vector3(-14.2, 0.70, 28.8),
-		Vector3( 0.2, 0.50, 24.4)
-	])
-	for i in range(locations.size()):
-		var point := locations[i]
-		var base := Vector3(point.x, -6.50, point.z)
-		var fp := _sample_ground_footprint(base, point.y)
-		if not fp.hit:
-			continue
-		base.y = fp.y_min - 0.012
-		var rot := Basis(Vector3.UP, i * 2.4)
-		if i < verge.size():
-			_add_ground_cover(grass.mesh, mat_grass_3d, rot.scaled(Vector3.ONE * point.y), base)
-		_add_ground_cover(leaves.mesh, mat_fallen_maple, rot.scaled(Vector3.ONE * point.y * 1.15), base + Vector3.UP * 0.017)
-	source.free()
+	# 2D paper grass & scattered card verges retired (replaced by clean hard-edge paving & true 3D shrubs).
+	pass
 
 # Each patch keeps its own bounds. Forward+ can instance visible patches
 # with the same mesh and material as the ground cover around the boulders.
@@ -1424,6 +1439,12 @@ func _build_market_overhead_garlands(arch_inst: Node3D, camphor_inst: Node3D, po
 		[camphor_inst.to_global(Vector3( 1.90, 3.22, 0.25)), poles[2].to_global(Vector3(0.0, 2.74, 0.0)), 0.34, 4],
 		[poles[2].to_global(Vector3(0.0, 2.74, 0.0)), poles[3].to_global(Vector3(0.0, 2.74, 0.0)),          0.30, 4],
 	]
+	var valley := has_node("Terrain3D")
+	if valley:
+		spans = [
+			[poles[1].to_global(Vector3(0,2.74,0)),camphor_inst.to_global(Vector3(-.55,3.66,.29)),.29,4],
+			[camphor_inst.to_global(Vector3(.51,3.66,.29)),poles[2].to_global(Vector3(0,2.74,0)),.41,6],
+		]
 	var holder := Node3D.new()
 	holder.name = "MarketOverheadGarlands"
 	add_child(holder)
@@ -1440,8 +1461,8 @@ func _build_market_overhead_garlands(arch_inst: Node3D, camphor_inst: Node3D, po
 	var paper := ShaderMaterial.new()
 	paper.shader = load("res://shaders/market_lantern.gdshader")
 	var lan_sph := SphereMesh.new()
-	lan_sph.radius = 0.135
-	lan_sph.height = 0.29
+	lan_sph.radius = .175 if valley else .135
+	lan_sph.height = .36 if valley else .29
 	lan_sph.radial_segments = 12
 	lan_sph.rings = 6
 
@@ -1473,7 +1494,7 @@ func _build_market_overhead_garlands(arch_inst: Node3D, camphor_inst: Node3D, po
 			var t := float(li + 1) / float(n_lan + 1)
 			var lp := p0.lerp(p1, t) - Vector3(0.0, 4.0 * sag * t * (1.0 - t) + 0.157, 0.0)
 			shades.append(Transform3D(Basis.IDENTITY, lp))
-			for dy in [-0.145, 0.145]:
+			for dy in ([-.18,.18] if valley else [-.145,.145]):
 				caps.append(Transform3D(Basis.IDENTITY, lp + Vector3(0.0, dy, 0.0)))
 	_add_static_batch(holder, cord_cyl, mat_stall_hemp, cords)
 	_add_static_batch(holder, lan_sph, paper, shades)
@@ -1606,29 +1627,19 @@ func _build_unified_cliff_and_pavilion() -> void:
 	var cliff_root := _spawn_glb(scene_cliff_base, Vector3.ZERO, 0.0, 1.0, true)
 	_index_ground_meshes(cliff_root)
 
-	var taiji := MeshInstance3D.new()
-	var tquad := PlaneMesh.new()
-	tquad.size = Vector2(5.4, 5.4)
-	taiji.mesh = tquad
-	taiji.material_override = aura_taiji_mat
-	taiji.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	taiji.position = Vector3(1.40, 0.014, 0.90)
-	add_child(taiji)
-
 	# Symmetrical 0° Wudang Peak Asking-the-Dao Pavilion centered on the X = +1.40 imperial axis!
 	var pav_pos := Vector3(1.40, 1.285, -10.50)
 	var pav_inst := _spawn_glb(scene_pavilion, pav_pos, 0.0, 1.0, true)
-	_register_armillary_sphere(pav_inst)
 	_build_smooth_stair_ramps()
 
-	# Warm Pavilion Armillary Glow (shadow_enabled = false!)
-	pavilion_center_light = OmniLight3D.new()
-	pavilion_center_light.light_color = Color(1.0, 0.70, 0.28)
-	pavilion_center_light.light_energy = 5.4
-	pavilion_center_light.omni_range = 17.0
-	pavilion_center_light.shadow_enabled = false
-	pavilion_center_light.position = pav_pos + Vector3(0.0, 2.7, 0.0)
-	add_child(pavilion_center_light)
+	# Subtle warm ambient lantern fill under pavilion eaves (shadow_enabled = false!)
+	var pav_lantern_fill := OmniLight3D.new()
+	pav_lantern_fill.light_color = Color(1.0, 0.72, 0.34)
+	pav_lantern_fill.light_energy = 1.65
+	pav_lantern_fill.omni_range = 9.5
+	pav_lantern_fill.shadow_enabled = false
+	pav_lantern_fill.position = pav_pos + Vector3(0.0, 3.15, 0.0)
+	add_child(pav_lantern_fill)
 
 	# Warm subtle lantern spillover light straight south toward the imperial stairs & courtyard!
 	var front_lantern := OmniLight3D.new()
@@ -1790,56 +1801,31 @@ func _build_true3d_trees_and_grounded_foliage() -> void:
 	_build_distant_ridge_pines()
 
 func _build_summit_cliff_foliage() -> void:
-	# 4-Variety 16-bit Wandering-Sword ground-cover clusters breaking EVERY stone/cliff/balustrade seam!
-	# Varieties: 0=Wild Grass, 1=Silver Mountain Reeds(芦苇), 2=Forest Fern, 3=Wildflower Bush
-	var rim_root := Node3D.new()
-	rim_root.name = "SummitCliffPixelBushes"
-	add_child(rim_root)
+	# 2D cardboard flora cards retired! Use sparse sculptural true-3D volumetric shrubs anchoring cliff corners & stele!
+	var scene_shrub_low: PackedScene = load("res://assets/models/shrub_low_herb.glb")
+	var scene_shrub_round: PackedScene = load("res://assets/models/shrub_leafy_round.glb")
+	var scene_shrub_flower: PackedScene = load("res://assets/models/shrub_white_flower.glb")
 	var rim_spots := [
-		# Symmetrical East & West cliff-to-courtyard rim seams (rich mix of silver reeds, ferns, grass & daisies!)
-		[Vector3(-6.75, -0.10,  3.80), 1.02, 1],
-		[Vector3(-6.85, -0.10,  2.10), 0.96, 2],
-		[Vector3(-6.85, -0.10,  0.40), 1.04, 3],
-		[Vector3(-6.75, -0.10, -1.40), 0.98, 0],
-		[Vector3(-6.75, -0.10, -2.90), 1.02, 1],
-		[Vector3(-4.60, -0.25,  5.30), 0.98, 2],
-		[Vector3(-2.40, -0.25,  5.25), 0.94, 0],
-		[Vector3(-0.90, -0.25,  5.25), 0.90, 3],
-		[Vector3( 9.55, -0.10,  3.80), 1.02, 1],
-		[Vector3( 9.65, -0.10,  2.10), 0.96, 3],
-		[Vector3( 9.65, -0.10,  0.40), 1.04, 2],
-		[Vector3( 9.55, -0.10, -1.40), 0.98, 0],
-		[Vector3( 9.55, -0.10, -2.90), 1.02, 1],
-		[Vector3( 7.40, -0.25,  5.30), 0.98, 2],
-		[Vector3( 5.20, -0.25,  5.25), 0.94, 0],
-		[Vector3( 3.70, -0.25,  5.25), 0.90, 3],
-		# Courtyard inner corners, Dragon Stele base, Pavilion Terrace walls & Maple/Pine bases
-		[Vector3( 4.85, -0.02, -3.70), 0.84, 2],
-		[Vector3( 6.85, -0.02, -3.55), 0.88, 3],
-		[Vector3( 7.95, -0.02, -4.40), 0.92, 0],
-		[Vector3(-4.95, -0.02, -4.40), 0.92, 2],
-		[Vector3(-5.60, -0.02,  4.10), 0.78, 0],
-		[Vector3( 8.40, -0.02,  4.10), 0.78, 3],
-		[Vector3(-4.60,  0.20, -6.40), 0.96, 1],
-		[Vector3( 7.40,  0.20, -6.40), 0.96, 1],
-		[Vector3(-4.80,  0.20, -9.80), 1.04, 2],
-		[Vector3( 7.60,  0.20, -9.80), 1.04, 2],
-		# Symmetrical Mid-Way Viewing Platform & Mountain Stair flanks (silver reeds & ferns softening every stone edge!)
-		[Vector3(-1.35, -1.80,  8.80), 0.96, 1],
-		[Vector3( 4.15, -1.80,  8.80), 0.96, 1],
-		[Vector3(-2.60, -3.65, 13.80), 0.98, 2],
-		[Vector3( 5.40, -3.65, 13.80), 0.98, 2],
-		[Vector3(-2.50, -3.70, 16.90), 0.94, 3],
-		[Vector3( 5.30, -3.70, 16.90), 0.94, 3],
-		[Vector3(-1.85, -6.50, 22.90), 0.96, 0],
-		[Vector3( 4.65, -6.50, 22.90), 0.96, 0],
+		[Vector3(-6.85, -0.10,  3.20), 0.88, scene_shrub_round,  22.0],
+		[Vector3(-6.85, -0.10, -1.80), 0.82, scene_shrub_low,   -18.0],
+		[Vector3( 9.55, -0.10,  3.10), 0.88, scene_shrub_flower,-26.0],
+		[Vector3( 9.55, -0.10, -1.80), 0.82, scene_shrub_low,    15.0],
+		[Vector3( 6.85, -0.02, -3.55), 0.72, scene_shrub_low,   -12.0],
+		[Vector3(-4.85, -0.02, -4.30), 0.76, scene_shrub_low,    28.0],
+		[Vector3(-2.60, -3.65, 14.20), 0.86, scene_shrub_round,  14.0],
+		[Vector3( 5.40, -3.65, 14.20), 0.86, scene_shrub_flower,-20.0],
 	]
-	var card_mesh := QuadMesh.new()
-	card_mesh.size = Vector2(0.96, 0.78)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 202612149
 	for bs in rim_spots:
-		_spawn_flora_clump(rim_root, card_mesh, bs[0], bs[1], bs[2], rng)
+		var sc_res: PackedScene = bs[2]
+		if sc_res == null:
+			continue
+		var p: Vector3 = bs[0]
+		var fp := _sample_ground_point(p.x, p.z, p.y)
+		if fp["hit"]:
+			p.y = fp["y"] - 0.04
+		var sinst := _spawn_glb(sc_res, p, float(bs[3]), float(bs[1]), false)
+		if sinst != null:
+			sinst.name = "SummitVolumetricShrub"
 
 func _build_distant_ridge_pines() -> void:
 	# Stately Wandering-Sword tall mountain pine forest crowning the North/NW/NE ridges behind Asking-the-Dao Pavilion!
@@ -2422,251 +2408,229 @@ func _build_camphor_leaves_and_chimney_smoke(camphor_inst: Node3D, smith_inst: N
 		add_child(gp)
 
 # =========================================================================
-# 方向 1：《青岚南郊 · 溪桥竹林与水车渡口》 (Qinglan South Suburb Expansion)
-# Seamlessly continues south from 青岚镇 South Gate (Z = 39.20 -> Z = 90.0)!
-# Faithfully replicates assets/refs/south_suburb_concept.png in live HD-2D 3D!
+# 方向 1：《青岚南郊 · 溪桥竹林与水车渡口》 — 逐阶段精修验收体系
+# Stage 1: 大环境底子（紧凑自然曲线河岸 + 3D 苔石/水底卵石 + 透底碧水 + 暖阳光影与景深 + 暖青石护坡石阶）
+# Stage 2..5: 严格对照 Google Flow 四视图逐件精雕单品并逐件验收装配！
 # =========================================================================
+const SOUTH_BUILD_STAGE := 5
+
 func _build_qinglan_south_suburb() -> void:
 	var sub_root := Node3D.new()
 	sub_root.name = "QinglanSouthSuburb"
 	add_child(sub_root)
 
-	# 1. SOUTH GATE BLUESTONE RETAINING TERRACE & 6-STEP DESCENT STAIRWAY (Z = 39.20 -> 42.10, Y = -6.50 -> -8.00)
+	# 1. SOUTH GATE WARM-LIMESTONE RETAINING TERRACE & NARROW 4.2m 6-STEP STAIRS (Y = -6.50 -> -7.98)
 	var terrace_inst := _spawn_glb(load("res://assets/models/south_gate_terrace.glb"), Vector3.ZERO, 0.0, 1.0, false)
 	if terrace_inst != null:
 		terrace_inst.name = "SouthGateTerrace"
-	# Smooth invisible walkable ramp over the 6-step South Gate stairs (width 5.80m, centered X = +3.50!)
-	_add_stair_ramp("Ramp_SouthGateStairs", Vector3(3.50, -8.00, 42.22), Vector3(3.50, -6.50, 38.94), 5.80, 0.24)
-	# Retaining wall & stair-cheek colliders so player never clips sideways off the raised town terrace
+	_add_stair_ramp("Ramp_SouthGateStairs", Vector3(3.50, -7.98, 43.06), Vector3(3.50, -6.50, 40.40), 4.20, 0.24)
 	var terrace_col := StaticBody3D.new()
 	terrace_col.name = "SouthTerraceCollider"
 	sub_root.add_child(terrace_col)
-	_inn_box(terrace_col, Vector3(-5.90, -7.25, 39.02), Vector3(12.40, 1.75, 0.65))
-	_inn_box(terrace_col, Vector3(13.00, -7.25, 39.02), Vector3(12.60, 1.75, 0.65))
-	_inn_box(terrace_col, Vector3(-12.05, -7.25, 41.25), Vector3(0.65, 1.75, 4.20))
-	_inn_box(terrace_col, Vector3(-15.50, -7.25, 43.10), Vector3(7.40, 1.75, 0.65))
-	_inn_box(terrace_col, Vector3(19.25, -7.25, 41.25), Vector3(0.65, 1.75, 4.20))
-	_inn_box(terrace_col, Vector3(22.70, -7.25, 43.10), Vector3(7.40, 1.75, 0.65))
-	# Stair cheek curbs flanking the 6-step stairs
-	_inn_box(terrace_col, Vector3(0.42, -7.15, 40.70), Vector3(0.42, 1.65, 3.30))
-	_inn_box(terrace_col, Vector3(6.58, -7.15, 40.70), Vector3(0.42, 1.65, 3.30))
+	# Solid top limestone landing slab bridging plaza (Z=38.80) straight into Ramp_SouthGateStairs (Z=40.44)!
+	_inn_box(terrace_col, Vector3(3.50, -6.62, 39.65), Vector3(4.24, 0.24, 1.72))
+	_inn_box(terrace_col, Vector3(-5.50, -7.24, 39.88), Vector3(13.20, 1.65, 1.24))
+	_inn_box(terrace_col, Vector3(12.60, -7.24, 39.88), Vector3(13.40, 1.65, 1.24))
+	_inn_box(terrace_col, Vector3(-11.80, -7.24, 42.30), Vector3(1.30, 1.65, 4.40))
+	_inn_box(terrace_col, Vector3(-15.50, -7.24, 43.80), Vector3(7.40, 1.65, 1.45))
+	_inn_box(terrace_col, Vector3(19.10, -7.24, 42.30), Vector3(1.30, 1.65, 4.40))
+	_inn_box(terrace_col, Vector3(22.70, -7.24, 43.80), Vector3(7.40, 1.65, 1.45))
+	_inn_box(terrace_col, Vector3(1.26, -7.16, 41.68), Vector3(0.36, 1.55, 2.90))
+	_inn_box(terrace_col, Vector3(5.74, -7.16, 41.68), Vector3(0.36, 1.55, 2.90))
 
-	# 2. SUNLIT 16-BIT PIXEL JADE MOUNTAIN STREAM (Water surface at Y = -8.75m, riverbed at -9.65m)
+	# 2. SCULPTED 3D MOSSY RIVERBANK BOULDER RIMS & ORGANIC DEEP RIVERBED LEDGES (south_riverbanks.glb)
+	var banks_inst := _spawn_glb(load("res://assets/models/south_riverbanks.glb"), Vector3.ZERO, 0.0, 1.0, false)
+	if banks_inst != null:
+		banks_inst.name = "SouthSculptedRiverbanks"
+
+	# 3. DEEP CRYSTAL EMERALD-JADE STREAM (Water surface Y = -8.62m, riverbed -9.65m, ZERO milky mist!)
 	var water_mi := MeshInstance3D.new()
 	water_mi.name = "SouthSuburbJadeStream"
 	var water_plane := PlaneMesh.new()
-	water_plane.size = Vector2(96.0, 24.0)
-	water_plane.subdivide_width = 72
+	water_plane.size = Vector2(96.0, 22.0)
+	water_plane.subdivide_width = 80
 	water_plane.subdivide_depth = 24
 	water_mi.mesh = water_plane
 	water_mi.material_override = mat_pixel_water
-	water_mi.position = Vector3(3.50, -8.75, 57.50)
+	water_mi.position = Vector3(3.50, -8.62, 54.00)
 	water_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	sub_root.add_child(water_mi)
 
-	# Invisible water-channel safety colliders (keep player dry outside the walkable Arch Bridge & Ferry Pier!)
+	# 3b. 2D cardboard grass-blade carpet permanently retired (clean 16-bit hand-painted meadow turf + true 3D shrubs!)
+	# _build_south_meadow_grass_carpet(sub_root)
+
+	# 4. SIGNATURE FRAMING TREES (Weeping Willows, Pines & Deep Crimson East Red Maple tucked right behind pavilion & waterfall!)
+	if scene_maple != null:
+		_spawn_maple_solid(Vector3(18.60, -7.98, 59.20), -28.0, 0.96)
+	_spawn_willow_solid(Vector3(-15.80, -7.98, 45.40),  24.0, 1.04)
+	_spawn_willow_solid(Vector3( 21.20, -7.98, 45.40), -42.0, 1.00)
+	if scene_pine != null:
+		_spawn_pine_solid(Vector3( -9.40, -7.98, 42.35),  38.0, 0.92)
+		_spawn_pine_solid(Vector3( 17.60, -7.98, 42.35), 115.0, 0.88)
+		_spawn_pine_solid(Vector3(-19.20, -7.98, 58.50),  62.0, 1.04)
+		_spawn_pine_solid(Vector3( 23.80, -7.98, 53.00), -54.0, 1.02)
+
+	# 5. (Old icosphere mossy_rock_grass accents replaced 100% by planar-fractured angular granite outcrops in south_riverbanks.glb!)
+
+	# 6. TRUE VOLUMETRIC 3D PIXEL SHRUBS & ICONIC WHITE-BLOSSOM CAPE BUSH (exact concept positions & dark-green contrast!)
+	var scene_shrub_round: PackedScene  = load("res://assets/models/shrub_leafy_round.glb")
+	var scene_shrub_flower: PackedScene = load("res://assets/models/shrub_white_flower.glb")
+	var scene_shrub_hedge: PackedScene  = load("res://assets/models/shrub_hedge_wide.glb")
+	var scene_shrub_herb: PackedScene   = load("res://assets/models/shrub_low_herb.glb")
+	var shrub_placements := [
+		# Retaining wall base rounded deep-green bushes flanking stairs (flush against Z=40.48 ashlar stone wall!)
+		[scene_shrub_round,  Vector3(  0.35, -7.98, 41.15),  12.0, 0.92],
+		[scene_shrub_round,  Vector3(  6.65, -7.98, 41.15), -18.0, 0.94],
+		# Low lush woodland herbs hugging NW rock outcrop & far wall corners
+		[scene_shrub_herb,   Vector3( -4.75, -7.98, 42.65),  28.0, 0.94],
+		[scene_shrub_herb,   Vector3(-10.55, -7.98, 41.25), -24.0, 1.00],
+		[scene_shrub_herb,   Vector3( 15.80, -7.98, 41.25),  36.0, 0.98],
+		# Iconic Grassy Promontory Cape: Proud White-Blossom Bush + low green bush behind it (crop_nw_meadow_cape.png!)
+		[scene_shrub_flower, Vector3( -1.30, -7.98, 49.45),  -8.0, 1.24],
+		[scene_shrub_herb,   Vector3( -2.65, -7.98, 47.90),  22.0, 1.08],
+		# South-East sweeping lush shrub hedge behind waymarker stele & pavilion (crop_se_bush_grass.png!)
+		[scene_shrub_hedge,  Vector3(  9.25, -7.98, 60.85), -10.0, 1.18],
+		# Foreground South-West boulder bush & South-East corner shrubs (crop_sw_foreground_grass.png & crop_se_bush_grass.png!)
+		[scene_shrub_round,  Vector3( -4.75, -7.98, 66.55),  26.0, 1.02],
+		[scene_shrub_herb,   Vector3( -1.85, -7.98, 61.35), -15.0, 0.86],
+		[scene_shrub_round,  Vector3( 14.20, -7.98, 67.60), -30.0, 1.02],
+		[scene_shrub_herb,   Vector3( 16.40, -7.98, 65.80),  40.0, 0.92],
+	]
+	for sp in shrub_placements:
+		var sc_res: PackedScene = sp[0]
+		if sc_res == null:
+			continue
+		var spos: Vector3 = sp[1]
+		var fp := _sample_ground_point(spos.x, spos.z, -7.98)
+		if fp["hit"]:
+			spos.y = fp["y"] - 0.05
+		var sinst := _spawn_glb(sc_res, spos, float(sp[2]), float(sp[3]), false)
+		if sinst != null:
+			sinst.name = "SouthSuburbShrub"
+
+	# 7. South-west emerald bamboo grove (environment/vegetation pass, live from Stage 1!)
+	_build_south_bamboo_grove()
+
+	if SOUTH_BUILD_STAGE < 2:
+		return
+
+	# Stage 2..5 sculpted hero landmarks (1:1 matched to south_suburb_concept.png & Google Flow 4-view blueprints!)
 	var stream_col := StaticBody3D.new()
 	stream_col.name = "JadeStreamBankBlockers"
 	sub_root.add_child(stream_col)
-	# Far West of Pier (X in [-28..-8.45], Z in [52.0..62.4])
-	_inn_box(stream_col, Vector3(-18.20, -7.85, 57.20), Vector3(19.50, 2.20, 10.20))
-	# South of Pier end so player walks all the way to Z=55.60 on pier without stepping into deep water!
-	_inn_box(stream_col, Vector3(-6.80, -7.85, 59.35), Vector3(3.30, 2.20, 6.95))
-	# Between West Pier (X=-5.15) and Arch Bridge (X=+1.75)
-	_inn_box(stream_col, Vector3(-1.70, -7.85, 57.30), Vector3(6.80, 2.20, 9.80))
-	# East of Arch Bridge (X=+5.25) to East Waterwheel/Valley rim (X=+34.0)
-	_inn_box(stream_col, Vector3(19.60, -7.85, 58.30), Vector3(28.60, 2.20, 9.40))
+	_inn_box(stream_col, Vector3(-18.20, -7.65, 54.00), Vector3(19.50, 2.20, 10.20))
+	_inn_box(stream_col, Vector3(-6.60, -7.65, 56.20), Vector3(3.30, 2.20, 6.80))
+	_inn_box(stream_col, Vector3(-1.70, -7.65, 54.00), Vector3(6.80, 2.20, 9.60))
+	_inn_box(stream_col, Vector3(19.60, -7.65, 54.50), Vector3(28.60, 2.20, 9.60))
 
-	# 3. CENTERPIECE: SINGLE-ARCH BLUESTONE BRIDGE WITH 4 TILED LANTERNS (X = +3.50, Z = 57.50, 0°!)
-	var bridge_pos := Vector3(3.50, -8.00, 57.50)
+	# 3. CENTERPIECE: COMPACT BROAD SINGLE-ARCH BLUESTONE BRIDGE WITH 4 BOLD CONCAVE PAGODA LANTERNS (X = +3.50, Z = 54.00, 0°!)
+	var bridge_pos := Vector3(3.50, -7.98, 54.00)
 	var bridge_inst := _spawn_glb(load("res://assets/models/stone_arch_bridge.glb"), bridge_pos, 0.0, 1.0, false)
 	if bridge_inst != null:
 		bridge_inst.name = "SouthArchBridge"
-		# 4 warm zero-shadow candle point lights nestled inside the 4 bridgehead tiled stone lanterns
-		for lx in [-1.88, 1.88]:
-			for lz in [-5.95, 5.95]:
+		for lx in [-2.04, 2.04]:
+			for lz in [-5.05, 5.05]:
 				var bl := OmniLight3D.new()
 				bl.light_color = Color(1.0, 0.74, 0.34)
-				bl.light_energy = 1.65
+				bl.light_energy = 1.75
 				bl.omni_range = 5.8
 				bl.omni_attenuation = 1.55
 				bl.shadow_enabled = false
-				bl.position = Vector3(lx, 1.40, lz)
+				bl.position = Vector3(lx, 1.38, lz)
 				bridge_inst.add_child(bl)
-	# Smooth multi-segment walkable arch ramps + flat crown deck (matches arch_deck_y accurately!)
-	_add_stair_ramp("Ramp_BridgeN_Low",  Vector3(3.50, -8.00, 51.18), Vector3(3.50, -7.32, 53.85), 3.44, 0.24)
-	_add_stair_ramp("Ramp_BridgeN_High", Vector3(3.50, -7.32, 53.85), Vector3(3.50, -6.76, 56.28), 3.44, 0.24)
-	_add_stair_ramp("Ramp_BridgeS_High", Vector3(3.50, -7.32, 61.15), Vector3(3.50, -6.76, 58.72), 3.44, 0.24)
-	_add_stair_ramp("Ramp_BridgeS_Low",  Vector3(3.50, -8.00, 63.82), Vector3(3.50, -7.32, 61.15), 3.44, 0.24)
+	_add_stair_ramp("Ramp_BridgeN_Low",  Vector3(3.50, -7.98, 48.60), Vector3(3.50, -7.38, 50.80), 3.80, 0.24)
+	_add_stair_ramp("Ramp_BridgeN_High", Vector3(3.50, -7.38, 50.80), Vector3(3.50, -6.78, 52.75), 3.80, 0.24)
+	_add_stair_ramp("Ramp_BridgeS_High", Vector3(3.50, -7.38, 57.20), Vector3(3.50, -6.78, 55.25), 3.80, 0.24)
+	_add_stair_ramp("Ramp_BridgeS_Low",  Vector3(3.50, -7.98, 59.40), Vector3(3.50, -7.38, 57.20), 3.80, 0.24)
 	var bridge_col := StaticBody3D.new()
 	bridge_col.name = "SouthArchBridgeCollider"
 	sub_root.add_child(bridge_col)
-	# Flat crown deck slab at Y = -6.76m (Z in [56.22..58.78])
-	_inn_box(bridge_col, Vector3(3.50, -6.88, 57.50), Vector3(3.46, 0.24, 2.58))
-	# Solid carved stone balustrade rails flanking both sides of the bridge
-	_inn_box(bridge_col, Vector3(1.62, -6.45, 57.50), Vector3(0.44, 2.60, 12.60))
-	_inn_box(bridge_col, Vector3(5.38, -6.45, 57.50), Vector3(0.44, 2.60, 12.60))
+	_inn_box(bridge_col, Vector3(3.50, -6.90, 54.00), Vector3(3.84, 0.24, 2.62))
+	_inn_box(bridge_col, Vector3(1.44, -6.50, 54.00), Vector3(0.42, 2.50, 10.70))
+	_inn_box(bridge_col, Vector3(5.56, -6.50, 54.00), Vector3(0.42, 2.50, 10.70))
 
-	# 4. EAST BANK: WATERWHEEL TIMBER MILL, WOODEN AQUEDUCT & ROTATING PADDLE WATERWHEEL!
-	var mill_pos := Vector3(14.60, -8.00, 49.40)
+	# 4. EAST BANK: 1:1 WATERWHEEL MILL, ZERO-CLIPPING LEFT DECK & OCTAGONAL TIMBER WATERWHEEL (ref_crop_mill.png!)
+	var mill_pos := Vector3(13.80, -7.86, 47.05)
 	var mill_inst := _spawn_glb(load("res://assets/models/waterwheel_mill.glb"), mill_pos, 0.0, 1.0, false)
 	if mill_inst != null:
 		mill_inst.name = "EastWaterwheelMill"
 		var mill_col := StaticBody3D.new()
 		mill_col.name = "WaterwheelMillCollider"
 		mill_inst.add_child(mill_col)
-		# Main millhouse building footprint
-		_inn_box(mill_col, Vector3(0.05, 1.65, 0.00), Vector3(5.25, 3.80, 3.95))
-		# Walkable wooden stilt deck over water edge (top at local Y = +0.08m -> world -7.92m!)
-		_inn_box(mill_col, Vector3(-1.95, -0.06, 2.98), Vector3(4.55, 0.28, 2.82))
-		# West lean-to posts & deck safety rail along water edge
-		_inn_box(mill_col, Vector3(-3.95, 1.05, 1.42), Vector3(0.32, 2.10, 0.32))
-		_inn_box(mill_col, Vector3(-1.95, 0.55, 4.46), Vector3(4.55, 1.35, 0.28))
-		# Waterwheel & aqueduct safety barrier on right
-		_inn_box(mill_col, Vector3(2.40, 1.10, 3.70), Vector3(4.60, 2.60, 2.20))
-		# Firewood piles west of mill
-		_inn_box(mill_col, Vector3(-5.45, 0.35, 0.40), Vector3(1.42, 0.72, 1.10))
-		_inn_box(mill_col, Vector3(-5.10, 0.35, 2.65), Vector3(1.42, 0.72, 1.10))
-		# Warm glowing lantern tucked beneath the west mill porch awning!
+		_inn_box(mill_col, Vector3(-0.15, 1.65, -0.05), Vector3(4.90, 3.80, 3.35))
+		_inn_box(mill_col, Vector3(-1.86, -0.06, 2.55), Vector3(4.48, 0.28, 2.02))
+		_inn_box(mill_col, Vector3(-3.98, 1.05, 1.36), Vector3(0.30, 2.10, 0.30))
+		_inn_box(mill_col, Vector3(-1.86, 0.55, 3.66), Vector3(4.48, 1.35, 0.24))
+		_inn_box(mill_col, Vector3(2.45, 0.85, 2.55), Vector3(3.95, 2.60, 1.40))
+		_inn_box(mill_col, Vector3(-5.15, 0.35, -0.35), Vector3(1.15, 0.72, 1.32))
+		_inn_box(mill_col, Vector3(-4.85, 0.35, 2.25), Vector3(1.15, 0.72, 1.32))
 		var ml := OmniLight3D.new()
-		ml.light_color = Color(1.0, 0.72, 0.32)
-		ml.light_energy = 1.45
-		ml.omni_range = 5.4
+		ml.light_color = Color(1.0, 0.76, 0.42)
+		ml.light_energy = 1.25
+		ml.omni_range = 5.0
 		ml.shadow_enabled = false
-		ml.position = Vector3(-3.10, 1.85, 1.10)
+		ml.position = Vector3(-3.10, 1.75, 0.90)
 		mill_inst.add_child(ml)
 
-	# Independently rotating wooden paddle waterwheel (spins smoothly around Z in _process!)
-	var wheel_pos := mill_pos + Vector3(1.55, 0.55, 3.75) # Godot (16.15, -7.45, 53.15)
+	# Mathematically verified ZERO-CLIPPING wheel position: X_min=+0.57 > Deck_max=+0.35, Y_max=+2.46 < Aqueduct_bot=+2.70!
+	var wheel_pos := mill_pos + Vector3(2.45, 0.58, 2.48)
 	_south_waterwheel = _spawn_glb(load("res://assets/models/waterwheel_wheel.glb"), wheel_pos, 0.0, 1.0, false)
 	if _south_waterwheel != null:
 		_south_waterwheel.name = "RotatingWaterwheel"
 
-	# Crisp 16-bit Pixel Water Stream flowing inside Aqueduct & pouring onto top waterwheel paddles!
 	_build_waterwheel_waterfall_and_spray(sub_root, mill_pos, wheel_pos)
 
 	# 5. WEST BANK: WOODEN FERRY PIER, BOBBING BLACK-AWNING BOAT & SEATED FISHERMAN NPC!
-	var pier_pos := Vector3(-6.80, -8.00, 52.80)
+	var pier_pos := Vector3(-6.80, -7.98, 50.60)
 	var pier_inst := _spawn_glb(load("res://assets/models/river_pier.glb"), pier_pos, 0.0, 1.0, false)
 	if pier_inst != null:
 		pier_inst.name = "WestFerryPier"
 		var pier_col := StaticBody3D.new()
 		pier_col.name = "FerryPierCollider"
 		pier_inst.add_child(pier_col)
-		# Walkable wooden pier plank deck (world X in [-8.42..-5.18], Z in [49.75..55.80], top Y = -7.94m!)
-		_inn_box(pier_col, Vector3(0.0, -0.08, -0.02), Vector3(3.28, 0.28, 6.08))
-		# Dock lantern post & rustic wooden pasture fence west of pier
-		_inn_box(pier_col, Vector3(-1.62, 1.20, -2.62), Vector3(0.32, 2.50, 0.32))
-		_inn_box(pier_col, Vector3(-4.00, 0.50, -3.35), Vector3(3.90, 1.10, 0.28))
-		# Warm dock hanging paper lantern point light
+		_inn_box(pier_col, Vector3(0.0, -0.08, 0.0), Vector3(3.12, 0.28, 5.75))
+		_inn_box(pier_col, Vector3(-1.75, 1.20, -3.15), Vector3(0.45, 2.50, 0.45))
+		_inn_box(pier_col, Vector3(-4.18, 0.50, -3.35), Vector3(3.90, 1.10, 0.28))
 		var dl := OmniLight3D.new()
 		dl.light_color = Color(1.0, 0.74, 0.34)
-		dl.light_energy = 1.85
+		dl.light_energy = 1.95
 		dl.omni_range = 6.2
 		dl.shadow_enabled = false
-		dl.position = Vector3(-0.92, 2.24, -2.62)
+		dl.position = Vector3(-1.04, 2.13, -3.15)
 		pier_inst.add_child(dl)
 
-	# Moored Jiangnan Black-Awning Sampan Boat (乌篷船) gently rocking on the stream west of pier!
-	_south_boat_base_y = -8.72
-	_south_boat = _spawn_glb(load("res://assets/models/black_awning_boat.glb"), Vector3(-11.10, _south_boat_base_y, 54.80), 22.0, 1.0, false)
+	_south_boat_base_y = -8.56
+	_south_boat = _spawn_glb(load("res://assets/models/black_awning_boat.glb"), Vector3(-11.35, _south_boat_base_y, 51.35), 18.0, 1.0, false)
 	if _south_boat != null:
 		_south_boat.name = "BlackAwningBoat"
+	# Legacy chibi Fisherman NPC & fishing line temporarily removed until M4 NPC overhaul!
 
-	# Seated Straw-Hat Angler NPC (渡口渔翁 · 江老丈) perched right on the south edge of the wooden pier!
-	_spawn_town_npc_entry({
-		"node_name": "SouthPierFisherman",
-		"id": "fisherman",
-		"pack": "npc_fisherman",
-		"name": "江老丈",
-		"title": "南溪渔翁",
-		"pos": Vector3(-6.75, -7.94, 55.42),
-		"snap_ground": false,
-		"facing_deg": 0.0,
-		"radius": 2.95,
-		"pages": [
-			"嘘——轻点步子，少侠，水底下正有一尾尺把长的青溪鳜鱼咬钩呢！",
-			"过了前头这座青石拱桥，西边是风声飒飒的翠竹林，东边那座水车磨坊日夜吱呀转着，碾出来的新麦香半条河都闻得见。"
-		],
-		"choices": [
-			{
-				"label": "这乌篷船能渡河去南边吗？",
-				"reply": "哈哈，老汉这叶乌篷小舟专在青岚溪里摇着解闷。过河走那座石拱桥最稳当，等来日往南开辟出深山秘境，老汉再摇橹载你去！"
-			},
-			{
-				"label": "老丈今日收获如何？",
-				"reply": "钓鱼嘛，钓的是这山光水色、晨风竹影。钓上来的小银鱼都送去醉云居炖汤啦，少侠有空不妨去尝尝鲜！"
-			}
-		]
-	})
-
-	# Crisp thin fishing line & red-white floating bobber dipping gently right under the Fisherman's rod tip!
-	var bobber_root := Node3D.new()
-	bobber_root.name = "FishermanBobber"
-	_south_bobber_base_y = -8.74
-	bobber_root.position = Vector3(-7.31, _south_bobber_base_y, 55.56)
-	var bob_mi := MeshInstance3D.new()
-	var bob_sph := SphereMesh.new()
-	bob_sph.radius = 0.055
-	bob_sph.height = 0.14
-	bob_mi.mesh = bob_sph
-	var bob_mat := StandardMaterial3D.new()
-	bob_mat.albedo_color = Color(0.92, 0.24, 0.18)
-	bob_mat.roughness = 0.65
-	bob_mi.material_override = bob_mat
-	bob_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	bobber_root.add_child(bob_mi)
-	# Slender fishing line rising up toward fisherman's bamboo rod tip
-	var line_mi := MeshInstance3D.new()
-	var line_cyl := CylinderMesh.new()
-	line_cyl.top_radius = 0.008
-	line_cyl.bottom_radius = 0.008
-	line_cyl.height = 1.38
-	line_cyl.radial_segments = 4
-	line_mi.mesh = line_cyl
-	line_mi.position = Vector3(0.0, 0.69, 0.0)
-	var line_mat := StandardMaterial3D.new()
-	line_mat.albedo_color = Color(0.92, 0.96, 0.94, 0.85)
-	line_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	line_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	line_mi.material_override = line_mat
-	line_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	bobber_root.add_child(line_mi)
-	sub_root.add_child(bobber_root)
-	_south_bobber = bobber_root
-
-	# 6. SOUTH-EAST FOREGROUND: ROADSIDE TILED REST PAVILION + CARVED WAYMARKER STELE + RED MAPLE!
-	var pav_pos := Vector3(13.20, -8.00, 68.40)
-	var pav_inst := _spawn_glb(load("res://assets/models/roadside_pavilion.glb"), pav_pos, 0.0, 1.0, false)
+	# 6. SOUTH-EAST FOREGROUND: DELICATE 1:1 ROADSIDE CONCAVE-ROOF REST PAVILION + STELE (ref_crop_pavilion.png!)
+	var pav_pos := Vector3(12.20, -7.98, 63.40)
+	var pav_inst := _spawn_glb(load("res://assets/models/roadside_pavilion.glb"), pav_pos, 0.0, 1.08, false)
 	if pav_inst != null:
 		pav_inst.name = "SouthRoadsidePavilion"
 		var pav_col := StaticBody3D.new()
 		pav_col.name = "RoadsidePavilionCollider"
 		pav_inst.add_child(pav_col)
-		# Walkable raised bluestone pavilion floor (top at local Y = +0.38m -> world -7.62m!)
-		_inn_box(pav_col, Vector3(0.0, 0.28, 0.0), Vector3(4.04, 0.20, 4.04))
-		# 4 dark cedar corner columns + North/East/South perimeter balustrade rails (West entrance 100% open!)
-		for sx in [-1.62, 1.62]:
-			for sz in [-1.62, 1.62]:
-				_inn_box(pav_col, Vector3(sx, 1.60, sz), Vector3(0.32, 2.50, 0.32))
-		_inn_box(pav_col, Vector3(0.0, 0.85, -1.62), Vector3(3.20, 1.15, 0.42))
-		_inn_box(pav_col, Vector3(1.62, 0.85, 0.0), Vector3(0.42, 1.15, 3.20))
-		_inn_box(pav_col, Vector3(0.0, 0.85, 1.62), Vector3(3.20, 1.15, 0.28))
-		# Interior low wooden tea table
-		_inn_box(pav_col, Vector3(-0.15, 0.72, 0.18), Vector3(1.06, 0.68, 0.80))
-		# Warm paper lantern hanging under the SW pavilion eave!
+		_inn_box(pav_col, Vector3(0.08, 0.24, 0.0), Vector3(3.56, 0.20, 3.72))
+		for sx in [-1.46, 1.46]:
+			for sz in [-1.46, 1.46]:
+				_inn_box(pav_col, Vector3(sx, 1.55, sz), Vector3(0.28, 2.40, 0.28))
+		_inn_box(pav_col, Vector3(0.0, 0.72, -1.20), Vector3(2.20, 0.85, 0.48))
+		_inn_box(pav_col, Vector3(1.46, 0.72, 0.0), Vector3(0.42, 0.95, 2.90))
+		_inn_box(pav_col, Vector3(0.0, 0.72, 1.46), Vector3(2.90, 0.95, 0.28))
+		_inn_box(pav_col, Vector3(-0.02, 0.62, 0.05), Vector3(0.92, 0.56, 0.66))
 		var pl := OmniLight3D.new()
-		pl.light_color = Color(1.0, 0.74, 0.34)
-		pl.light_energy = 1.85
+		pl.light_color = Color(1.0, 0.76, 0.34)
+		pl.light_energy = 2.65
 		pl.omni_range = 6.2
 		pl.shadow_enabled = false
-		pl.position = Vector3(-1.62, 1.88, 1.08)
+		pl.position = Vector3(-1.74, 1.44, 0.82)
 		pav_inst.add_child(pl)
-	# Smooth invisible ramp up the 2 West bluestone steps into the Roadside Rest Pavilion (reaches -7.61m cleanly!)
-	_add_stair_ramp("Ramp_RoadsidePavilion", Vector3(10.30, -8.00, 68.40), Vector3(11.35, -7.60, 68.40), 1.94, 0.20)
+	_add_stair_ramp("Ramp_RoadsidePavilion", Vector3(9.30, -7.98, 63.40), Vector3(10.35, -7.62, 63.40), 1.90, 0.20)
 
-	# Carved Bluestone Waymarker Stele beside the South-East Bridgehead fork!
-	var stele_inst := _spawn_glb(load("res://assets/models/waymarker_stele.glb"), Vector3(7.55, -8.00, 65.10), 0.0, 1.0, false)
+	var stele_inst := _spawn_glb(load("res://assets/models/waymarker_stele.glb"), Vector3(7.45, -7.98, 61.55), 0.0, 1.08, false)
 	if stele_inst != null:
 		stele_inst.name = "SouthWaymarkerStele"
 		var sc_body := StaticBody3D.new()
@@ -2674,18 +2638,19 @@ func _build_qinglan_south_suburb() -> void:
 		stele_inst.add_child(sc_body)
 		_inn_box(sc_body, Vector3(0.0, 0.85, 0.0), Vector3(1.12, 1.72, 0.72))
 
-	# 7. SOUTH-WEST EMERALD BAMBOO GROVE (16-bit segmented bamboo culms + feathery pixel fronds!)
+func _build_south_bamboo_grove() -> void:
+	# 16-bit segmented forest-jade bamboo culms + lush fronds framing the entire south-west foreground!
 	var scene_bamboo: PackedScene = load("res://assets/models/bamboo_clump.glb")
 	var bamboo_spots := [
-		# Iconic left-foreground emerald bamboo grove framing the south-west view cleanly (unobstructed boat view!)
-		[Vector3( -6.20, -8.00, 67.20),  14.0, 1.02],
-		[Vector3(-10.20, -8.00, 68.60),  72.0, 1.08],
-		[Vector3(-13.40, -8.00, 66.80), -35.0, 1.12],
-		[Vector3( -8.40, -8.00, 72.80), 118.0, 1.04],
-		[Vector3( -4.60, -8.00, 75.20), -64.0, 0.96],
-		[Vector3(-14.80, -8.00, 74.60),  28.0, 1.18],
-		[Vector3(-10.80, -8.00, 79.20), 152.0, 1.14],
-		[Vector3( -5.40, -8.00, 81.60), -18.0, 1.08],
+		# Lush balanced left-foreground bamboo grove framing left edge cleanly without blocking boat or pier!
+		[Vector3( -5.90, -8.00, 65.40),  14.0, 0.98],
+		[Vector3( -8.00, -8.00, 65.80),  72.0, 1.04],
+		[Vector3(-10.40, -8.00, 64.60), -35.0, 1.06],
+		[Vector3( -7.20, -8.00, 69.20), 118.0, 1.00],
+		[Vector3( -9.80, -8.00, 70.20), -64.0, 1.04],
+		[Vector3(-13.20, -8.00, 68.40),  28.0, 1.06],
+		[Vector3( -7.60, -8.00, 74.20), 152.0, 1.00],
+		[Vector3( -4.80, -8.00, 76.00), -18.0, 0.96],
 		# Scenic bamboo backdrop along far south-east rim (kept cleanly clear of pavilion sightlines!)
 		[Vector3( 13.80, -8.00, 82.80),  44.0, 1.08],
 		[Vector3( 19.20, -8.00, 76.40), -82.0, 1.12],
@@ -2712,118 +2677,253 @@ func _build_qinglan_south_suburb() -> void:
 				bcol.add_child(cyl)
 				binst.add_child(bcol)
 
-	# 8. SIGNATURE FRAMING TREES (Crimson Red Maple behind Pavilion + Weeping Willows + Mountain Pines!)
-	if scene_maple != null:
-		_spawn_maple_solid(Vector3(18.00, -8.00, 64.20), -28.0, 0.98) # Vibrant scarlet maple framing right foreground!
-	# Graceful weeping willows flanking the North-West & North-East banks just like concept art!
-	_spawn_willow_solid(Vector3(-16.00, -8.00, 46.80),  24.0, 1.02)
-	_spawn_willow_solid(Vector3( 22.20, -8.00, 46.20), -42.0, 0.98)
-	if scene_pine != null:
-		_spawn_pine_solid(Vector3(-10.20, -8.00, 44.20),  38.0, 0.90)
-		_spawn_pine_solid(Vector3( 19.60, -8.00, 44.60), 115.0, 0.88)
-		_spawn_pine_solid(Vector3(-19.50, -8.00, 62.50),  62.0, 1.05)
-		_spawn_pine_solid(Vector3( 24.50, -8.00, 56.50), -54.0, 1.02)
+func _sd_seg_2d(p: Vector2, a: Vector2, b: Vector2) -> float:
+	var pa := p - a
+	var ba := b - a
+	var h := clampf(pa.dot(ba) / maxf(1e-5, ba.dot(ba)), 0.0, 1.0)
+	return (pa - ba * h).length()
 
-	# 9. MOSSY RIVERSIDE BOULDERS (Shoreline boulders naturally trigger crisp pixel white water foam!)
-	var river_boulders := [
-		# North bank & terrace slope boulders
-		[Vector3( -2.20, -8.00, 43.20),  22.0, 0.96],
-		[Vector3(-13.80, -8.00, 49.40), -48.0, 1.05],
-		[Vector3( -2.60, -8.00, 51.60),  68.0, 0.86],
-		[Vector3(  8.80, -8.00, 51.80), -25.0, 0.78],
-		# Half-submerged shallow river rocks (generate authentic white pixel shoreline rings in water shader!)
-		[Vector3(-15.20, -8.85, 53.60),  15.0, 1.15],
-		[Vector3( -3.40, -8.90, 56.80), -72.0, 0.82],
-		[Vector3(  9.40, -8.90, 62.20),  42.0, 1.04],
-		[Vector3(  0.40, -8.85, 62.80), -18.0, 0.76],
-		# South bank & Bamboo Grove mossy accent boulders
-		[Vector3( -2.40, -8.00, 65.40),  54.0, 0.94],
-		[Vector3( -4.20, -8.00, 72.20), -36.0, 1.18],
-		[Vector3( -0.80, -8.00, 76.60),  84.0, 0.88],
-		[Vector3(  9.80, -8.00, 64.20), -60.0, 0.84],
-		[Vector3( 19.80, -8.00, 73.40),  30.0, 0.96],
-	]
-	for rb in river_boulders:
-		_spawn_boulder_solid(rb[0], rb[1], rb[2])
+func _south_dirt_sdf(gx: float, gz: float) -> float:
+	# Exact mirror of pixel_hills.gdshader South Suburb country dirt footpath SDF -> 100% grass-on-grass, ZERO tufts on bare dirt!
+	var p := Vector2(gx, gz)
+	var d_n_road := _sd_seg_2d(p, Vector2(3.50, 42.90), Vector2(3.50, 48.20)) - 1.92
+	var d_nw_trk := minf(
+		_sd_seg_2d(p, Vector2(2.60, 44.30), Vector2(-2.00, 45.15)),
+		_sd_seg_2d(p, Vector2(-2.00, 45.15), Vector2(-6.80, 46.00))) - 0.95
+	var d_pier_p := _sd_seg_2d(p, Vector2(-6.60, 45.60), Vector2(-8.40, 46.40)) - 1.15
+	var d_nw_far := minf(
+		_sd_seg_2d(p, Vector2(-8.20, 45.80), Vector2(-11.80, 45.10)),
+		_sd_seg_2d(p, Vector2(-11.80, 45.10), Vector2(-15.50, 44.30))) - 0.86
+	var d_ne_trk := minf(
+		_sd_seg_2d(p, Vector2(4.60, 44.30), Vector2(8.20, 45.00)),
+		_sd_seg_2d(p, Vector2(8.20, 45.00), Vector2(11.60, 46.20))) - 0.92
+	var d_s_road := _sd_seg_2d(p, Vector2(3.50, 59.80), Vector2(3.35, 78.50)) - 1.92
+	var d_sw_trk := _sd_seg_2d(p, Vector2(2.20, 64.20), Vector2(-7.80, 62.90)) - 0.88
+	var d_se_trk := _sd_seg_2d(p, Vector2(4.80, 63.40), Vector2(9.60, 63.40)) - 1.04
+	var d := minf(minf(minf(d_n_road, d_nw_trk), minf(d_pier_p, d_nw_far)),
+	              minf(minf(d_ne_trk, d_s_road), minf(d_sw_trk, d_se_trk)))
+	var wob := 0.36 * sin(gx * 1.15 + gz * 0.95) + 0.22 * cos(gx * 2.35 - gz * 1.90) + 0.14 * sin(gx * 4.40 + gz * 3.80)
+	return d + wob
 
-	# 10. LUSH RIVERSIDE REEDS, FERNS, GRASS TUFTS & WHITE BLOSSOMS
-	var flora_root := Node3D.new()
-	flora_root.name = "SouthSuburbFlora"
-	sub_root.add_child(flora_root)
-	var card_mesh := QuadMesh.new()
-	card_mesh.size = Vector2(0.96, 0.78)
+func _build_south_meadow_grass_carpet(parent: Node3D) -> void:
+	# Refined airy 3-plane 3D sunlit pixel grass tufts (height 0.28m — lets golden-olive turf & white-flower cape bush breathe!)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var hw := 0.22
+	var hh := 0.28
+	for ang_deg in [-36.0, 2.0, 38.0]:
+		var a := deg_to_rad(ang_deg)
+		var dx := cos(a) * hw
+		var dz := sin(a) * hw
+		var lean_z := -0.035 if absf(ang_deg) < 10.0 else 0.025
+		var p0 := Vector3(-dx, 0.0, -dz)
+		var p1 := Vector3( dx, 0.0,  dz)
+		var p2 := Vector3( dx,  hh,  dz + lean_z)
+		var p3 := Vector3(-dx,  hh, -dz + lean_z)
+		st.set_uv(Vector2(0.0, 1.0)); st.add_vertex(p0)
+		st.set_uv(Vector2(1.0, 1.0)); st.add_vertex(p1)
+		st.set_uv(Vector2(1.0, 0.0)); st.add_vertex(p2)
+		st.set_uv(Vector2(0.0, 1.0)); st.add_vertex(p0)
+		st.set_uv(Vector2(1.0, 0.0)); st.add_vertex(p2)
+		st.set_uv(Vector2(0.0, 0.0)); st.add_vertex(p3)
+	var tuft_mesh := st.commit()
+
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 20261215
-	# kind: 0 = lush grass, 1 = tall mountain reeds, 2 = forest fern, 3 = white wildflower bush
-	var flora_spots := [
-		[Vector3( -1.6, -8.00, 49.8), 1.05, 3], [Vector3( -3.2, -8.00, 51.0), 1.10, 1],
-		[Vector3( -9.6, -8.00, 49.4), 1.00, 0], [Vector3(-12.2, -8.00, 50.8), 1.15, 1],
-		[Vector3(  7.8, -8.00, 50.6), 1.05, 2], [Vector3(  9.4, -8.00, 47.4), 0.95, 0],
-		[Vector3( -0.6, -8.00, 43.0), 0.92, 2], [Vector3(  7.8, -8.00, 42.8), 0.96, 2],
-		[Vector3( -4.2, -8.00, 64.6), 1.12, 1], [Vector3( -1.8, -8.00, 64.8), 1.02, 3],
-		[Vector3(  6.2, -8.00, 64.6), 1.08, 2], [Vector3(  9.2, -8.00, 65.8), 1.18, 2],
-		[Vector3( 10.8, -8.00, 65.4), 1.04, 0], [Vector3( -7.8, -8.00, 65.4), 1.15, 1],
-		[Vector3(-11.4, -8.00, 64.8), 1.18, 1], [Vector3( -5.2, -8.00, 70.6), 1.05, 2],
-		[Vector3( -2.8, -8.00, 73.8), 0.98, 0], [Vector3(  7.6, -8.00, 74.2), 1.02, 3],
-		[Vector3( 17.6, -8.00, 71.8), 1.10, 2], [Vector3( 14.8, -8.00, 76.2), 1.05, 0],
-		[Vector3(  0.4, -8.00, 69.8), 0.96, 0], [Vector3(  6.2, -8.00, 68.4), 0.95, 0],
-	]
-	for fs in flora_spots:
-		_spawn_flora_clump(flora_root, card_mesh, fs[0], float(fs[1]), int(fs[2]), rng)
+	rng.seed = 2026121588
+	var transforms: Array[Transform3D] = []
+	var customs: Array[Color] = []
+
+	var z_north_fn := func(gx: float) -> float:
+		var cape_w := exp(-pow((gx + 1.85) / 2.25, 2.0)) * 3.55
+		var cove_w := exp(-pow((gx + 9.20) / 4.20, 2.0)) * 0.85
+		return 48.60 + 0.55 * sin((gx + 4.0) * 0.14) + cape_w - cove_w
+	var z_south_fn := func(gx: float) -> float:
+		var pool_e := exp(-pow((gx - 13.80) / 4.60, 2.0)) * 1.15
+		return 59.35 + 0.65 * cos((gx - 3.50) * 0.13) + pool_e
+
+	var try_place := func(gx: float, gz: float, sc_min: float, sc_max: float, flower_prob: float = 0.06, dark_prob: float = 0.04, allow_edge: bool = false):
+		var zn: float = z_north_fn.call(gx)
+		var zs: float = z_south_fn.call(gx)
+		if gz > zn - 0.14 and gz < zs + 0.14:
+			return
+		# Keep retaining wall, cottage return wings, stairs, mill house/deck, pier entrance, pavilion plinth & cape white-flower bush core strictly clear!
+		if gz < 40.68:
+			return
+		if (gx < -11.0 or gx > 18.2) and gz < 44.75:
+			return
+		if gx > 0.8 and gx < 6.2 and gz < 43.35:
+			return
+		if gx > 10.4 and gx < 17.8 and gz > 43.2 and gz < 50.2:
+			return
+		if gx > 9.0 and gx < 15.5 and gz > 60.8 and gz < 66.0:
+			return
+		if gx > -8.6 and gx < -5.1 and gz > 47.4 and gz < 54.0:
+			return
+		if Vector2(gx + 1.30, gz - 49.45).length() < 0.95:
+			return
+		var d_edge := _south_dirt_sdf(gx, gz)
+		var near_cape_lip := (gz > zn - 0.65 and gz < zn - 0.12 and absf(gx - 3.50) > 2.25) or (gz > zs + 0.12 and gz < zs + 0.70 and absf(gx - 3.50) > 2.35)
+		var min_d := 0.02 if allow_edge else 0.16
+		if not near_cape_lip and d_edge < min_d:
+			return
+		var fp := _sample_ground_point(gx, gz, -7.98)
+		if not fp["hit"]:
+			return
+		var gy: float = fp["y"]
+		if gy < -8.14:
+			return
+		var sc := rng.randf_range(sc_min, sc_max)
+		var y_sc := sc * rng.randf_range(0.76, 1.20)
+		var basis := Basis(Vector3.UP, rng.randf_range(-0.75, 0.75)).scaled(Vector3(sc, y_sc, sc))
+		transforms.append(Transform3D(basis, Vector3(gx, gy - 0.03, gz)))
+		var r_v := rng.randf()
+		var variant := 0
+		if r_v < flower_prob:
+			variant = 2
+		elif r_v < flower_prob + dark_prob:
+			variant = 3
+		elif r_v < flower_prob + dark_prob + 0.36:
+			variant = 1
+		else:
+			variant = 0
+		customs.append(Color((float(variant) + 0.25) * 0.25, rng.randf(), 0.0, 1.0))
+
+	# A. Retaining wall foot golden grass + subtle tiny white wildflowers (strictly south of Z=40.48 ashlar wall!)
+	for i in range(250):
+		var gx := rng.randf_range(-16.5, 22.0)
+		if gx > 0.7 and gx < 6.3:
+			continue
+		var gz := rng.randf_range(40.72, 43.20)
+		var fl := 0.16 if (gx < -2.2 or gx > 9.5) else 0.04
+		try_place.call(gx, gz, 0.74, 1.12, fl, 0.02, false)
+
+	# B. Airy natural golden-olive grass rim along North & South riverbanks (lets turf & vertical cliff lip shine!)
+	for i in range(340):
+		var gx := rng.randf_range(-17.8, 21.5)
+		var zn: float = z_north_fn.call(gx)
+		var gz := zn - rng.randf_range(0.18, 1.50)
+		try_place.call(gx, gz, 0.76, 1.18, 0.05, 0.04, true)
+	for i in range(320):
+		var gx := rng.randf_range(-17.8, 21.5)
+		var zs: float = z_south_fn.call(gx)
+		var gz := zs + rng.randf_range(0.18, 1.65)
+		try_place.call(gx, gz, 0.78, 1.18, 0.06, 0.05, true)
+
+	# C. Balanced sunlit grass framing Grassy Cape (lets white-flower bush stand proud & crisp!)
+	for i in range(130):
+		var gx := rng.randf_range(-4.3, 0.8)
+		var gz := rng.randf_range(46.5, 52.0)
+		try_place.call(gx, gz, 0.76, 1.14, 0.08, 0.03, true)
+
+	# D. Soft organic grass tufts hugging grass-to-dirt trail edges (crop_sw_foreground_grass.png!)
+	for i in range(740):
+		var gx := rng.randf_range(-17.5, 21.5)
+		var gz := rng.randf_range(40.2, 74.5)
+		var d_edge := _south_dirt_sdf(gx, gz)
+		if d_edge >= 0.04 and d_edge <= 1.02:
+			try_place.call(gx, gz, 0.68, 1.10, 0.05, 0.04, true)
+
+	# E. Broad clustered sunlit meadow waves across NW, NE, SW, SE lawns
+	for i in range(1140):
+		var gx := rng.randf_range(-18.0, 22.0)
+		var gz := rng.randf_range(40.5, 76.0)
+		var clump := sin(gx * 0.65 + cos(gz * 0.55) * 1.4) + cos(gz * 0.72 - gx * 0.42)
+		if clump < -0.45 and rng.randf() < 0.76:
+			continue
+		var near_sw_rock := Vector2(gx + 3.45, gz - 65.80).length() < 2.6
+		var fl := 0.22 if near_sw_rock else 0.03
+		var dk := 0.22 if near_sw_rock else 0.03
+		try_place.call(gx, gz, 0.66, 1.08, fl, dk, false)
+
+	if transforms.is_empty():
+		return
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.mesh = tuft_mesh
+	mm.instance_count = transforms.size()
+	for i in range(transforms.size()):
+		mm.set_instance_transform(i, transforms[i])
+		mm.set_instance_custom_data(i, customs[i])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = "SouthSuburbMeadowGrass3D"
+	mmi.multimesh = mm
+	mmi.material_override = mat_meadow_tufts
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mmi)
+	print("SOUTH_GRASS_3D_CARPET count=", transforms.size())
 
 func _build_waterwheel_waterfall_and_spray(parent: Node3D, mill_pos: Vector3, wheel_pos: Vector3) -> void:
-	# 1. Crisp 16-bit Pixel Waterfall Ribbon pouring from wooden aqueduct spout onto top waterwheel paddles!
+	# 1. Natural Parabolic Waterfall Pour Arc spilling out of the open wooden aqueduct lip right onto the top paddle!
 	var spout_sh := Shader.new()
 	spout_sh.code = """
 shader_type spatial;
 render_mode blend_mix, cull_disabled, diffuse_lambert, specular_disabled;
 void fragment() {
-	vec2 px = floor(UV * vec2(12.0, 24.0)) / vec2(12.0, 24.0);
-	float v = fract(px.y - TIME * 1.85);
-	float streak = sin(px.x * 18.8 + v * 12.5) * 0.5 + 0.5;
-	float foam = step(0.42, streak + (1.0 - px.y) * 0.35);
-	ALBEDO = mix(vec3(0.46, 0.80, 0.82), vec3(0.92, 0.98, 0.98), foam);
-	ALPHA = 0.82 + 0.15 * foam;
+	vec2 px = floor(UV * vec2(16.0, 28.0)) / vec2(16.0, 28.0);
+	float v = fract(px.y - TIME * 2.40);
+	float edge = smoothstep(0.02, 0.24, px.x) * smoothstep(0.98, 0.76, px.x) * smoothstep(0.0, 0.16, px.y) * smoothstep(1.0, 0.82, px.y);
+	float streak = sin(px.x * 24.0 + v * 16.0) * 0.5 + 0.5;
+	float streak2 = cos(px.x * 46.0 - v * 26.0) * 0.5 + 0.5;
+	float foam = step(0.30, streak * 0.60 + streak2 * 0.40 + px.y * 0.32);
+	ALBEDO = mix(vec3(0.46, 0.72, 0.72), vec3(0.95, 0.98, 0.97), foam);
+	ALPHA = edge * (0.48 + 0.46 * foam);
 	ROUGHNESS = 0.85;
 }
 """
 	_south_spout_mat = ShaderMaterial.new()
 	_south_spout_mat.shader = spout_sh
 
-	# Flowing water ribbon inside the elevated aqueduct trough (local X in [1.72..9.60], Y = 2.38..2.72)
+	# Flowing water ribbon inside elevated aqueduct trough (local X in [2.68..9.90], Z = 2.48, Y = 2.84)
 	var flume_water := MeshInstance3D.new()
 	flume_water.name = "AqueductWaterRibbon"
 	var fm := PlaneMesh.new()
-	fm.size = Vector2(7.90, 0.62)
+	fm.size = Vector2(7.24, 0.54)
 	flume_water.mesh = fm
 	flume_water.material_override = _south_spout_mat
-	flume_water.position = mill_pos + Vector3(5.68, 2.52, 3.75)
-	flume_water.rotation.z = deg_to_rad(2.5)
+	flume_water.position = mill_pos + Vector3(6.30, 2.86, 2.48)
+	flume_water.rotation.z = deg_to_rad(2.0)
 	flume_water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(flume_water)
 
-	# Falling waterfall curtain pouring from aqueduct west spout straight down onto the spinning paddles!
-	var fall_mi := MeshInstance3D.new()
-	fall_mi.name = "AqueductWaterfallPour"
-	var fall_q := QuadMesh.new()
-	fall_q.size = Vector2(0.58, 1.55)
-	fall_mi.mesh = fall_q
-	fall_mi.material_override = _south_spout_mat
-	fall_mi.position = mill_pos + Vector3(1.66, 1.56, 3.75)
-	fall_mi.rotation.z = deg_to_rad(10.0)
-	fall_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(fall_mi)
+	# Smooth curved parabolic water arc pouring cleanly from spout lip (2.68, 2.74) onto top paddle (2.10, 2.38)!
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n_arc := 8
+	var hw_z := 0.24
+	for i in range(n_arc):
+		var t0 := float(i) / float(n_arc)
+		var t1 := float(i + 1) / float(n_arc)
+		var p0 := mill_pos + Vector3(2.68 - t0 * 0.62, 2.76 - t0 * t0 * 0.48, 2.48)
+		var p1 := mill_pos + Vector3(2.68 - t1 * 0.62, 2.76 - t1 * t1 * 0.48, 2.48)
+		var a0 := p0 + Vector3(0.0, 0.0, -hw_z)
+		var b0 := p0 + Vector3(0.0, 0.0,  hw_z)
+		var a1 := p1 + Vector3(0.0, 0.0, -hw_z * 1.12)
+		var b1 := p1 + Vector3(0.0, 0.0,  hw_z * 1.12)
+		st.set_uv(Vector2(0.0, t0)); st.add_vertex(a0)
+		st.set_uv(Vector2(1.0, t0)); st.add_vertex(b0)
+		st.set_uv(Vector2(1.0, t1)); st.add_vertex(b1)
+		st.set_uv(Vector2(0.0, t0)); st.add_vertex(a0)
+		st.set_uv(Vector2(1.0, t1)); st.add_vertex(b1)
+		st.set_uv(Vector2(0.0, t1)); st.add_vertex(a1)
+	st.generate_normals()
+	var pour_mi := MeshInstance3D.new()
+	pour_mi.name = "AqueductWaterfallArc"
+	pour_mi.mesh = st.commit()
+	pour_mi.material_override = _south_spout_mat
+	pour_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(pour_mi)
 
-	# 2. Crisp 16-bit Pixel White-Water Splash Droplets bursting off the spinning waterwheel paddles!
-	var sp_img := Image.create(6, 6, false, Image.FORMAT_RGBA8)
-	sp_img.fill(Color(0.92, 0.98, 0.98, 1.0))
-	sp_img.set_pixel(0, 0, Color(0, 0, 0, 0))
-	sp_img.set_pixel(5, 0, Color(0, 0, 0, 0))
-	sp_img.set_pixel(0, 5, Color(0, 0, 0, 0))
-	sp_img.set_pixel(5, 5, Color(0, 0, 0, 0))
+	# 2. Fine Delicate Whitewater Spray Droplets (0.065m crisp mist dots — ZERO giant white snowballs!)
+	var sp_img := Image.create(8, 8, false, Image.FORMAT_RGBA8)
+	for py in range(8):
+		for px in range(8):
+			var d := Vector2(float(px) - 3.5, float(py) - 3.5).length() / 3.5
+			var a := clampf(1.0 - d * d, 0.0, 1.0)
+			sp_img.set_pixel(px, py, Color(0.96, 0.99, 0.98, a))
 	var sp_tex := ImageTexture.create_from_image(sp_img)
 	var sp_mesh := QuadMesh.new()
-	sp_mesh.size = Vector2(0.16, 0.16)
+	sp_mesh.size = Vector2(0.072, 0.072)
 	var sp_mat := StandardMaterial3D.new()
 	sp_mat.albedo_texture = sp_tex
 	sp_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
@@ -2835,21 +2935,21 @@ void fragment() {
 
 	var gp := GPUParticles3D.new()
 	gp.name = "WaterwheelPixelSplash"
-	gp.amount = 42
-	gp.lifetime = 0.95
-	gp.preprocess = 1.0
+	gp.amount = 180
+	gp.lifetime = 0.88
+	gp.preprocess = 1.4
 	gp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	gp.position = Vector3(wheel_pos.x, -8.58, wheel_pos.z + 0.10)
-	gp.visibility_aabb = AABB(Vector3(-3.0, -1.5, -2.0), Vector3(6.0, 4.5, 4.0))
+	gp.position = Vector3(wheel_pos.x, -8.56, wheel_pos.z + 0.16)
+	gp.visibility_aabb = AABB(Vector3(-3.2, -1.2, -2.0), Vector3(6.8, 4.2, 4.8))
 	var pm := ParticleProcessMaterial.new()
 	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	pm.emission_box_extents = Vector3(1.15, 0.25, 0.42)
-	pm.direction = Vector3(-0.65, 1.0, 0.15)
-	pm.spread = 38.0
-	pm.initial_velocity_min = 1.15
-	pm.initial_velocity_max = 2.35
-	pm.gravity = Vector3(-0.35, -5.8, 0.0)
-	pm.scale_min = 0.65
+	pm.emission_box_extents = Vector3(1.55, 0.25, 0.45)
+	pm.direction = Vector3(-0.15, 1.0, 0.30)
+	pm.spread = 54.0
+	pm.initial_velocity_min = 0.85
+	pm.initial_velocity_max = 2.10
+	pm.gravity = Vector3(-0.15, -5.8, 0.12)
+	pm.scale_min = 0.55
 	pm.scale_max = 1.35
 	var g := Gradient.new()
 	g.offsets = PackedFloat32Array([0.0, 0.18, 0.72, 1.0])

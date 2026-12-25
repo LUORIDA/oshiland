@@ -18,19 +18,31 @@ uniform bool timber = false;
 uniform bool lacquer = false;
 uniform bool plaster = false;
 uniform bool paving = false;
+uniform bool oct_paving = false;
 uniform bool pavilion_deck = false;
 uniform bool glaze = false;
 uniform bool wicker = false;
 uniform vec4 thread : source_color = vec4(0.94,0.77,0.49,1.0);
+global uniform float weather_rain;
+global uniform float weather_snow;
 varying vec3 pos;
+varying vec3 local_m;
 varying vec3 axis;
 varying vec3 world_pos;
+varying vec3 world_nrm;
 varying float building_seed;
 
 void vertex(){
 	pos = VERTEX;
+	vec3 obj_scale = vec3(
+		length(MODEL_MATRIX[0].xyz),
+		length(MODEL_MATRIX[1].xyz),
+		length(MODEL_MATRIX[2].xyz)
+	);
+	local_m = VERTEX * obj_scale;
 	axis = NORMAL;
 	world_pos = (MODEL_MATRIX * vec4(VERTEX,1.0)).xyz;
+	world_nrm = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 	building_seed = fract(sin(dot(MODEL_MATRIX[3].xz, vec2(12.9898, 78.233))) * 43758.5453);
 	if(cloth && VERTEX.y > 2.0){
 		float free_edge = (1.0-smoothstep(0.7,1.45,abs(pos.x))) * smoothstep(0.18,0.90,abs(pos.z));
@@ -42,7 +54,7 @@ void vertex(){
 void fragment(){
 	vec3 n = normalize(axis);
 	vec3 a = abs(n);
-	vec3 p = (paving ? world_pos : pos)*repeats;
+	vec3 p = (paving ? local_m : pos)*repeats;
 	// Project along the length of a beam. Keep wood grain upright on vertical posts & doors.
 	vec2 uv = a.y >= max(a.z,a.x) ? p.xz : (a.x>a.z ? p.zy : p.xy);
 	if (timber && a.y < 0.55) { uv = uv.yx; }
@@ -65,20 +77,45 @@ void fragment(){
 		// Subtle warm-cool temple patina & underside eave shadow
 		vec3 under_c = vec3(0.055, 0.115, 0.112);
 		col = mix(under_c, tile_c, smoothstep(0.08, 0.42, n.y));
+	} else if (paving && oct_paving) {
+		// Concentric 8-sided octagonal stone paving (八角环砌青石地砖):
+		// Every course aligns 100% parallel to ALL 8 octagon edges (all 6 balustrades AND both stair mouths)!
+		float ang = atan(local_m.z, local_m.x);
+		float sector = round(ang / (PI * 0.25)) * (PI * 0.25);
+		float seg = ang - sector;
+		float rad = length(local_m.xz);
+		float ring_d = rad * cos(seg);
+		float tang_d = rad * sin(seg);
+		// Exact 8.0 full stone courses across the 4.296m octagon apothem (5 rows/tile -> 1.60 tiles = 8 courses).
+		float oct_rep = 1.60 / 4.296;
+		float px_step = max(length(dFdx(local_m.xz)), length(dFdy(local_m.xz))) * oct_rep * 128.0;
+		float lod = clamp(log2(max(px_step, 0.5)), 0.0, 4.0);
+		float center_r = 0.537; // 1.0 stone-course radius octagonal center keystone slab
+		if (ring_d < center_r) {
+			vec2 cuv = local_m.xz * oct_rep + vec2(0.5, 0.5);
+			col = textureLod(paint, cuv, lod).rgb * vec3(1.03, 1.02, 1.00);
+		} else {
+			// Stagger each concentric ring slightly along tangent so adjacent courses bond naturally.
+			float course_idx = floor(ring_d * oct_rep * 5.0);
+			vec2 ruv = vec2(tang_d * oct_rep + mod(course_idx, 2.0) * 0.375, ring_d * oct_rep);
+			col = textureLod(paint, ruv, lod).rgb;
+			// Crisp anti-aliased mortar joint along the 8 diagonal octagon miter lines
+			float miter_dist = rad * sin(max(0.0, PI * 0.125 - abs(seg)));
+			float aa_m = max(fwidth(miter_dist) * 1.25, 0.012);
+			float miter_seam = 1.0 - smoothstep(0.018 - aa_m, 0.018 + aa_m, miter_dist);
+			col *= mix(1.0, 0.44, miter_seam * 0.85);
+		}
+		// Subtle carved octagon border seam framing the center keystone slab
+		float aa_c = max(fwidth(ring_d) * 1.25, 0.012);
+		float center_seam = 1.0 - smoothstep(0.022 - aa_c, 0.022 + aa_c, abs(ring_d - center_r));
+		col *= mix(1.0, 0.42, center_seam * 0.88);
 	} else if (paving) {
-		// Authentic Wandering-Sword 16-bit weathered flagstones (100% full contrast, zero flat grey washout!)
+		// Authentic Wandering-Sword 16-bit weathered flagstones aligned to each deck's true-metre local axes!
 		vec2 slab = uv;
 		if (!pavilion_deck) {
 			slab.x += floor(uv.y) * 0.375;
 		}
 		col = textureGrad(paint, slab, dFdx(uv), dFdy(uv)).rgb;
-		// Calm carved stone collar framing the inlaid 16-bit Taiji plaza mosaic (r = 2.70m, centered at X=+1.40, Z=+0.90)
-		if (!pavilion_deck && world_pos.y > -0.6 && a.y > 0.85) {
-			float radius = length(world_pos.xz - vec2(1.40, 0.90));
-			float aa = max(fwidth(radius) * 1.35, 0.012);
-			float band = 1.0 - smoothstep(0.095 - aa, 0.095 + aa, abs(radius - 2.71));
-			col = mix(col, vec3(0.11, 0.135, 0.145), band * 0.72);
-		}
 	} else if (plaster) {
 		// Authentic 《逸剑风云决》 weathered ancient village lime-plaster wall:
 		// Crisp 16-bit cracked/aged plaster + damp rising plinth stain + deep under-eave shadow + per-building historic tone!
@@ -193,8 +230,41 @@ void fragment(){
 	if(gold){ col *= 1.18; }
 	// Cool bevel shade keeps small silhouettes clear against sunlit plaster.
 	float edge = pow(1.0-max(dot(normalize(NORMAL),VIEW),0.0),4.0);
-	ALBEDO = col*(1.0-(paving?0.06:0.22)*edge);
-	ROUGHNESS = gold || glaze ? 0.44 : (radial_roof ? 0.72 : (lacquer ? 0.56 : (roof ? 0.88 : (timber ? 0.88 : 0.92))));
-	SPECULAR = radial_roof ? 0.12 : (lacquer ? 0.22 : (timber ? 0.07 : sheen));
+	vec3 final_col = col*(1.0-(paving?0.06:0.22)*edge);
+	float final_rough = gold || glaze ? 0.44 : (radial_roof ? 0.72 : (lacquer ? 0.56 : (roof ? 0.88 : (timber ? 0.88 : 0.92))));
+	float final_spec = radial_roof ? 0.12 : (lacquer ? 0.22 : (timber ? 0.07 : sheen));
+
+	// Automatic slope & material-aware Rain/Snow weather adaptation
+	vec3 wn = normalize(world_nrm);
+	if (weather_rain > 0.001) {
+		float up_wet = smoothstep(0.25, 0.85, wn.y);
+		bool glossy_wet = paving || rock || roof || radial_roof || lacquer || glaze;
+		float dark_k = plaster ? 0.84 : (glossy_wet ? 0.58 : 0.74);
+		final_col *= mix(1.0, dark_k, weather_rain * (0.48 + 0.52 * up_wet));
+		if (glossy_wet) {
+			vec2 pw_c = floor(world_pos.xz * 12.0) / 12.0;
+			float pud = smoothstep(0.20, 0.65, sin(pw_c.x * 1.4 + sin(pw_c.y * 1.1)) * cos(pw_c.y * 1.3 - pw_c.x * 0.6));
+			final_col += vec3(0.035, 0.055, 0.075) * weather_rain * up_wet * (0.35 + 0.65 * pud);
+			final_rough = mix(final_rough, mix(0.34, 0.16, pud), weather_rain * up_wet * 0.92);
+			final_spec = mix(final_spec, mix(0.38, 0.62, pud), weather_rain * up_wet * 0.92);
+		}
+	}
+	if (weather_snow > 0.001 && !gold) {
+		vec2 sc = floor(world_pos.xz * 22.0);
+		float sd = fract(sin(dot(sc, vec2(127.1, 311.7))) * 43758.5453);
+		float up_s = smoothstep(0.48, 0.80, wn.y);
+		// Let walked stone paving show crisp pixel patches of weathered flagstones peeking through snow!
+		float tread_patch = paving ? (0.45 + 0.55 * sin(world_pos.x * 0.85 + sin(world_pos.z * 0.75))) : 1.0;
+		float snow_scale = paving ? (0.86 * clamp(tread_patch, 0.35, 1.0)) : 1.18;
+		float s_prob = clamp(weather_snow * snow_scale * up_s - (1.0 - weather_snow) * 0.32, 0.0, 0.92);
+		float is_s = step(sd * 0.90 + 0.05, s_prob);
+		vec3 s_col = mix(vec3(0.78, 0.85, 0.93), vec3(0.93, 0.96, 0.99), clamp(0.45 + 0.40 * wn.y, 0.0, 1.0));
+		final_col = mix(final_col, s_col, is_s * 0.88);
+		final_rough = mix(final_rough, 0.84, is_s);
+	}
+
+	ALBEDO = final_col;
+	ROUGHNESS = final_rough;
+	SPECULAR = final_spec;
 	METALLIC = metal;
 }

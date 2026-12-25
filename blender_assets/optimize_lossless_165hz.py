@@ -121,8 +121,11 @@ by_mat = {}
 
 for o in objs:
     nm = o.name
-    # Preserve animated Armillary Sphere parts & Stair_Step_* collision exclusions untouched!
-    if nm.startswith("ArmillaryRing_") or nm == "ArmillaryCore" or nm.startswith("Stair_Step_"):
+    # Strip removed Armillary Sphere orb, rings & center stone pedestal cleanly!
+    if nm.startswith("Armillary"):
+        continue
+    # Preserve Stair_Step_* collision exclusions untouched!
+    if nm.startswith("Stair_Step_"):
         keep_separate.append(o)
         continue
     mname = o.data.materials[0].name if (len(o.data.materials) > 0 and o.data.materials[0]) else "Default"

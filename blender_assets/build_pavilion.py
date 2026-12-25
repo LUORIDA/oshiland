@@ -532,37 +532,6 @@ for i in range(0, 8, 2):
     lo.location = (lx, ly, lz)
     col.objects.link(lo)
 
-add_beveled_oct_prism("Armillary_Pedestal", 0.68, 0.72, DECK_Z, mat_stone_dk, 0.02)
-arm_z = DECK_Z + 1.52
-for idx, (r_maj, r_min, rot_e) in enumerate([
-    (0.68, 0.032, (0, 0, 0)),
-    (0.64, 0.028, (math.radians(90), 0, 0)),
-    (0.60, 0.026, (math.radians(90), 0, math.radians(60))),
-    (0.56, 0.026, (math.radians(55), math.radians(25), math.radians(-30))),
-    (0.42, 0.022, (math.radians(28), math.radians(-40), math.radians(15))),
-]):
-    bpy.ops.mesh.primitive_torus_add(major_radius=r_maj, minor_radius=r_min, major_segments=36, minor_segments=10, location=(0, 0, arm_z), rotation=rot_e)
-    ring = bpy.context.active_object
-    ring.name = f"ArmillaryRing_{idx}"
-    bpy.ops.object.shade_smooth()
-    ring.data.materials.append(mat_gold)
-    link_to_col(ring)
-
-bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=12, radius=0.14, location=(0, 0, arm_z))
-core = bpy.context.active_object
-core.name = "ArmillaryCore"
-bpy.ops.object.shade_smooth()
-core.data.materials.append(mat_lantern)
-link_to_col(core)
-
-cl = bpy.data.lights.new("CenterAltarGlow", type='POINT')
-cl.energy = 160.0
-cl.color = (1.0, 0.76, 0.36)
-cl.shadow_soft_size = 0.4
-clo = bpy.data.objects.new("CenterAltarGlow", cl)
-clo.location = (0, 0, arm_z)
-col.objects.link(clo)
-
 bpy.ops.mesh.primitive_plane_add(size=36, location=(0, 0, 0))
 fl = bpy.context.active_object
 fl.name = "Showcase_Floor"

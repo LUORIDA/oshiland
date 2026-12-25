@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>青岚溪谷 · 柳树实机对比</title>
+<style>
+* { box-sizing:border-box }
+body { background:#14231f; color:#f4ecd1; margin:0; min-height:100vh; display:grid; place-items:center; font:16px/1.6 system-ui,sans-serif }
+main { width:min(96vw,1600px,145vh); margin:1.25rem auto }
+header, footer { display:flex; align-items:baseline; flex-wrap:wrap; justify-content:space-between; gap:6px }
+h1 { font:600 clamp(19px,2vw,28px)/1.5 serif; margin:0 }
+small, footer { color:#c1c8b7; font-size:14px }
+figure { position:relative; margin:14px 0; --split:50%; aspect-ratio:16/9; background:#20302a }
+img { position:absolute; inset:0; width:100%; height:100% }
+#before { clip-path:inset(0 calc(100% - var(--split)) 0 0) }
+i { position:absolute; width:2px; top:0; left:var(--split); bottom:0; background:#fff5ce; box-shadow:0 0 6px #2c261b }
+i::after { content:"↔"; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); border-radius:50%; background:#fff5ce; color:#2b362c; font:700 20px/34px sans-serif; width:34px; text-align:center }
+span { position:absolute; color:#fff6dd; background:#121e1ad6; padding:4px 12px; top:10px; left:10px; border-radius:3px; font-size:14px }
+span+span { left:auto; right:10px }
+input { position:absolute; inset:0; margin:0; width:100%; height:100%; opacity:0; cursor:ew-resize }
+figure:focus-within { outline:2px solid #dac681; outline-offset:3px }
+a { color:#ecdb9b; margin-inline-start:1em }
+</style>
+<main>
+<header><h1>青岚溪谷 · 桥头垂柳</h1><small>Godot 4.7.2　同机位实拍　1600 × 900</small></header>
+<figure>
+<img src="willow_detail.png" alt="打薄后的垂柳">
+<img id="before" src="willow_detail_dense.png" alt="打薄前的垂柳">
+<i></i><span>打薄前</span><span>打薄后</span>
+<input type="range" min="0" max="100" step="0.1" value="50" aria-label="打薄前画面所占比例" oninput="this.parentElement.style.setProperty('--split',this.value+'%')">
+</figure>
+<footer>拖动分界线，向左看打薄后，向右看打薄前。<nav><a href="willow_detail_prepaint.png">早期逐叶版</a><a href="willow_model.png">三视图</a><a href="willow_valley.png">溪谷</a><a href="willow_valley_rain.png">雨景</a><a href="willow_flight.png">俯视</a></nav></footer>
+</main>
+</html>

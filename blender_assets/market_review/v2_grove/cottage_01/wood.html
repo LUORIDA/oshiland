@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>青岚镇 · 西坡民居木色</title>
+<style>
+body{margin:0;background:#201e1c;color:#f3ead9;font:16px system-ui}
+main{width:min(1088px,96vw);margin:auto;padding:16px 0}
+header,nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header{justify-content:space-between}h1{font:22px serif}
+button{border:1px solid #706659;color:inherit;background:none;padding:7px 12px;cursor:pointer;border-radius:5px}
+button[aria-pressed=true]{background:#ebd6ad;color:#251e16}figure{margin:8px 0;overflow:hidden}
+img{width:100%;display:block}figure.close img{transform:scale(1.85);transform-origin:45% 76%}
+</style>
+<main>
+<header><h1>青岚镇 · 西坡民居</h1><button id="zoom" aria-pressed="false">放大门窗</button></header>
+<nav>
+<button data-key="ash_light" aria-pressed="true">浅灰褐 · 现用</button>
+<button data-key="ash">原灰褐</button><button data-key="walnut">深胡桃</button>
+<button data-key="elm">浅原木</button><button data-key="lacquer">暗朱漆</button>
+</nav>
+<figure><img src="wood_ash_light.png" alt="西坡民居 Blender 正面渲染"></figure>
+</main>
+<script>
+const choices=document.querySelectorAll('[data-key]');
+for(const b of choices) b.onclick=()=>{
+  for(const item of choices) item.setAttribute('aria-pressed',item===b);
+  document.querySelector('img').src='wood_'+b.dataset.key+'.png';
+};
+const zoom=document.querySelector('#zoom');
+zoom.onclick=()=>zoom.setAttribute('aria-pressed',document.querySelector('figure').classList.toggle('close'));
+</script>
+</html>

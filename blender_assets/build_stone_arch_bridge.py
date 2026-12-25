@@ -1,15 +1,12 @@
+from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import v2_architecture as arch
 import bpy, bmesh, math, os
 from mathutils import Vector
 
-# =========================================================================
-# QINGLAN SOUTH SUBURB — SINGLE-ARCH BLUESTONE BRIDGE WITH 4 TILED LANTERNS
-# - Local origin (0, 0, 0) placed at Godot (3.50, -8.00, 57.50), yaw = 0°
-# - Length: Z in [-6.40, +6.40] (12.80m total), Walkable deck X in [-1.68, +1.68]
-# - Graceful arch crown at Y = +1.22m (world Y = -6.78m, clear arch vault above -8.75m stream!)
-# - Submerged stone abutments buried to Y = -2.30m (world -10.30m, zero gap!)
-# - 4 Iconic Tiled-Roof Bridgehead Stone Lanterns matching south_suburb_concept.png!
-# =========================================================================
-bpy.ops.wm.read_factory_settings(use_empty=True)
+# Metres along the bridge before the scene's 17 degree yaw.
+arch.clear_export_scene()
 scene = bpy.context.scene
 col = bpy.data.collections.new("StoneArchBridge")
 scene.collection.children.link(col)
@@ -20,49 +17,46 @@ def make_mat(name, base_col):
     m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (*base_col, 1.0)
     return m
 
-mat_wall    = make_mat("Mat_PixelStoneWall",  (0.56, 0.58, 0.55))
-mat_carved  = make_mat("Mat_CarvedStone",     (0.68, 0.67, 0.63))
-mat_step    = make_mat("Mat_CourtyardPavers", (0.66, 0.65, 0.60))
-mat_roof    = make_mat("Mat_PixelTileRoof",   (0.22, 0.25, 0.28))
-mat_cedar   = make_mat("Mat_DarkCedar",      (0.28, 0.20, 0.14))
-mat_lantern = make_mat("Mat_LanternPaper",   (1.00, 0.78, 0.36))
+mat_stone   = make_mat("Mat_BridgeLimestone", (0.74, 0.73, 0.68))
+mat_roof    = make_mat("Mat_SlateRoofClean",  (0.24, 0.25, 0.27))
+mat_timber  = make_mat("Mat_WarmTimber",      (0.46, 0.32, 0.20))
+mat_lantern = make_mat("Mat_LanternPaper",    (1.00, 0.80, 0.40))
 
 def g2b(gx, gy, gz):
     return Vector((gx, -gz, gy))
 
 def arch_deck_y(gz):
-    # Smooth arch profile: 0.0 at |gz| >= 6.10, +1.22m flat-ish crown at gz = 0
     az = abs(gz)
-    if az >= 6.10:
-        return 0.0
-    if az <= 1.20:
-        return 1.22
-    t = (az - 1.20) / (6.10 - 1.20) # 0 at crown edge -> 1 at approach foot
-    return 1.22 * (0.5 * (1.0 + math.cos(t * math.pi))) ** 0.92
+    if az < 1.25:
+        return 1.20
+    if az < 3.20:
+        return 1.20 - .60*(az-1.25)/1.95
+    return max(0, .60*(5.45-az)/2.25)
 
 def arch_vault_y(gz):
-    # Semicircular under-arch vault over stream (Z in [-4.25, +4.25]), springing from Y = -1.15m to Y = +0.62m!
     az = abs(gz)
-    R = 4.25
+    R = 3.65
     if az >= R:
-        return -2.35
-    # Elliptical arch: semi-major Z = 4.25, rise = 1.77m from -1.15m to +0.62m
-    return -1.15 + 1.77 * math.sqrt(max(0.0, 1.0 - (az / R) ** 2))
+        return -2.25
+    return -1.04 + 1.68 * math.sqrt(max(0.0, 1.0 - (az / R) ** 2))
 
-def add_box_g(bm, x0, x1, y0, y1, z0, z1, uv_layer=None, uv_scale=0.50):
+def add_box_g(bm, x0, x1, y0, y1, z0, z1, uv_layer=None, uv_scale=0.40, bevel_w=0.0):
     cx, cy, cz = 0.5 * (x0 + x1), 0.5 * (y0 + y1), 0.5 * (z0 + z1)
     sx, sy, sz = abs(x1 - x0), abs(y1 - y0), abs(z1 - z0)
     res = bmesh.ops.create_cube(bm, size=1.0)
     verts = res['verts']
     for v in verts:
-        gx = cx + v.co.x * sx
-        gy = cy + v.co.z * sy
-        gz = cz - v.co.y * sz
-        v.co = g2b(gx, gy, gz)
+        v.co = g2b(cx + v.co.x * sx, cy + v.co.z * sy, cz - v.co.y * sz)
+    vset = set(verts)
+    if bevel_w > 0.0:
+        edges = [e for e in bm.edges if e.verts[0] in vset and e.verts[1] in vset]
+        br = bmesh.ops.bevel(bm, geom=edges, offset=bevel_w, segments=1, affect='EDGES', clamp_overlap=True)
+        for v in br.get('verts', []):
+            vset.add(v)
     if uv_layer is not None:
-        vset = set(verts)
         for f in bm.faces:
             if all(v in vset for v in f.verts):
+                f.smooth = False
                 n = f.normal
                 for lp in f.loops:
                     co = lp.vert.co
@@ -87,167 +81,178 @@ def build_mesh(name, mat, fn):
     obj.data.materials.append(mat)
     return obj
 
-# 1. Vaulted Stone Arch Body & Deep Submerged Abutments
-def make_arch_body(bm, uv):
-    N = 32
-    zs = [-6.30 + (12.60 * i / N) for i in range(N + 1)]
-    hw = 2.04
+# 1. Vaulted Stone Arch Body, Carved Voussoir Arch Ring, Broad 6-Step Deck & Bold Balustrades!
+def make_bridge_stonework(bm, uv):
+    # 1a. Compact bold arch spandrel body (Z in [-5.35..+5.35], wider X in [-2.18..+2.18])
+    N = 30
+    zs = [-5.35 + (10.70 * i / N) for i in range(N + 1)]
+    hw = 2.18
     rings_w, rings_e = [], []
     for z in zs:
-        yt = arch_deck_y(z) - 0.04
+        yt = arch_deck_y(z) - 0.14
         yb = arch_vault_y(z)
-        if yb > yt - 0.26:
-            yb = yt - 0.26
-        vw_t = bm.verts.new(g2b(-hw, yt, z))
-        vw_b = bm.verts.new(g2b(-hw, yb, z))
-        ve_t = bm.verts.new(g2b( hw, yt, z))
-        ve_b = bm.verts.new(g2b( hw, yb, z))
-        rings_w.append((vw_t, vw_b))
-        rings_e.append((ve_t, ve_b))
+        if yb > yt - 0.24:
+            yb = yt - 0.24
+        rings_w.append((bm.verts.new(g2b(-hw, yt, z)), bm.verts.new(g2b(-hw, yb, z))))
+        rings_e.append((bm.verts.new(g2b( hw, yt, z)), bm.verts.new(g2b( hw, yb, z))))
 
     for i in range(N):
-        wt0, wb0 = rings_w[i]
-        wt1, wb1 = rings_w[i + 1]
-        et0, eb0 = rings_e[i]
-        et1, eb1 = rings_e[i + 1]
-        # West spandrel wall, East spandrel wall, Under-arch vault soffit, Deck sub-bed
+        wt0, wb0 = rings_w[i]; wt1, wb1 = rings_w[i + 1]
+        et0, eb0 = rings_e[i]; et1, eb1 = rings_e[i + 1]
         bm.faces.new((wb0, wb1, wt1, wt0))
         bm.faces.new((eb1, eb0, et0, et1))
         bm.faces.new((wb1, wb0, eb0, eb1))
         bm.faces.new((wt0, wt1, et1, et0))
-    # Cap North and South ends buried cleanly into earth
     bm.faces.new((rings_w[0][1], rings_w[0][0], rings_e[0][0], rings_e[0][1]))
     bm.faces.new((rings_e[-1][1], rings_e[-1][0], rings_w[-1][0], rings_w[-1][1]))
 
-    # Deep sturdy stone bank-wing abutments at both ends (Z in [-6.55..-4.20] & [+4.20..+6.55])
     for sz in (-1.0, 1.0):
-        z0 = min(sz * 4.20, sz * 6.50)
-        z1 = max(sz * 4.20, sz * 6.50)
-        add_box_g(bm, -2.14, 2.14, -2.35, -0.02, z0, z1, uv, 0.45)
+        z0, z1 = min(sz * 3.60, sz * 5.60), max(sz * 3.60, sz * 5.60)
+        add_box_g(bm, -2.26, 2.26, -2.25, -0.02, z0, z1, uv, 0.34, 0.0)
 
-    for f in bm.faces:
-        n = f.normal
-        for lp in f.loops:
-            co = lp.vert.co
-            if abs(n.z) > 0.7:
-                lp[uv].uv = (co.x * 0.45, co.y * 0.45)
-            elif abs(n.y) > 0.7:
-                lp[uv].uv = (co.x * 0.45, co.z * 0.45)
-            else:
-                lp[uv].uv = (co.y * 0.45, co.z * 0.45)
+    def slab(x, width, outline):
+        rings = [[bm.verts.new(g2b(xx, y, z)) for z,y in outline] for xx in (x-width/2,x+width/2)]
+        bm.faces.new(rings[0])
+        bm.faces.new(list(reversed(rings[1])))
+        for j in range(4):
+            bm.faces.new((rings[0][j-1],rings[0][j],rings[1][j],rings[1][j-1]))
 
-build_mesh("ArchBridge_MasonryBody", mat_wall, make_arch_body)
+    # Cut the paving along the same four grades as the collision ramps.
+    add_box_g(bm, -1.92, 1.92, .96, 1.20, -1.25, 1.25, uv, .34)
+    for side in (-1,1):
+        for a,b in [(1.25,3.20),(3.20,5.45),(5.45,5.70)]:
+            slab(0,3.86,[(side*z,arch_deck_y(z)+dy) for z,dy in [(a,0),(b,0),(b,-.25),(a,-.25)]])
 
-# 2. Stepped Bluestone Arch Deck (Broad flat crown + 8 crisp ascending/descending steps per side!)
-def make_bridge_steps(bm, uv):
-    # Flat center crown deck (Z in [-1.25, +1.25], Y = +1.22m)
-    add_box_g(bm, -1.72, 1.72, 1.04, 1.24, -1.26, 1.26, uv, 0.56)
-    # Symmetrical broad gentle steps on North (-Z) and South (+Z) ramps
-    n_steps = 8
-    z_start = 1.24
-    z_end   = 6.16
-    dz = (z_end - z_start) / n_steps # ~0.615m comfortable broad bridge treads
-    for side in (-1.0, 1.0):
-        for k in range(n_steps):
-            za = side * (z_start + k * dz)
-            zb = side * (z_start + (k + 1) * dz + 0.04)
-            z0, z1 = min(za, zb), max(za, zb)
-            z_mid = 0.5 * (z0 + z1)
-            yt = arch_deck_y(z_mid)
-            add_box_g(bm, -1.72, 1.72, yt - 0.24, yt + 0.02, z0, z1, uv, 0.56)
-    # Flush ground-entry threshold slabs on both banks (Z = ±6.15..±6.55)
-    for side in (-1.0, 1.0):
-        z0 = min(side * 6.08, side * 6.56)
-        z1 = max(side * 6.08, side * 6.56)
-        add_box_g(bm, -1.78, 1.78, -0.35, 0.03, z0, z1, uv, 0.56)
+    # Protruding carved voussoirs and stone panels.
+    for s in (-1,1):
+        for i in range(25):
+            a,b = math.pi*(i+.015)/25,math.pi*(i+.985)/25
+            slab(s*2.20,.18,[(-(3.65+r)*math.cos(t),-1.04+(1.68+r)*math.sin(t))
+                             for t,r in [(a,0),(a,.32),(b,.32),(b,0)]])
+        sx = s*2.04
+        joints = [-5.05,-3.20,-1.25,0,1.25,3.20,5.05]
+        for a,b in zip(joints,joints[1:]):
+            def panel(width, low, high, inset=0):
+                slab(sx,width,[(z,arch_deck_y(z)+h) for z,h in
+                              [(a+inset,low),(b-inset,low),(b-inset,high),(a+inset,high)]])
+            panel(.44,-.22,.15)
+            panel(.28,.14,.75)
+            panel(.41,.74,.87)
+            panel(.32,.22,.27,.20)
+            panel(.32,.61,.66,.20)
+            mid = (a+b)/2
+            h = arch_deck_y(mid)+.44
+            slab(sx,.34,[(mid-.20,h),(mid,h+.15),(mid+.20,h),(mid,h-.15)])
 
-build_mesh("ArchBridge_SteppedDeck", mat_step, make_bridge_steps)
-
-# 3. Carved Arch Keystone Ring, Continuous Curved Stone Balustrades, Posts & Lantern Pedestals
-def make_carved_stonework(bm, uv):
-    # Protruding carved voussoir arch trim along West & East arch openings
-    N_ring = 20
-    R = 4.25
-    for sx in (-2.04, 2.04):
-        x0, x1 = (sx - 0.11, sx + 0.04) if sx < 0 else (sx - 0.04, sx + 0.11)
-        for i in range(N_ring):
-            a0 = math.pi * (i / N_ring)
-            a1 = math.pi * ((i + 1) / N_ring)
-            am = 0.5 * (a0 + a1)
-            zm = -R * math.cos(am)
-            ym = -1.15 + 1.77 * math.sin(am)
-            add_box_g(bm, x0, x1, ym - 0.04, ym + 0.24, zm - 0.24, zm + 0.24, uv, 0.6)
-
-    # Continuous carved stone balustrades following the smooth arch curve on West & East edges
-    N_rail = 24
-    for sx in (-1.88, 1.88):
-        # Lower plinth curb + carved parapet panel + rounded top handrail
-        for i in range(N_rail):
-            z0 = -5.75 + (11.50 * i / N_rail)
-            z1 = -5.75 + (11.50 * (i + 1) / N_rail) + 0.02
-            zm = 0.5 * (z0 + z1)
-            ym = arch_deck_y(zm)
-            # Base plinth curb
-            add_box_g(bm, sx - 0.20, sx + 0.20, ym - 0.16, ym + 0.18, z0, z1, uv, 0.52)
-            # Solid carved balustrade stone slab (recessed slightly)
-            add_box_g(bm, sx - 0.13, sx + 0.13, ym + 0.16, ym + 0.72, z0, z1, uv, 0.52)
-            # Broad top stone handrail coping
-            add_box_g(bm, sx - 0.20, sx + 0.20, ym + 0.70, ym + 0.84, z0, z1, uv, 0.52)
-
-        # Intermediate carved stone newel posts with lotus bud finials
-        for pz in (-3.85, -1.65, 1.65, 3.85):
+        for pz in joints[1:-1]:
             yp = arch_deck_y(pz)
-            add_box_g(bm, sx - 0.23, sx + 0.23, yp - 0.08, yp + 0.96, pz - 0.22, pz + 0.22, uv, 0.55)
-            add_box_g(bm, sx - 0.26, sx + 0.26, yp + 0.94, yp + 1.04, pz - 0.25, pz + 0.25, uv, 0.55)
-            # Lotus bud finial
+            add_box_g(bm, sx - 0.23, sx + 0.23, yp - 0.08, yp + 0.96, pz - 0.22, pz + 0.22, uv, 0.40, 0.014)
+            add_box_g(bm, sx - 0.26, sx + 0.26, yp + 0.94, yp + 1.04, pz - 0.25, pz + 0.25, uv, 0.40, 0.012)
+            # Carved lotus bud finial
             res = bmesh.ops.create_icosphere(bm, subdivisions=2, radius=0.115)
             for v in res['verts']:
-                v.co.z *= 1.25
+                v.co.z *= 1.32
+                if v.co.z > 0.04:
+                    v.co.x *= 0.82
+                    v.co.y *= 0.82
                 v.co += g2b(sx, yp + 1.15, pz)
 
-        # 4 Corner Bridgehead Stone Lantern Pedestals (Z = ±5.95)
-        for pz in (-5.95, 5.95):
-            yp = arch_deck_y(pz) # ~0.04m
-            # Heavy stepped stone pedestal base (buried deep so never floats!)
-            add_box_g(bm, sx - 0.34, sx + 0.34, -0.55, yp + 0.22, pz - 0.34, pz + 0.34, uv, 0.55)
-            add_box_g(bm, sx - 0.26, sx + 0.26, yp + 0.20, yp + 1.06, pz - 0.26, pz + 0.26, uv, 0.55)
-            # Carved stone lantern sill plate
-            add_box_g(bm, sx - 0.34, sx + 0.34, yp + 1.04, yp + 1.16, pz - 0.34, pz + 0.34, uv, 0.55)
+        # 4 Bold Corner Bridgehead Stone Lantern Pedestals (Z = ±5.05) matching south_suburb_concept.png!
+        for pz in (-5.05, 5.05):
+            yp = arch_deck_y(pz)
+            add_box_g(bm, sx - 0.39, sx + 0.39, -0.60, yp + 0.26, pz - 0.39, pz + 0.39, uv, 0.38, 0.014)
+            add_box_g(bm, sx - 0.29, sx + 0.29, yp + 0.24, yp + 1.04, pz - 0.29, pz + 0.29, uv, 0.38, 0.012)
+            add_box_g(bm, sx - 0.38, sx + 0.38, yp + 1.02, yp + 1.14, pz - 0.38, pz + 0.38, uv, 0.38, 0.014)
 
-build_mesh("ArchBridge_CarvedBalustrades", mat_carved, make_carved_stonework)
+    for f in bm.faces:
+        if all(lp[uv].uv.length < 1e-6 for lp in f.loops):
+            n = f.normal
+            for lp in f.loops:
+                co = lp.vert.co
+                lp[uv].uv = (co.x * 0.36, co.y * 0.36) if abs(n.z) > 0.7 else ((co.x + co.y) * 0.36, co.z * 0.36)
 
-# 4. Bridgehead Lantern Glowing Cores (Mat_LanternPaper) + Wooden Mullions (Mat_DarkCedar) + Tiled Pyramidal Roof Caps (Mat_PixelTileRoof)
-LANTERN_COORDS = [(-1.88, -5.95), (1.88, -5.95), (-1.88, 5.95), (1.88, 5.95)]
+build_mesh("ArchBridge_Stonework", mat_stone, make_bridge_stonework)
+
+# 2. 4 Bridgehead Lanterns: Glowing Cores, Warm Timber Lattice Mullions & BOLD CONCAVE PAGODA TILE ROOFS!
+LANTERN_COORDS = [(-2.04, -5.05), (2.04, -5.05), (-2.04, 5.05), (2.04, 5.05)]
 
 def make_lantern_glow(bm, uv):
     for sx, pz in LANTERN_COORDS:
         yp = arch_deck_y(pz)
-        add_box_g(bm, sx - 0.20, sx + 0.20, yp + 1.15, yp + 1.56, pz - 0.20, pz + 0.20, uv, 1.0)
+        add_box_g(bm, sx - 0.22, sx + 0.22, yp + 1.13, yp + 1.56, pz - 0.22, pz + 0.22, uv, 1.0, 0.0)
 
 def make_lantern_frames(bm, uv):
     for sx, pz in LANTERN_COORDS:
         yp = arch_deck_y(pz)
-        for ox in (-0.21, 0.21):
-            for oz in (-0.21, 0.21):
-                add_box_g(bm, sx + ox - 0.035, sx + ox + 0.035, yp + 1.14, yp + 1.58, pz + oz - 0.035, pz + oz + 0.035, uv, 1.0)
+        for ox in (-0.23, 0.23):
+            for oz in (-0.23, 0.23):
+                add_box_g(bm, sx + ox - 0.034, sx + ox + 0.034, yp + 1.12, yp + 1.58, pz + oz - 0.034, pz + oz + 0.034, uv, 1.0, 0.0)
+        add_box_g(bm, sx - 0.24, sx + 0.24, yp + 1.32, yp + 1.36, pz - 0.24, pz + 0.24, uv, 1.0, 0.0)
+        add_box_g(bm, sx - 0.022, sx + 0.022, yp + 1.13, yp + 1.57, pz - 0.24, pz + 0.24, uv, 1.0, 0.0)
+        add_box_g(bm, sx - 0.24, sx + 0.24, yp + 1.13, yp + 1.57, pz - 0.022, pz + 0.022, uv, 1.0, 0.0)
+
+def add_concave_pagoda_cap(bm, uv, cx, base_y, cz, half_w=0.52, height=0.46):
+    # True parametric concave 4-sided Chinese pagoda hip roof with upturned flying eaves corners!
+    n_rings = 6
+    rings_top = []
+    rings_bot = []
+    thick = 0.065
+    for r in range(n_rings + 1):
+        t = r / float(n_rings)  # 0 at eave -> 1 at apex
+        # Concave sweep: steeper near apex, graceful flared horizontal sweep + corner upturn at eave!
+        hw = half_w * (1.0 - t) + 0.03 * t
+        y_center = base_y + height * (t ** 1.55)
+        ring_t, ring_b = [], []
+        # 8 points around square (4 corners + 4 mid-edges) so corners sweep UPWARD like real Chinese eaves!
+        dirs = [(-1, -1), (0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0)]
+        for dx, dz in dirs:
+            is_corner = (dx != 0 and dz != 0)
+            upturn = (0.075 * ((1.0 - t) ** 2.2)) if is_corner else 0.0
+            flare  = (1.10 if is_corner else 1.0)
+            px = cx + dx * hw * flare
+            pz = cz + dz * hw * flare
+            py = y_center + upturn
+            ring_t.append(bm.verts.new(g2b(px, py, pz)))
+            ring_b.append(bm.verts.new(g2b(px, py - thick, pz)))
+        rings_top.append(ring_t)
+        rings_bot.append(ring_b)
+
+    for r in range(n_rings):
+        rt0, rt1 = rings_top[r], rings_top[r + 1]
+        rb0, rb1 = rings_bot[r], rings_bot[r + 1]
+        for k in range(8):
+            nk = (k + 1) % 8
+            ft = bm.faces.new((rt0[k], rt0[nk], rt1[nk], rt1[k]))
+            ft.smooth = False
+            for lp in ft.loops:
+                co = lp.vert.co
+                lp[uv].uv = ((co.x - cx) * 1.4 + 0.5, (co.y + cz) * 1.4 + 0.5)
+            fb = bm.faces.new((rb0[nk], rb0[k], rb1[k], rb1[nk]))
+            for lp in fb.loops:
+                lp[uv].uv = (0.2, 0.2)
+    # Close outer eave fascia rim & apex cap
+    for k in range(8):
+        nk = (k + 1) % 8
+        fe = bm.faces.new((rings_bot[0][k], rings_bot[0][nk], rings_top[0][nk], rings_top[0][k]))
+        for lp in fe.loops:
+            lp[uv].uv = (0.2, 0.2)
+    fa = bm.faces.new(rings_top[-1])
+    for lp in fa.loops:
+        lp[uv].uv = (0.5, 0.5)
+
+    # Carved apex finial bud on pagoda cap
+    res = bmesh.ops.create_icosphere(bm, subdivisions=2, radius=0.068)
+    for v in res['verts']:
+        v.co.z *= 1.35
+        v.co += g2b(cx, base_y + height + 0.06, cz)
 
 def make_lantern_roofs(bm, uv):
     for sx, pz in LANTERN_COORDS:
         yp = arch_deck_y(pz)
-        # 4-tier swept pyramidal dark-grey tiled roof cap (exact match to south_suburb_concept.png!)
-        tiers = [
-            (0.48, yp + 1.54, yp + 1.66),
-            (0.37, yp + 1.65, yp + 1.77),
-            (0.24, yp + 1.76, yp + 1.88),
-            (0.11, yp + 1.87, yp + 1.98),
-        ]
-        for hw, y0, y1 in tiers:
-            add_box_g(bm, sx - hw, sx + hw, y0, y1, pz - hw, pz + hw, uv, 0.85)
-        # Roof apex finial knob
-        add_box_g(bm, sx - 0.055, sx + 0.055, yp + 1.96, yp + 2.09, pz - 0.055, pz + 0.055, uv, 0.85)
+        add_concave_pagoda_cap(bm, uv, sx, yp + 1.56, pz, half_w=0.62, height=0.52)
 
 build_mesh("ArchBridge_LanternGlow", mat_lantern, make_lantern_glow)
-build_mesh("ArchBridge_LanternFrames", mat_cedar, make_lantern_frames)
+build_mesh("ArchBridge_LanternFrames", mat_timber, make_lantern_frames)
 build_mesh("ArchBridge_LanternRoofs", mat_roof, make_lantern_roofs)
 
 os.makedirs(r"d:\project\XianxiaHD2D\assets\models", exist_ok=True)
@@ -263,4 +268,4 @@ bpy.ops.export_scene.gltf(
     export_apply=True,
     export_normals=True,
 )
-print(f"DONE_STONE_ARCH_BRIDGE -> {out_glb}")
+print(f"DONE_STONE_ARCH_BRIDGE_V3 -> {out_glb}")

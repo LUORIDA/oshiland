@@ -1,0 +1,95 @@
+{
+  "source": "source.png",
+  "generator": "image_gen",
+  "processing": "node blender_assets/process_v2_textures.mjs --architecture",
+  "textures": {
+    "assets/textures/pixel/v2_roof_dark_tiles.png": {
+      "size": 256,
+      "colors": 38,
+      "repeat": "XY"
+    },
+    "assets/textures/pixel/v2_aged_walnut_wood.png": {
+      "size": 256,
+      "colors": 38,
+      "repeat": "XY"
+    },
+    "assets/textures/pixel/v2_aged_lime_plaster.png": {
+      "size": 256,
+      "colors": 38,
+      "repeat": "X"
+    },
+    "assets/textures/pixel/v2_warm_lattice_window.png": {
+      "size": 256,
+      "colors": 38,
+      "repeat": "XY"
+    },
+    "assets/textures/pixel/v2_hemp_awning.png": {
+      "size": 256,
+      "colors": 38,
+      "repeat": "XY"
+    },
+    "assets/textures/pixel/v2_carved_bridge_stone.png": {
+      "size": 256,
+      "colors": 38,
+      "repeat": "XY"
+    }
+  },
+  "models": {
+    "waterwheel_mill": {
+      "triangles": 7742,
+      "materials": 11
+    },
+    "waterwheel_wheel": {
+      "triangles": 1904,
+      "materials": 3
+    },
+    "roadside_pavilion": {
+      "triangles": 11152,
+      "materials": 9
+    },
+    "market_inn": {
+      "triangles": 51572,
+      "materials": 21
+    },
+    "stone_arch_bridge": {
+      "triangles": 6512,
+      "materials": 4
+    },
+    "river_pier": {
+      "triangles": 7896,
+      "materials": 5
+    },
+    "black_awning_boat": {
+      "triangles": 2412,
+      "materials": 3
+    },
+    "tea_stall": {
+      "triangles": 20125,
+      "materials": 11
+    },
+    "produce_stall": {
+      "triangles": 22376,
+      "materials": 15
+    },
+    "market_cottage": {
+      "triangles": 17184,
+      "materials": 9
+    },
+    "market_courtyard_wall": {
+      "triangles": 7312,
+      "materials": 8
+    },
+    "shop_blacksmith": {
+      "triangles": 15098,
+      "materials": 12
+    },
+    "shop_general": {
+      "triangles": 14954,
+      "materials": 10
+    },
+    "market_archway": {
+      "triangles": 20612,
+      "materials": 7
+    }
+  }
+}

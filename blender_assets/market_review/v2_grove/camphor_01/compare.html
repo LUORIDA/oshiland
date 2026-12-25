@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>青岚镇 · 古樟对比</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#121813;color:#ede9da;font-family:"Microsoft YaHei",sans-serif}
+main{width:min(96vw,1600px,calc((100vh - 145px)*16/9));min-width:min(96vw,600px);margin:3vh auto}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+h1{font:500 clamp(21px,2.2vw,31px) serif;margin:0}
+header,footer{font-size:14px;color:#d5d9c3}
+figure{position:relative;margin:16px 0;aspect-ratio:16/9;isolation:isolate;background:#202720;--edge:42%}
+img,input{position:absolute;inset:0;width:100%;height:100%;margin:0}
+img{pointer-events:none}
+img+img{clip-path:inset(0 calc(100% - var(--edge)) 0 0)}
+input{opacity:0;cursor:ew-resize;z-index:2;touch-action:none}
+figure:focus-within{outline:2px solid #f3d18f;outline-offset:3px}
+i{position:absolute;inset:0 auto 0 var(--edge);width:2px;transform:translateX(-1px);background:#fff4d2;box-shadow:0 0 5px #0006;pointer-events:none}
+i:after{content:"↔";font:19px sans-serif;color:#333;display:grid;place-items:center;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:34px;height:34px;border-radius:50%;background:#fff4d2}
+button,a{color:inherit;font:inherit}
+button{padding:6px 12px;background:#263424;border:1px solid #66735e;border-radius:4px;cursor:pointer}
+a{text-underline-offset:4px}
+nav{display:flex;gap:7px}
+@media(max-height:500px){main{width:96vw}}
+</style>
+<main>
+<header><h1>青岚镇 · 古樟</h1><span>左侧为 Godot 现景，右侧为美术效果稿</span></header>
+<figure>
+<img src="qinglan_camphor_01.png" alt="古樟重绘效果稿">
+<img src="qinglan_scene_input.png" alt="当前场景底图">
+<i></i>
+<input type="range" aria-label="现景显示比例" min="0" max="100" value="42" step="0.1">
+</figure>
+<footer><nav><button value="100">看现景</button><button value="42">拖动对比</button><button value="0">看效果稿</button></nav><span><a href="qinglan_scene_input.png">打开底图</a>　<a href="qinglan_camphor_01.png">打开新稿</a></span></footer>
+</main>
+<script>
+const slider=document.querySelector('input')
+function display(value){
+  slider.value=value
+  slider.parentElement.style.setProperty('--edge',value+'%')
+  document.querySelector('i').hidden=(value==0||value==100)
+}
+slider.oninput=()=>display(slider.value)
+document.querySelectorAll('button').forEach(button=>button.onclick=()=>display(button.value))
+display(slider.value)
+</script>
+</html>

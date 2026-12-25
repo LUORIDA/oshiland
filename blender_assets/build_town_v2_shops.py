@@ -27,6 +27,7 @@ from mathutils import Vector, Matrix
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import v2_architecture as arch
 import build_mortal_market_from_triview as M
 from build_market_stalls import material
 
@@ -40,7 +41,7 @@ ALLOWED_GODOT_MATS = {
     "Mat_PixelTileRoof", "Mat_PixelStoneWall", "Mat_SmithyFloor", "Mat_StepGranite",
     "Mat_TownAtlas", "Mat_TownAtlasEmit", "Mat_ParapetShrub",
     "Mat_CamphorBark", "Mat_ClothRed", "Mat_ForgeCoal", "Mat_Stall_Celadon", "Mat_Stall_DarkClay",
-    "Mat_Stall_Iron",
+    "Mat_Stall_Iron", "Mat_InnWindow",
 }
 
 
@@ -98,7 +99,7 @@ class TownShopBuilder:
     """Clean batched 16-bit pixel geometry builder preserving exact per-face UV rectangles."""
 
     def __init__(self, name: str, seed: int = 2026):
-        bpy.ops.wm.read_factory_settings(use_empty=True)
+        arch.clear_export_scene()
         self.name = name
         self.rng = Random(seed)
         self.parts = defaultdict(lambda: ([], [], []))
@@ -565,10 +566,10 @@ class TownShopBuilder:
         for sx in (-(half_w - 0.12), half_w - 0.12):
             self.box(self.plaster, sx, 0.0, wall_zc, 0.18, d_full - 0.22, wall_h, 0.006)
 
-        over_x = half_w + 0.36
-        over_y = half_d + 0.58
+        over_x = half_w + 0.54
+        over_y = half_d + 0.78
         def roof_z(x, t):
-            return peak_h - (peak_h - eave_h - 0.06) * (1.36 * t - 0.36 * t * t) + 0.08 * t * t * (abs(x) / over_x) ** 6
+            return peak_h - (peak_h - eave_h - 0.06) * (1.36 * t - 0.36 * t * t) + 0.32 * t * t * (abs(x) / over_x) ** 6
 
         # Curved plaster gable infills on left & right sides
         for sx in (-(half_w - 0.12), half_w - 0.12):
@@ -618,6 +619,17 @@ class TownShopBuilder:
             self.box(self.tile, sx, 0.0, peak_h + 0.20, 0.38, 0.38, 0.38, 0.018, uv_const=(-1.0, -1.0))
             self.box(self.tile, sx, 0.0, peak_h + 0.38, 0.30, 0.30, 0.08, 0.014, uv_const=(-1.0, -1.0))
 
+        # Lit rear bays frame the stock without blocking the open forge.
+        paper = material("Mat_InnWindow", (.95,.51,.16))
+        for sign in (-1,1):
+            x = sign*half_w*.48
+            for y in (half_d-.23,half_d):
+                self.box(paper,x,y,1.68,1.64,.06,1.00,0)
+                for j in (-1,1):
+                    self.box(self.trim,x+j*.84,y,1.68,.085,.14,1.14,0)
+                    self.box(self.wood,x,y,1.68+j*.54,1.75,.18,.09,0)
+            self.box(self.wood,sign*(half_w-.1),-half_d-.22,eave_h-.096,.18,.84,.15)
+            self.box(self.trim,sign*(half_w-.1),-half_d-.13,eave_h-.22,.20,.56,.11)
         # Twin warm bamboo-ribbed paper lanterns hanging at front corners
         for sx in (-(half_w - 0.16), half_w - 0.16):
             self.add_lantern(sx, -(half_d + 0.22), eave_h - 0.08, r=0.148, h=0.34)
@@ -1022,7 +1034,7 @@ def build_town_parapet(lantern_side: int = 1):
 if __name__ == "__main__":
     build_shop_blacksmith()
     build_shop_general()
-    build_town_parapet(lantern_side=1)
-    build_town_parapet(lantern_side=-1)
-    build_town_parapet(lantern_side=0)
+    if "--architecture-only" not in sys.argv:
+        for side in (1,-1,0):
+            build_town_parapet(lantern_side=side)
     print("ALL_TOWN_V2_STEP2_ASSETS_BUILT_OK")

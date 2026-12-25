@@ -5,6 +5,8 @@ from pathlib import Path
 from random import Random
 import sys
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import v2_architecture as arch
 import bpy
 import numpy as np
 from mathutils import Vector
@@ -201,17 +203,17 @@ def cloth_height(x, y, tea):
     ridge = 0.19 if tea else 0.93
     if y <= ridge:
         t = (y - FRONT_EDGE) / (ridge - FRONT_EDGE)
-        height = 2.205 + (0.72 if tea else 0.71) * t - (0.17 if tea else 0.10) * sin(pi * t)
+        height = 2.205 + (0.72 if tea else 0.71) * t - (0.186 if tea else 0.155) * sin(pi * t)
     else:
         t = (y - ridge) / (BACK_EDGE - ridge)
         height = 2.925 - 0.68 * t - 0.10 * sin(pi * t)
     edge = min(1.0, abs(x) / ROOF_HALF_WIDTH)
     from_ridge = abs(y - ridge) / (ridge - FRONT_EDGE if y <= ridge else BACK_EDGE - ridge)
-    billow = (1 - edge * edge) * (0.047 + 0.028 * cos(7.7 * x + 1.25 * y))
-    longitudinal = (0.028 * sin(10.6 * x + 0.65 * sin(y * 2.4))
+    billow = (1 - edge * edge) * (0.164 + 0.030 * cos(7.7 * x + 1.25 * y))
+    longitudinal = (0.046 * sin(10.6 * x + 0.65 * sin(y * 2.4))
                     + 0.016 * cos(16.4 * x - 0.82 * y)) * max(0, sin(pi * from_ridge)) ** 0.8
     ties = 0.016 * sin(41 * (edge + 0.13 * from_ridge)) * exp(-20 * (1 - edge))
-    return height - billow * from_ridge**1.25 + (longitudinal + ties) * min(1, from_ridge * 4)
+    return height + .135 * (1 - edge**4) * from_ridge**.75 - billow * from_ridge**0.88 + (longitudinal + ties) * min(1, from_ridge * 4)
 
 
 def linen_material(name, color):
@@ -279,10 +281,10 @@ def canopy_sheet(tea, fabric, binding):
     ridge = 0.19 if tea else 0.93
     hem = -1.044 if tea else -0.986
     # One continuous surface shares every vertex at the sewn edges and ridge.
-    xs = [-ROOF_HALF_WIDTH] + [-1.59 + 3.18 * i / 72 for i in range(73)] + [ROOF_HALF_WIDTH]
-    ys = [FRONT_EDGE, (FRONT_EDGE + hem) * 0.5] + [hem + (ridge - hem) * j / 32 for j in range(33)]
+    xs = [-ROOF_HALF_WIDTH] + [-1.59 + 3.18 * i / 40 for i in range(41)] + [ROOF_HALF_WIDTH]
+    ys = [FRONT_EDGE, (FRONT_EDGE + hem) * 0.5] + [hem + (ridge - hem) * j / 16 for j in range(17)]
     if tea:
-        ys.extend(ridge + (1.026 - ridge) * j / 24 for j in range(1, 25))
+        ys.extend(ridge + (1.026 - ridge) * j / 12 for j in range(1, 13))
         ys.extend([1.052, BACK_EDGE])
     verts = [(x, y, cloth_height(x, y, tea)) for y in ys for x in xs]
     faces, trimmed = [], []
@@ -309,9 +311,8 @@ def canopy_sheet(tea, fabric, binding):
 
 def awning(tea, wood, rope):
     ridge = 0.19 if tea else 0.93
-    fabric = linen_material("Mat_Stall_Indigo" if tea else "Mat_Stall_Flax",
-                           (0.047, 0.074, 0.117) if tea else (0.61, 0.435, 0.255))
-    binding = linen_material("Mat_Stall_Binding", (0.46, 0.29, 0.139) if tea else (0.37, 0.107, 0.051))
+    fabric = material("Mat_Stall_Flax", (.54,.38,.21))
+    binding = material("Mat_Stall_Binding", (.30,.18,.10))
     canopy = canopy_sheet(tea, fabric, binding)
     beam((-1.76, ridge, 2.795), (1.76, ridge, 2.795), 0.105, wood)
     for y in (-1.10, 1.07) if tea else (-1.10,):
@@ -347,10 +348,10 @@ def frame(tea, wood, stone):
     for x in (-1.47, 1.47):
         for y in (-0.88, 0.85):
             stone_foot(x, y, stone)
-            top = 2.12 if tea or y < 0 else 2.82
-            beam((x, y, 0.125), (x, y, top), 0.174, wood)
+            top = 2.12 if tea or y < 0 else 2.755
+            beam((x, y, 0.125), (x, y, top), 0.194, wood)
             brace_y = y + (0.42 if y < 0 else -0.42)
-            beam((x, y, 1.72), (x, brace_y, 2.032), 0.090, wood)
+            beam((x, y, 1.72), (x, brace_y, 2.032), 0.113, wood)
             outer = -1 if x < 0 else 1
             for height in (1.879, 2.020):
                 box("Offset square tenon peg", (x + outer * 0.091, y + 0.012, height),
@@ -456,8 +457,6 @@ def tea_items(wood, rope, cream):
     clay = material("Mat_Stall_DarkClay", (0.095, 0.058, 0.035), 0.81)
     glaze = material("Mat_Stall_Celadon", (0.30, 0.39, 0.26), 0.63)
     jar_clay = material("Mat_Stall_JarClay", (0.20, 0.105, 0.045), 0.87)
-    paper = material("Mat_LanternPaper", (0.84, 0.61, 0.34), 0.9)
-    dark = material("Mat_Stall_Iron", (0.072, 0.056, 0.042), 0.89)
     x, y, z = -1.12, -0.54, 0.877
     vessel("Clay pot body", (x, y, z), [(0.006, 0.004), (0.097, 0.004), (0.122, 0.020), (0.140, 0.043),
            (0.152, 0.075), (0.153, 0.105), (0.147, 0.131), (0.137, 0.160),
@@ -485,17 +484,26 @@ def tea_items(wood, rope, cream):
         box("Tea tray draining slat", (0.035 + i * 0.037, -0.737, 0.927), (0.020, 0.169, 0.018), wood, 0.004, grain_axis=1)
     seat((1.08, 0.40), 0.64, 0.88, 0.71, wood)
     seat((1.08, -0.40), 0.39, 0.34, 0.41, wood)
-    seat((1.83, 0.13), 0.35, 0.34, 0.40, wood)
-    lx, ly, lz = 1.30, -0.94, 1.63
-    lantern_profile = [(0.002, 0.01), (0.062, 0.02), (0.093, 0.05), (0.110, 0.11), (0.112, 0.19),
-                       (0.094, 0.25), (0.061, 0.28), (0.002, 0.29)]
-    vessel("Lantern paper shell", (lx, ly, lz), lantern_profile, paper, 20)
-    for h in (0.025, 0.267):
-        vessel("Lamp cap", (lx, ly, lz + h), [(0.003, 0), (0.062, 0), (0.062, 0.026), (0.003, 0.026)], dark, 20)
-    for i in range(1, 10):
-        t = i / 10
-        toroidal_cord((lx, ly, lz + 0.022 + 0.252 * t), 0.060 + 0.052 * sin(pi * t) ** 0.62, 0.0031, rope, 24)
-    cord([(lx, ly, lz + 0.28), (lx - 0.018, ly, 2.0), (lx, ly, 2.13)], 0.008, dark)
+
+
+def corners_and_stores(wood, rope, cream):
+    paper = material("Mat_LanternPaper", (1,.64,.24))
+    iron = material("Mat_Stall_Iron", (.072,.056,.042))
+    for x in (-1.18,1.18):
+        for y in (-1.02,1.0):
+            vessel("Warm paper",(x,y,1.42),[(.01,0),(.10,.01),(.14,.10),(.14,.29),(.095,.38),(.01,.39)],paper,12)
+            for h in (1.405,1.79):
+                vessel("Lamp cap",(x,y,h),[(.01,0),(.10,0),(.10,.04),(.01,.04)],iron,10)
+            cord([(x,y,1.82),(x,y*.86,2.05)],.014,rope)
+            cord([(x,y,1.41),(x,y,1.31)],.018,rope)
+    vessel("Stool",(1.78,-.56,0),[(.01,.39),(.23,.39),(.23,.46),(.01,.46)],wood,12)
+    for dx in (-.112,.112):
+        for dy in (-.112,.112):
+            beam((1.78+dx*1.23,-.56+dy*1.23,-.05),(1.78+dx,-.56+dy,.41),.053,wood)
+    vessel("Cask",(-1.83,-.43,0),[(.01,-.06),(.23,-.06),(.28,.29),(.24,.59),(.01,.59)],wood,14)
+    for h in (.09,.43):
+        toroidal_cord((-1.83,-.43,h),.263,.022,rope,16)
+    vessel("Grain sack",(-1.81,.16,0),[(.01,-.04),(.24,-.04),(.27,.25),(.18,.51),(.07,.57),(.11,.65),(.01,.65)],cream,10)
 
 
 def basket(center, radius, height, mat, accent):
@@ -504,21 +512,8 @@ def basket(center, radius, height, mat, accent):
                (radius, height), (radius - 0.018, height), (radius * 0.78, height * 0.41),
                (radius * 0.72, 0.024), (0.004, 0.024)]
     vessel("Shallow wicker bowl", center, profile, mat)
-    for k in range(1, 7):
-        t = k / 7
-        ring_radius = radius * (0.77 + 0.23 * t)
-        points = []
-        for i in range(73):
-            a = tau * i / 72
-            r = ring_radius + 0.0036 * cos(18 * a + (k % 2) * pi)
-            points.append((x + r * cos(a), y + r * sin(a), z + height * t + 0.0028 * sin(18 * a)))
-        cord(points, 0.005, accent if k % 2 else mat, 5)
-    for i in range(22):
-        a = tau * i / 22
-        points = [(x + radius * (0.77 + 0.23 * t) * cos(a), y + radius * (0.77 + 0.23 * t) * sin(a), z + height * t)
-                  for t in (0.12, 0.40, 0.68, 0.96)]
-        cord(points, 0.0037, accent, 5)
-    toroidal_cord((x, y, z + height), radius - 0.004, 0.011, accent)
+    for t in (.35,.78,1):
+        toroidal_cord((x,y,z+height*t),radius*(.77+.23*t),.008,accent,16)
 
 
 def vegetable_leaf(origin, angle, height, span, width, mat):
@@ -696,7 +691,7 @@ def render(name):
 
 
 def build(name, tea, game_export=False):
-    bpy.ops.wm.read_factory_settings(use_empty=True)
+    arch.clear_export_scene()
     # Godot resolves these two material names to the project's shared PBR shaders.
     if game_export:
         wood = material("Mat_DarkCedar", (0.23, 0.115, 0.053))
@@ -714,10 +709,23 @@ def build(name, tea, game_export=False):
         tea_items(wood, rope, cream)
     else:
         produce_items(wood, rope, Random(143))
+    corners_and_stores(wood, rope, cream)
     objects = consolidate(name)
     bpy.ops.object.select_all(action="DESELECT")
     for obj in objects:
         obj.select_set(True)
+    if game_export:
+        for obj in objects:
+            # Legacy instance path. The actual surface stays Mat_Stall_Flax.
+            if tea and obj.name == "tea_stall_Stall_Flax":
+                obj.name = "tea_stall_Stall_Indigo"
+                continue
+            if len(obj.data.polygons) < 800 or "Flax" in obj.name:
+                continue
+            bpy.context.view_layer.objects.active = obj
+            mod = obj.modifiers.new("Small wickerwork and pottery", "DECIMATE")
+            mod.ratio = .40
+            bpy.ops.object.modifier_apply(modifier=mod.name)
     output = ROOT / "assets" / "models" if game_export else OUTPUT
     bpy.ops.export_scene.gltf(filepath=str(output / f"{name}.glb"), export_format="GLB",
                               use_selection=True, export_apply=True, export_normals=True, export_attributes=True)

@@ -8,6 +8,8 @@ uniform float flow_speed = 0.012;
 uniform float cloud_scale = 0.014;
 uniform float opacity = 0.72;
 uniform float seed_offset = 0.0;
+global uniform float weather_rain;
+global uniform float weather_snow;
 
 varying vec3 world_pos;
 
@@ -66,7 +68,15 @@ void fragment() {
 
 	vec3 col = mix(cloud_shadow, cloud_mid, smoothstep(0.15, 0.65, cloud));
 	col = mix(col, cloud_sun, smoothstep(0.45, 0.92, sun_catch * cloud));
+	if (weather_rain > 0.001) {
+		vec3 rain_cloud = mix(vec3(0.28, 0.36, 0.42), vec3(0.56, 0.64, 0.69), cloud);
+		col = mix(col, rain_cloud, weather_rain * 0.82);
+	}
+	if (weather_snow > 0.001) {
+		vec3 snow_cloud = mix(vec3(0.68, 0.77, 0.85), vec3(0.92, 0.95, 0.99), cloud);
+		col = mix(col, snow_cloud, weather_snow * 0.78);
+	}
 
 	ALBEDO = col;
-	ALPHA = cloud * opacity * edge_fade;
+	ALPHA = cloud * min(0.92, opacity + weather_rain * 0.14 + weather_snow * 0.10) * edge_fade;
 }

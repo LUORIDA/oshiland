@@ -153,61 +153,71 @@ def eval_terrain_height_and_splat(gx, gz):
         gy = min(gy, -0.75 * in_taiji + gy * (1.0 - in_taiji))
 
     # =====================================================================
-    # QINGLAN SOUTH SUBURB VALLEY (Z > 39.10): 100% ZERO EFFECT ON Z <= 39.1!
-    # Step down from Town Terrace (-6.50m) to Riverside Valley Meadow (-8.00m),
-    # preserving raised flat corner pads for MarketCottage_SW (X<-12) & SE (X>19.2),
-    # then carve a gentle meandering Jade Mountain Stream (water -8.75m, bed -9.65m)!
+    # QINGLAN SOUTH SUBURB VALLEY (Z > 39.12): 100% ZERO EFFECT ON Z <= 39.1!
+    # Tight, intimate layout matched 1:1 to south_suburb_concept.png:
+    # - Gentle 1.30m drop from Town Terrace (-6.50m) to Valley Meadow (-7.80m)
+    # - Organic curved coastline with West Boat Cove, Iconic Grassy Promontory
+    #   Cape (X in [-4.4..+0.8] jutting south to Z=52.4), narrow Bridge waist,
+    #   and sunlit East Waterwheel Pool!
+    # - Water surface Y = -8.55m, carved pebble riverbed Y = -9.50m
     # =====================================================================
-    VALLEY_Y = -8.00
-    # Corner cottage terrace wings extend to Z=43.2 so SW & SE framing cottages sit 100% flush at Y=-6.50m
+    VALLEY_Y = -7.98
     cottage_pad_w = 1.0 - smoothstep(-12.6, -11.4, gx)
     cottage_pad_e = smoothstep(18.6, 19.8, gx)
-    # Start drop at Z = 39.08 (strictly south of Z=38.74 TownParapet feet -> 0.0mm parapet dip!)
-    # and finish by Z = 39.98 (strictly behind retaining wall & under upper bluestone steps -> 0 dirt bleed!)
-    terrace_edge_z = 39.08 + 4.05 * max(cottage_pad_w, cottage_pad_e)
-    drop_south = smoothstep(terrace_edge_z, terrace_edge_z + 0.90, gz)
+    # Strictly south of iz=78 (Z=39.46) under the retaining wall -> 0.000mm TownParapet dip!
+    terrace_edge_z = 39.52 + 3.92 * max(cottage_pad_w, cottage_pad_e)
+    drop_south = smoothstep(terrace_edge_z, terrace_edge_z + 0.72, gz)
 
-    # Playable valley flat envelope (X in [-18.5, +23.5], Z in [42, 85])
-    valley_x_mask = smoothstep(-28.0, -18.5, gx) * (1.0 - smoothstep(23.5, 34.0, gx))
-    valley_z_mask = 1.0 - smoothstep(82.0, 93.0, gz)
+    valley_x_mask = smoothstep(-28.0, -18.0, gx) * (1.0 - smoothstep(23.0, 34.0, gx))
+    valley_z_mask = 1.0 - smoothstep(78.0, 92.0, gz)
     valley_flat = drop_south * valley_x_mask * valley_z_mask
 
     if drop_south > 0.0001:
-        # Base lower valley height blends cleanly from existing hillside down to VALLEY_Y (-8.00m)
-        # Keep gentle natural hills on far west/east/south rims!
-        rim_sub_west = smoothstep(-19.5, -42.0, gx) * (4.6 + 2.2 * n_crag)
-        rim_sub_east = smoothstep( 24.5,  48.0, gx) * (4.2 + 2.0 * n_crag)
-        subtle_meadow = (n_macro * 0.28 + n_med * 0.12) * (1.0 - 0.85 * valley_flat)
-        gy_sub = VALLEY_Y + rim_sub_west + rim_sub_east + rim_south + subtle_meadow
-        # Keep the South Gate stairs landing & bridge approaches crisp & level at -8.00m
+        rim_sub_west = smoothstep(-19.0, -42.0, gx) * (4.8 + 2.4 * n_crag)
+        rim_sub_east = smoothstep( 23.5,  48.0, gx) * (4.4 + 2.2 * n_crag)
+        subtle_meadow = (n_macro * 0.24 + n_med * 0.11) * (1.0 - 0.82 * valley_flat)
+        # Exact organic curved shorelines matching south_suburb_concept.png!
+        cape_w = math.exp(-((gx + 1.85) / 2.25) ** 2) * 3.55  # Iconic grassy peninsula between pier & bridge!
+        cove_w = math.exp(-((gx + 9.20) / 4.20) ** 2) * 0.85  # Sheltered west boat & pier cove
+        z_north = 48.60 + 0.55 * math.sin((gx + 4.0) * 0.14) + cape_w - cove_w
+        pool_e  = math.exp(-((gx - 13.80) / 4.60) ** 2) * 1.15 # Wide sunlit waterwheel splash pool
+        z_south = 59.35 + 0.65 * math.cos((gx - 3.50) * 0.13) + pool_e
+
+        # Soft rolling meadow + raised grassy bank lips + a low grassy hump on the cape.
+        # Gates keep bridge/pier/mill crossing points flush for future Stage-2 structures.
+        m_bridge = 1.0 - (smoothstep(0.4, 1.6, gx) * (1.0 - smoothstep(5.2, 6.4, gx)))
+        m_pier = 1.0 - (smoothstep(-9.0, -8.2, gx) * (1.0 - smoothstep(-5.4, -4.6, gx)))
+        m_mill = 1.0 - (smoothstep(10.4, 11.4, gx) * (1.0 - smoothstep(16.0, 17.0, gx)))
+        valley_roll = (n_macro * 0.10 + n_med * 0.05) * valley_flat
+        lip_n = 0.16 * math.exp(-((gz - (z_north - 0.48)) / 0.62) ** 2) * m_bridge * m_pier * m_mill
+        lip_s = 0.14 * math.exp(-((gz - (z_south + 0.46)) / 0.60) ** 2) * m_bridge
+        cape_hump = 0.13 * math.exp(-((gx + 1.85) / 1.65) ** 2) * math.exp(-((gz - (z_north - 1.30)) / 1.10) ** 2)
+        gy_sub = VALLEY_Y + rim_sub_west + rim_sub_east + rim_south + subtle_meadow + valley_roll + lip_n + lip_s + cape_hump
         gy = gy * (1.0 - drop_south) + gy_sub * drop_south
 
-        # Meandering Jade Mountain Stream running East-West (water surface Y = -8.75m, riverbed Y = -9.65m)
-        stream_cz = 57.50 + 1.10 * math.sin((gx - 3.50) * 0.082)
-        stream_hw = 5.05 + 0.55 * math.sin((gx + 6.0) * 0.11)
-        # Widen slightly around West Ferry Boat cove (X in [-14..-6]) & East Waterwheel pool (X in [12..19])
-        cove_w = (1.0 - smoothstep(2.5, 8.5, abs(gx + 10.5))) * 0.85
-        pool_e = (1.0 - smoothstep(2.0, 7.5, abs(gx - 15.8))) * 0.75
-        hw_eff = stream_hw + cove_w + pool_e
-        d_stream = abs(gz - stream_cz)
-        # Smooth organic mossy riverbank drop into pebble riverbed
-        bank_cut = 1.0 - smoothstep(hw_eff - 1.35, hw_eff + 1.45, d_stream)
-        deep_cut = 1.0 - smoothstep(hw_eff - 3.00, hw_eff - 0.15, d_stream)
-        stream_depth = bank_cut * 0.92 + deep_cut * 0.73 # total ~1.65m below -8.00m -> bed at -9.65m!
-        # Carve cleanly all the way across the valley (including under East/West edges so river flows off-screen!)
-        gy -= stream_depth * smoothstep(45.0, 50.0, gz)
+        # STEEP CRISP CUT-EARTH RIVERBANK DROP (0.65m horizontal run -> ZERO wide blurry sandy beach slope!)
+        in_north = smoothstep(z_north - 0.15, z_north + 0.68, gz)
+        in_south = 1.0 - smoothstep(z_south - 0.68, z_south + 0.15, gz)
+        in_river = in_north * in_south
 
-    # Widen compacted warm-earth/path splat smoothly across the lively mountain-foot market plaza & south suburb trails!
+        # Deeper dark-jade center channel (-9.65m riverbed, water at -8.62m -> 1.03m crisp depth!)
+        deep_n = smoothstep(z_north + 0.35, z_north + 2.35, gz)
+        deep_s = 1.0 - smoothstep(z_south - 2.35, z_south - 0.35, gz)
+        deep_core = deep_n * deep_s
+
+        stream_depth = in_river * 0.96 + deep_core * 0.72
+        gy -= stream_depth * smoothstep(44.0, 46.8, gz)
+
+    # Compact warm-earth & flagstone splat masks matching tight South Suburb layout!
     d_plaza = math.hypot((gx - 3.8) / 13.5, (gz - 30.8) / 10.5)
     d_west_lane, _ = dist_to_segment_2d(gx, gz, 3.8, 31.0, -4.5, 29.8)
     d_east_lane, _ = dist_to_segment_2d(gx, gz, 4.0, 27.0, 12.2, 32.0)
     d_south_lane, _ = dist_to_segment_2d(gx, gz, 4.5, 33.5, 7.8, 39.8)
-    # South Suburb dirt/flagstone paths (north approach, dock spur, mill spur, south bridge road, pavilion spur)
-    d_sub_main_n, _ = dist_to_segment_2d(gx, gz, 3.50, 41.5, 3.50, 52.0)
-    d_sub_dock, _   = dist_to_segment_2d(gx, gz, 1.80, 46.2, -6.80, 50.2)
-    d_sub_mill, _   = dist_to_segment_2d(gx, gz, 5.20, 46.5, 11.80, 50.0)
-    d_sub_main_s, _ = dist_to_segment_2d(gx, gz, 3.50, 63.0, 3.20, 84.0)
-    d_sub_pav, _    = dist_to_segment_2d(gx, gz, 4.20, 70.6, 12.60, 70.6)
+    d_sub_main_n, _ = dist_to_segment_2d(gx, gz, 3.50, 41.2, 3.50, 48.6)
+    d_sub_dock, _   = dist_to_segment_2d(gx, gz, 1.80, 44.8, -6.80, 46.8)
+    d_sub_mill, _   = dist_to_segment_2d(gx, gz, 5.20, 44.6, 10.60, 46.2)
+    d_sub_main_s, _ = dist_to_segment_2d(gx, gz, 3.50, 59.4, 3.40, 79.0)
+    d_sub_pav, _    = dist_to_segment_2d(gx, gz, 4.20, 64.2, 10.60, 64.2)
     path_w = max(
         (1.0 - smoothstep(1.8, 4.2, d_s1)) * 0.7,
         (1.0 - smoothstep(1.8, 4.2, d_s2)) * 0.7,
@@ -216,16 +226,16 @@ def eval_terrain_height_and_splat(gx, gz):
         (1.0 - smoothstep(1.6, 4.4, d_west_lane)) * 0.62,
         (1.0 - smoothstep(1.6, 4.4, d_east_lane)) * 0.62,
         (1.0 - smoothstep(1.4, 3.8, d_south_lane)) * 0.52,
-        (1.0 - smoothstep(1.8, 4.2, d_sub_main_n)) * 0.72,
-        (1.0 - smoothstep(1.3, 3.2, d_sub_dock)) * 0.62,
-        (1.0 - smoothstep(1.3, 3.2, d_sub_mill)) * 0.56,
-        (1.0 - smoothstep(1.8, 4.4, d_sub_main_s)) * 0.70,
-        (1.0 - smoothstep(1.4, 3.2, d_sub_pav)) * 0.58,
+        (1.0 - smoothstep(1.5, 3.6, d_sub_main_n)) * 0.72,
+        (1.0 - smoothstep(1.1, 2.8, d_sub_dock)) * 0.62,
+        (1.0 - smoothstep(1.1, 2.6, d_sub_mill)) * 0.54,
+        (1.0 - smoothstep(1.6, 3.8, d_sub_main_s)) * 0.70,
+        (1.0 - smoothstep(1.2, 2.8, d_sub_pav)) * 0.58,
     )
     rock_w = max(
         smoothstep(-4.1, -1.6, gy),
         smoothstep(0.95, 1.38, r_clear) * 0.35 * (1.0 - drop_south),
-        smoothstep(-8.20, -9.10, gy) * 0.82, # Cobblestone/pebble streambed texture underwater!
+        smoothstep(-8.05, -8.95, gy) * 0.86,
     )
     meadow_w = max(0.0, 1.0 - max(path_w, rock_w))
     s = max(1e-5, path_w + meadow_w + rock_w)

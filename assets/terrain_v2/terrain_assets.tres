@@ -1,0 +1,72 @@
+[gd_resource type="Terrain3DAssets" format=3 uid="uid://b4yp7b7465t67"]
+
+[ext_resource type="Texture2D" uid="uid://drvpiluwlqndm" path="res://assets/terrain_v2/textures/tex_0_meadow_albedo.png" id="1_hd0fu"]
+[ext_resource type="Texture2D" uid="uid://dnlvouy7m3xij" path="res://assets/terrain_v2/textures/tex_0_meadow_normal.png" id="2_eh6na"]
+[ext_resource type="Texture2D" uid="uid://bmpwjg4s3jqmw" path="res://assets/terrain_v2/textures/tex_1_cobble_albedo.png" id="3_ny05k"]
+[ext_resource type="Texture2D" uid="uid://cl6texc6h0s3a" path="res://assets/terrain_v2/textures/tex_1_cobble_normal.png" id="4_jprdk"]
+[ext_resource type="Texture2D" uid="uid://cj47vofi7i226" path="res://assets/terrain_v2/textures/tex_2_cliff_albedo.png" id="5_ihpjo"]
+[ext_resource type="Texture2D" uid="uid://cq05ae77ymyvp" path="res://assets/terrain_v2/textures/tex_2_cliff_normal.png" id="6_uif3v"]
+[ext_resource type="Texture2D" uid="uid://cygk5bap304ae" path="res://assets/terrain_v2/textures/tex_3_dirt_albedo.png" id="7_j7fgy"]
+[ext_resource type="Texture2D" uid="uid://d03jnioka1xon" path="res://assets/terrain_v2/textures/tex_3_dirt_normal.png" id="8_7tb8p"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hd0fu"]
+transparency = 4
+cull_mode = 2
+vertex_color_use_as_albedo = true
+backlight_enabled = true
+backlight = Color(0.5, 0.5, 0.5, 1)
+distance_fade_mode = 1
+distance_fade_min_distance = 128.0
+distance_fade_max_distance = 96.0
+metadata/terrain3d_generated_material = true
+
+[sub_resource type="Terrain3DMeshAsset" id="Terrain3DMeshAsset_eh6na"]
+generated_type = 1
+height_offset = 0.5
+density = 10.0
+material_override = SubResource("StandardMaterial3D_hd0fu")
+last_lod = 0
+last_shadow_lod = 0
+lod0_range = 128.0
+
+[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_hd0fu"]
+name = "Meadow Grass"
+albedo_texture = ExtResource("1_hd0fu")
+normal_texture = ExtResource("2_eh6na")
+normal_depth = 0.65
+roughness = 0.92
+uv_scale = 0.42
+
+[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_eh6na"]
+name = "Cobblestone Plaza"
+id = 1
+albedo_color = Color(0.97, 0.96, 0.93, 1)
+albedo_texture = ExtResource("3_ny05k")
+normal_texture = ExtResource("4_jprdk")
+normal_depth = 0.65
+roughness = 0.92
+uv_scale = 0.58
+
+[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_ny05k"]
+name = "Stratified Cliff"
+id = 2
+albedo_color = Color(0.98, 0.98, 0.96, 1)
+albedo_texture = ExtResource("5_ihpjo")
+normal_texture = ExtResource("6_uif3v")
+normal_depth = 0.65
+roughness = 0.92
+uv_scale = 0.46
+
+[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_jprdk"]
+name = "Country Dirt Trail"
+id = 3
+albedo_color = Color(1, 0.98, 0.94, 1)
+albedo_texture = ExtResource("7_j7fgy")
+normal_texture = ExtResource("8_7tb8p")
+normal_depth = 0.65
+roughness = 0.92
+uv_scale = 0.46
+
+[resource]
+mesh_list = Array[Terrain3DMeshAsset]([SubResource("Terrain3DMeshAsset_eh6na")])
+texture_list = Array[Terrain3DTextureAsset]([SubResource("Terrain3DTextureAsset_hd0fu"), SubResource("Terrain3DTextureAsset_eh6na"), SubResource("Terrain3DTextureAsset_ny05k"), SubResource("Terrain3DTextureAsset_jprdk")])

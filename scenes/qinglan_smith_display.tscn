@@ -1,0 +1,60 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/shop_display.gd" id="display"]
+[ext_resource type="PackedScene" path="res://assets/models/qinglan/shop_props/Smith_CharcoalForge.glb" id="CharcoalForge"]
+[ext_resource type="PackedScene" path="res://assets/models/qinglan/shop_props/Smith_Anvil.glb" id="Anvil"]
+[ext_resource type="PackedScene" path="res://assets/models/qinglan/shop_props/Smith_CoalBasket.glb" id="CoalBasket"]
+[ext_resource type="PackedScene" path="res://assets/models/qinglan/shop_props/Smith_WeaponRack.glb" id="WeaponRack"]
+
+[sub_resource type="BoxShape3D" id="Box_CharcoalForge"]
+size = Vector3(0.88, 0.81, 0.72)
+
+[sub_resource type="BoxShape3D" id="Box_Anvil"]
+size = Vector3(0.61, 0.81, 0.49)
+
+[sub_resource type="BoxShape3D" id="Box_CoalBasket"]
+size = Vector3(0.43, 0.44, 0.43)
+
+[sub_resource type="BoxShape3D" id="Box_WeaponRack"]
+size = Vector3(1.24, 1.54, 0.43)
+
+[node name="SmithDisplay" type="Node3D"]
+script = ExtResource("display")
+
+[node name="CharcoalForge" parent="." instance=ExtResource("CharcoalForge")]
+position = Vector3(-1.85, 0.016, 2.81)
+
+[node name="Body" type="StaticBody3D" parent="CharcoalForge"]
+
+[node name="Footprint" type="CollisionShape3D" parent="CharcoalForge/Body"]
+position = Vector3(0, 0.405, 0)
+shape = SubResource("Box_CharcoalForge")
+
+[node name="Anvil" parent="." instance=ExtResource("Anvil")]
+position = Vector3(-0.86, 0.023, 2.94)
+rotation = Vector3(0, -0.09, 0)
+
+[node name="Body" type="StaticBody3D" parent="Anvil"]
+
+[node name="Footprint" type="CollisionShape3D" parent="Anvil/Body"]
+position = Vector3(-0.04, 0.405, 0)
+shape = SubResource("Box_Anvil")
+
+[node name="CoalBasket" parent="." instance=ExtResource("CoalBasket")]
+position = Vector3(-2.62, 0, 2.69)
+
+[node name="Body" type="StaticBody3D" parent="CoalBasket"]
+
+[node name="Footprint" type="CollisionShape3D" parent="CoalBasket/Body"]
+position = Vector3(0, 0.22, 0)
+shape = SubResource("Box_CoalBasket")
+
+[node name="WeaponRack" parent="." instance=ExtResource("WeaponRack")]
+position = Vector3(1.47, 0.023, 2.79)
+rotation = Vector3(0, -0.08, 0)
+
+[node name="Body" type="StaticBody3D" parent="WeaponRack"]
+
+[node name="Footprint" type="CollisionShape3D" parent="WeaponRack/Body"]
+position = Vector3(0, 0.77, 0)
+shape = SubResource("Box_WeaponRack")

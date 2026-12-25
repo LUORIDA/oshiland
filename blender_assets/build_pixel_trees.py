@@ -10,15 +10,33 @@ from mathutils import Vector, Matrix
 # - Lightweight (~120-180 KB per GLB) + dedicated SHADOWS_ONLY CanopyShadowProxy!
 # =========================================================================
 
-OUT_DIR = r"d:\project\XianxiaHD2D\assets\models"
+OUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "models")
 os.makedirs(OUT_DIR, exist_ok=True)
 UP = Vector((0.0, 0.0, 1.0))
+
+
+def reset_scene_clean():
+    """Clear current scene objects and orphan data WITHOUT resetting Blender addons/MCP."""
+    sc = bpy.context.scene
+    for o in list(bpy.data.objects):
+        bpy.data.objects.remove(o, do_unlink=True)
+    for c in list(bpy.data.collections):
+        bpy.data.collections.remove(c)
+    for me in list(bpy.data.meshes):
+        if me.users == 0:
+            bpy.data.meshes.remove(me)
+    for ma in list(bpy.data.materials):
+        if ma.users == 0:
+            bpy.data.materials.remove(ma)
+    for li in list(bpy.data.lights):
+        if li.users == 0:
+            bpy.data.lights.remove(li)
 
 
 def make_mat(name, color, use_vcol=False):
     m = bpy.data.materials.new(name)
     m.use_nodes = True
-    bsdf = m.node_tree.nodes["Principled BSDF"]
+    bsdf = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
     bsdf.inputs["Base Color"].default_value = (*color, 1.0)
     bsdf.inputs["Roughness"].default_value = 0.92
     if use_vcol:
@@ -51,6 +69,7 @@ class TreeGeo:
         self.verts = []
         self.faces = []
         self.uvs = []
+        self.uv2s = []
         self.cols = []
         self.nrms = []
 
@@ -79,27 +98,36 @@ class TreeGeo:
         self.faces.append(tuple(start + j for j in reversed(range(sides))))
         self.faces.append(tuple(start + (len(pts) - 1) * sides + j for j in range(sides)))
 
-    def add_foliage_card(self, center, right_v, up_v, w, h, color, dome_n, flip_u=False, bend=0.08):
-        """Gently cupped 2-quad (6-vert) pixel sprig card with baked dome normal & crown AO."""
+    def add_foliage_card(
+        self, center, right_v, up_v, w, h, color, dome_n,
+        flip_u=False, bend=0.08, uv_rect=(0.0, 0.0, 1.0, 1.0),
+        card_phase=0.0, flex_bot=0.25, flex_top=0.95
+    ):
+        """Gently cupped 2-quad (6-vert) pixel sprig card with baked dome normal, crown AO, atlas cell & UV2 sway."""
         s = len(self.verts)
         r = right_v.normalized()
         u = up_v.normalized()
         n = r.cross(u).normalized()
         hw, hh = w * 0.5, h * 0.5
-        u0, u1 = (1.0, 0.0) if flip_u else (0.0, 1.0)
-        um = 0.5
+        ru0, rv0, ru1, rv1 = uv_rect
+        u0, u1 = (ru1, ru0) if flip_u else (ru0, ru1)
+        um = 0.5 * (u0 + u1)
+        # Note: glTF exporter flips V -> (1 - V), so store (1 - flex) in Blender UV2.y -> arrives as flex in Godot!
+        uv2_b = (card_phase, 1.0 - flex_bot)
+        uv2_t = (card_phase, 1.0 - flex_top)
         # 3 columns x 2 rows gently V-cupped so cards never vanish edge-on!
         pts = [
-            (center - r * hw - u * hh + n * (bend * w), (u0, 0.0)),
-            (center          - u * hh,                  (um, 0.0)),
-            (center + r * hw - u * hh + n * (bend * w), (u1, 0.0)),
-            (center - r * hw + u * hh + n * (bend * w), (u0, 1.0)),
-            (center          + u * hh,                  (um, 1.0)),
-            (center + r * hw + u * hh + n * (bend * w), (u1, 1.0)),
+            (center - r * hw - u * hh + n * (bend * w), (u0, rv0), uv2_b),
+            (center          - u * hh,                  (um, rv0), uv2_b),
+            (center + r * hw - u * hh + n * (bend * w), (u1, rv0), uv2_b),
+            (center - r * hw + u * hh + n * (bend * w), (u0, rv1), uv2_t),
+            (center          + u * hh,                  (um, rv1), uv2_t),
+            (center + r * hw + u * hh + n * (bend * w), (u1, rv1), uv2_t),
         ]
-        for p, uv in pts:
+        for p, uv, uv2 in pts:
             self.verts.append(p)
             self.uvs.append(uv)
+            self.uv2s.append(uv2)
             self.cols.append((color[0], color[1], color[2], 1.0))
             self.nrms.append(dome_n)
         self.faces.append((s + 0, s + 1, s + 4, s + 3))
@@ -112,10 +140,15 @@ class TreeGeo:
         for p in me.polygons:
             p.use_smooth = smooth
         if self.uvs:
-            uv_l = me.uv_layers.new()
+            uv_l = me.uv_layers.new(name="UVMap")
             for p in me.polygons:
                 for li in p.loop_indices:
                     uv_l.data[li].uv = self.uvs[me.loops[li].vertex_index]
+        if self.uv2s:
+            uv2_l = me.uv_layers.new(name="UVMap_Sway")
+            for p in me.polygons:
+                for li in p.loop_indices:
+                    uv2_l.data[li].uv = self.uv2s[me.loops[li].vertex_index]
         if self.cols:
             cl = me.color_attributes.new(name="Col", type="FLOAT_COLOR", domain="POINT")
             for el, c in zip(cl.data, self.cols):
@@ -125,6 +158,17 @@ class TreeGeo:
         ob = bpy.data.objects.new(name, me)
         col.objects.link(ob)
         return ob
+
+
+# 2x2 atlas UV rects in Blender UV space (V=0 bottom, V=1 top) with 1px inset against edge bleed:
+# Cell 0: Top-Left (primary full cluster), Cell 1: Top-Right (airy side cluster),
+# Cell 2: Bottom-Left (deep inner shadow cluster), Cell 3: Bottom-Right (sunlit outer-tip cluster)
+ATLAS_2X2 = (
+    (0.008, 0.508, 0.492, 0.992),
+    (0.508, 0.508, 0.992, 0.992),
+    (0.008, 0.008, 0.492, 0.492),
+    (0.508, 0.008, 0.992, 0.492),
+)
 
 
 def add_shadow_proxy(col, lobes, trunk_h, trunk_r, mat_shad):
@@ -180,13 +224,13 @@ def crown_ao_color(pos, crown_center, sun_dir, rng):
 
 
 # =========================================================================
-# 1. AUTUMN CRIMSON MAPLE (maple_tree.glb) — exact ws_steam_05.jpg airy branching maple!
+# 1. AUTUMN CRIMSON MAPLE (maple_tree.glb) — Layered 2x2 Pixel Cluster Atlas + Per-Cluster Sway!
 # =========================================================================
-def build_maple():
-    bpy.ops.wm.read_factory_settings(use_empty=True)
+def build_maple(export=True):
+    reset_scene_clean()
     col = bpy.data.collections.new("WS_Maple")
     bpy.context.scene.collection.children.link(col)
-    rng = random.Random(5051)
+    rng = random.Random(5058)
 
     mat_bark = make_mat("Mat_MapleBark", (0.20, 0.13, 0.10))
     mat_leaf = make_mat("Mat_True3D_MapleLeaves", (0.88, 0.42, 0.16), use_vcol=True)
@@ -195,67 +239,119 @@ def build_maple():
     wood = TreeGeo()
     fol = TreeGeo()
 
-    # Slender graceful Chinese maple trunk (plunging -1.45m roots for steep cliff slopes!)
+    # Graceful slightly sinuous Chinese maple trunk (deep -1.45m plunging root skirt for steep slopes!)
     trunk = smooth_path([
         (Vector(( 0.00,  0.00, -1.45)), 0.36),
         (Vector(( 0.00,  0.00,  0.05)), 0.25),
-        (Vector((-0.06,  0.02,  0.95)), 0.18),
-        (Vector(( 0.05, -0.02,  1.95)), 0.14),
-        (Vector(( 0.14,  0.04,  2.95)), 0.095),
-        (Vector(( 0.04,  0.00,  3.95)), 0.055),
-        (Vector((-0.05, -0.02,  4.80)), 0.024),
+        (Vector((-0.07,  0.02,  0.95)), 0.19),
+        (Vector(( 0.04, -0.02,  1.90)), 0.145),
+        (Vector(( 0.11,  0.03,  2.85)), 0.095),
+        (Vector(( 0.03,  0.01,  3.80)), 0.055),
+        (Vector((-0.05, -0.02,  4.65)), 0.024),
     ], 3)
     wood.add_tube(trunk, sides=10)
 
-    # 5 subtle flared surface roots hugging terrain
+    # 5 organic buttress surface roots anchoring cleanly on slopes
     for k in range(5):
         a = k * (math.tau / 5.0) + 0.3
         ray = Vector((math.cos(a), math.sin(a), 0.0))
         wood.add_tube(smooth_path([
-            (ray * 0.12 + UP * 0.28, 0.11),
-            (ray * 0.46 + UP * 0.02, 0.06),
-            (ray * 0.68 - UP * 0.65, 0.03),
+            (ray * 0.12 + UP * 0.30, 0.115),
+            (ray * 0.48 + UP * 0.02, 0.062),
+            (ray * 0.70 - UP * 0.68, 0.030),
         ], 2), sides=6)
 
-    # 7 spreading airy dark branches + forked twigs (visible right through the autumn foliage!)
+    # 8 sculptural spreading branches + secondary twigs leaving breathing windows for trunk visibility
     branch_specs = [
-        (Vector((-0.02,  0.00, 1.75)), Vector((-0.95, -0.35, 2.45)), Vector((-1.95, -0.55, 3.05)), 0.095),
-        (Vector(( 0.05, -0.02, 1.95)), Vector(( 1.00, -0.25, 2.55)), Vector(( 2.05, -0.40, 3.20)), 0.095),
-        (Vector(( 0.06,  0.02, 2.25)), Vector((-0.85,  0.85, 2.95)), Vector((-1.65,  1.45, 3.65)), 0.085),
-        (Vector(( 0.10,  0.03, 2.40)), Vector(( 0.90,  0.80, 3.10)), Vector(( 1.75,  1.40, 3.75)), 0.085),
-        (Vector(( 0.12,  0.02, 2.85)), Vector((-0.25, -0.95, 3.55)), Vector((-0.45, -1.65, 4.15)), 0.075),
-        (Vector(( 0.08,  0.02, 3.30)), Vector((-0.85, -0.10, 4.10)), Vector((-1.45, -0.15, 4.75)), 0.065),
-        (Vector(( 0.06,  0.01, 3.45)), Vector(( 0.85,  0.15, 4.25)), Vector(( 1.40,  0.22, 4.88)), 0.065),
+        (Vector((-0.02,  0.00, 1.72)), Vector((-1.00, -0.30, 2.38)), Vector((-2.08, -0.45, 2.95)), 0.100),
+        (Vector(( 0.04, -0.02, 1.88)), Vector(( 1.05, -0.22, 2.52)), Vector(( 2.15, -0.32, 3.12)), 0.100),
+        (Vector(( 0.05,  0.02, 2.18)), Vector((-0.88,  0.88, 2.88)), Vector((-1.78,  1.50, 3.55)), 0.088),
+        (Vector(( 0.08,  0.03, 2.32)), Vector(( 0.92,  0.84, 3.02)), Vector(( 1.84,  1.45, 3.68)), 0.088),
+        (Vector(( 0.10,  0.01, 2.72)), Vector((-0.28, -1.02, 3.42)), Vector((-0.52, -1.78, 3.98)), 0.078),
+        (Vector(( 0.08,  0.02, 3.15)), Vector((-0.92, -0.10, 3.95)), Vector((-1.58, -0.16, 4.62)), 0.068),
+        (Vector(( 0.06,  0.01, 3.30)), Vector(( 0.92,  0.14, 4.10)), Vector(( 1.54,  0.22, 4.75)), 0.068),
+        (Vector(( 0.01,  0.02, 3.70)), Vector(( 0.10,  0.65, 4.45)), Vector(( 0.16,  1.18, 5.02)), 0.055),
     ]
-    cluster_anchors = [Vector((-0.05, 0.0, 4.95)), Vector((0.0, 0.0, 4.25))]
+
+    # Separate tier anchors for true 3-layer pixel foliage composition:
+    #   inner_anchors -> Cell 2 (deep burgundy shadow core)
+    #   mid_anchors   -> Cells 0 & 1 (lush main clouds + airy side-branch clumps)
+    #   outer_anchors -> Cells 3 & 1 (sunlit vermilion-amber outer tips)
+    inner_anchors = [
+        Vector(( 0.00,  0.05, 3.35)),
+        Vector((-0.85,  0.10, 2.95)),
+        Vector(( 0.90,  0.10, 3.05)),
+        Vector(( 0.00,  0.85, 3.45)),
+        Vector(( 0.00, -0.65, 3.30)),
+        Vector((-0.55,  0.05, 4.05)),
+        Vector(( 0.58,  0.08, 4.15)),
+    ]
+    mid_anchors = [Vector((-0.05, 0.0, 4.82)), Vector((0.0, 0.0, 4.25))]
+    outer_anchors = [Vector((-0.12, -0.10, 5.22)), Vector((0.35, -0.05, 5.15))]
+
     for b0, b1, b2, r0 in branch_specs:
         wood.add_tube(smooth_path([(b0, r0), (b1, r0 * 0.62), (b2, 0.020)], 3), sides=7)
-        cluster_anchors.append(b2)
-        cluster_anchors.append(b1.lerp(b2, 0.55) + UP * 0.28)
-        # Forked secondary twig
+        mid_anchors.append(b1.lerp(b2, 0.58) + UP * 0.24)
+        outer_anchors.append(b2 + UP * 0.18)
         side = (b2 - b0).cross(UP).normalized()
         for sgn in (-1.0, 1.0):
-            t_tip = b1.lerp(b2, 0.60) + side * (sgn * rng.uniform(0.55, 0.85)) + UP * rng.uniform(0.32, 0.65)
-            wood.add_tube(smooth_path([(b1, r0 * 0.42), (t_tip, 0.016)], 2), sides=5)
-            cluster_anchors.append(t_tip)
+            t_tip = b1.lerp(b2, 0.62) + side * (sgn * rng.uniform(0.55, 0.85)) + UP * rng.uniform(0.28, 0.60)
+            wood.add_tube(smooth_path([(b1, r0 * 0.42), (t_tip, 0.015)], 2), sides=5)
+            mid_anchors.append(t_tip)
+            outer_anchors.append(t_tip + (t_tip - b0).normalized() * 0.35 + UP * 0.22)
 
-    # Scatter ~170 airy coarse-pixel maple leaf cluster cards around twigs (front-biased + 360° volumetric!)
     crown_c = Vector((0.0, 0.0, 3.75))
-    sun_d = Vector((0.45, -0.35, 0.82)).normalized()
-    for anc in cluster_anchors:
-        for _ in range(7):
-            off = Vector((rng.gauss(0, 0.48), rng.gauss(0, 0.45), rng.gauss(0.08, 0.34)))
-            p = anc + off
-            if p.z < 2.25:
-                continue
-            col_c, dome_n = crown_ao_color(p, crown_c, sun_d, rng)
-            # Mix camera-friendly yaw angles (more front-facing + gentle ±60° cross for 360° flight fullness!)
-            yaw = rng.choice([rng.uniform(-0.45, 0.45), rng.uniform(-1.35, 1.35)])
-            pitch = rng.uniform(0.08, 0.38)
-            r_v = Vector((math.cos(yaw), math.sin(yaw), 0.0))
-            u_v = Vector((-math.sin(yaw) * math.sin(pitch), math.cos(yaw) * math.sin(pitch), math.cos(pitch)))
-            sz = rng.uniform(0.92, 1.28)
-            fol.add_foliage_card(p, r_v, u_v, sz, sz * rng.uniform(0.90, 1.08), col_c, dome_n, flip_u=rng.random() > 0.5, bend=0.10)
+    sun_d = Vector((0.46, -0.36, 0.81)).normalized()
+
+    def place_cluster(p, cell_idx, w_sz, h_ratio, ao_bias, flex_scale, is_top_cap=False):
+        if p.z < 2.15:
+            return
+        col_c, dome_n = crown_ao_color(p, crown_c, sun_d, rng)
+        col_c = (
+            min(1.18, col_c[0] * ao_bias),
+            min(1.15, col_c[1] * ao_bias),
+            min(1.12, col_c[2] * ao_bias),
+        )
+        if is_top_cap:
+            # Tilted crown-cap cards give lush solid fullness from aerial flying-sword top-down views!
+            yaw = rng.uniform(-math.pi, math.pi)
+            pitch = rng.uniform(0.55, 0.95)
+        else:
+            # Mix camera-readable front cards & ±65° crossed volume cards for 360° orbit richness
+            yaw = rng.choice([rng.uniform(-0.42, 0.42), rng.uniform(-1.32, 1.32)])
+            pitch = rng.uniform(0.06, 0.36)
+        r_v = Vector((math.cos(yaw), math.sin(yaw), 0.0))
+        u_v = Vector((-math.sin(yaw) * math.sin(pitch), math.cos(yaw) * math.sin(pitch), math.cos(pitch)))
+        phase = rng.uniform(0.0, math.tau)
+        # Distance from trunk scales per-cluster sway (inner core calm, outer sprays lively!)
+        rad_dist = math.hypot(p.x, p.y)
+        fl = min(1.25, (0.35 + 0.38 * rad_dist + 0.12 * max(0.0, p.z - 2.4)) * flex_scale)
+        fol.add_foliage_card(
+            p, r_v, u_v, w_sz, w_sz * h_ratio, col_c, dome_n,
+            flip_u=(rng.random() > 0.5), bend=0.10,
+            uv_rect=ATLAS_2X2[cell_idx],
+            card_phase=phase, flex_bot=fl * 0.32, flex_top=fl
+        )
+
+    # Layer 1: Inner deep-burgundy core (Cell 2) — gives deep sculptural shadow volume!
+    for anc in inner_anchors:
+        for k in range(5):
+            off = Vector((rng.gauss(0, 0.40), rng.gauss(0, 0.38), rng.gauss(-0.05, 0.28)))
+            place_cluster(anc + off, 2, rng.uniform(1.24, 1.56), rng.uniform(0.84, 0.96), 0.90, 0.55, is_top_cap=(k == 0))
+
+    # Layer 2: Mid lush primary & airy side clusters (Cells 0 & 1)
+    for anc in mid_anchors:
+        for k in range(3):
+            off = Vector((rng.gauss(0, 0.38), rng.gauss(0, 0.36), rng.gauss(0.08, 0.28)))
+            cell = 0 if (k % 2 == 0) else 1
+            place_cluster(anc + off, cell, rng.uniform(1.12, 1.44), rng.uniform(0.88, 1.02), 1.02, 0.88, is_top_cap=(k == 2 and anc.z > 3.8))
+
+    # Layer 3: Outer sunlit vermilion-amber tips (Cell 3 + occasional Cell 1)
+    for anc in outer_anchors:
+        for k in range(2):
+            off = Vector((rng.gauss(0, 0.30), rng.gauss(0, 0.30), rng.gauss(0.14, 0.22)))
+            cell = 3 if (k == 0 or rng.random() > 0.30) else 1
+            place_cluster(anc + off, cell, rng.uniform(0.92, 1.24), rng.uniform(0.90, 1.04), 1.06, 1.15, is_top_cap=(anc.z > 4.4 and k == 1))
 
     wood.to_object(col, "WS_Maple_Trunk", mat_bark, smooth=True)
     fol.to_object(col, "WS_Maple_PixelFoliage", mat_leaf, smooth=True)
@@ -264,18 +360,19 @@ def build_maple():
         ((-1.2, -0.2, 3.3), (1.25, 1.15, 0.95)),
         (( 1.2,  0.1, 3.4), (1.25, 1.15, 0.95)),
     ], 3.8, 0.22, mat_shad)
-    export_tree_glb(col, "maple_tree")
+    if export:
+        export_tree_glb(col, "maple_tree")
+    return col
 
 
 # =========================================================================
-# 2. TALL STATELY MOUNTAIN PINE (huangshan_pine.glb) — exact ws_steam_07.jpg towering pixel pine!
-#    Tall slender dark trunk + 8 tiered feathery horizontal spruce-pine boughs -> authentic Xianxia pine forest!
+# 2. TALL STATELY MOUNTAIN PINE (huangshan_pine.glb) — Layered 2x2 Pixel Cloud-Pad Pine!
 # =========================================================================
-def build_pine():
-    bpy.ops.wm.read_factory_settings(use_empty=True)
+def build_pine(export=True):
+    reset_scene_clean()
     col = bpy.data.collections.new("WS_Pine")
     bpy.context.scene.collection.children.link(col)
-    rng = random.Random(7072)
+    rng = random.Random(7078)
 
     mat_bark = make_mat("Mat_PineBark", (0.16, 0.13, 0.11))
     mat_leaf = make_mat("Mat_True3D_PineNeedles", (0.20, 0.38, 0.22), use_vcol=True)
@@ -284,14 +381,14 @@ def build_pine():
     wood = TreeGeo()
     fol = TreeGeo()
 
-    # Tall stately slender mountain pine trunk (H = 7.8m, plunging -1.55m roots for steep ridges!)
+    # Tall stately gently sinuous mountain pine trunk (H = 7.8m, plunging -1.55m roots for steep ridges!)
     trunk = smooth_path([
         (Vector(( 0.00,  0.00, -1.55)), 0.34),
         (Vector(( 0.00,  0.00,  0.05)), 0.24),
-        (Vector(( 0.04, -0.02,  1.60)), 0.19),
-        (Vector((-0.03,  0.02,  3.30)), 0.145),
-        (Vector(( 0.02,  0.01,  5.00)), 0.105),
-        (Vector((-0.02,  0.00,  6.50)), 0.062),
+        (Vector(( 0.06, -0.02,  1.60)), 0.19),
+        (Vector((-0.05,  0.03,  3.30)), 0.145),
+        (Vector(( 0.04,  0.01,  5.00)), 0.105),
+        (Vector((-0.03,  0.00,  6.50)), 0.062),
         (Vector(( 0.00,  0.00,  7.75)), 0.020),
     ], 3)
     wood.add_tube(trunk, sides=10)
@@ -306,56 +403,80 @@ def build_pine():
             (ray * 0.62 - UP * 0.72, 0.028),
         ], 2), sides=6)
 
-    crown_c = Vector((0.0, 0.0, 5.20))
-    sun_d = Vector((0.45, -0.35, 0.82)).normalized()
+    crown_c = Vector((0.0, 0.0, 5.15))
+    sun_d = Vector((0.46, -0.36, 0.81)).normalized()
 
-    # 8 natural irregular horizontal pine bough tiers from Z = 2.45m up to spire tip Z = 7.65m!
+    def add_pine_pad(cp, r_v, u_v, w_sp, h_sp, cell_idx, ao_bias, flex_s, flip_u):
+        col_c, dome_n = crown_ao_color(cp, crown_c, sun_d, rng)
+        col_c = (
+            min(1.16, col_c[0] * ao_bias),
+            min(1.16, col_c[1] * ao_bias),
+            min(1.14, col_c[2] * ao_bias),
+        )
+        rad_d = math.hypot(cp.x, cp.y)
+        fl = min(1.05, (0.25 + 0.32 * rad_d + 0.07 * max(0.0, cp.z - 2.4)) * flex_s)
+        fol.add_foliage_card(
+            cp, r_v, u_v, w_sp, h_sp, col_c, dome_n,
+            flip_u=flip_u, bend=0.09,
+            uv_rect=ATLAS_2X2[cell_idx],
+            card_phase=rng.uniform(0.0, math.tau),
+            flex_bot=fl * 0.30, flex_top=fl
+        )
+
+    # 8 natural irregular horizontal pine cloud-pad tiers from Z = 2.45m up to spire tip Z = 7.75m!
     tiers = [
-        (2.45, 2.25, 5),
-        (3.25, 2.35, 6),
-        (4.05, 2.15, 6),
-        (4.80, 1.90, 5),
-        (5.50, 1.58, 5),
-        (6.15, 1.25, 5),
-        (6.75, 0.92, 4),
-        (7.30, 0.56, 3),
+        (2.45, 2.28, 5),
+        (3.25, 2.38, 6),
+        (4.05, 2.18, 6),
+        (4.80, 1.92, 5),
+        (5.50, 1.60, 5),
+        (6.15, 1.28, 5),
+        (6.75, 0.94, 4),
+        (7.30, 0.58, 3),
     ]
     for ti, (tz, max_r, n_boughs) in enumerate(tiers):
-        phase = ti * 0.78 + rng.uniform(-0.2, 0.2)
+        phase = ti * 0.82 + rng.uniform(-0.18, 0.18)
         for bi in range(n_boughs):
             ang = phase + bi * (math.tau / n_boughs) + rng.uniform(-0.22, 0.22)
             ray = Vector((math.cos(ang), math.sin(ang), 0.0))
             side = Vector((-math.sin(ang), math.cos(ang), 0.0))
             blen = max_r * rng.uniform(0.84, 1.12)
-            z_off = tz + rng.uniform(-0.18, 0.18)
+            z_off = tz + rng.uniform(-0.16, 0.16)
             p0 = Vector((0.0, 0.0, z_off))
             p1 = ray * (blen * 0.52) + UP * (z_off - 0.10)
-            p2 = ray * blen + UP * (z_off + 0.06)
+            p2 = ray * blen + UP * (z_off + 0.08)
             wood.add_tube(smooth_path([(p0, 0.052), (p1, 0.032), (p2, 0.014)], 2), sides=5)
 
-            # Layer 4 feathery horizontal pine needle spray cards along each bough (matching ws_steam_07!)
-            for frac in (0.38, 0.68, 0.96):
-                cp = p0.lerp(p2, frac) + UP * rng.uniform(-0.08, 0.14) + side * rng.uniform(-0.14, 0.14)
-                col_c, dome_n = crown_ao_color(cp, crown_c, sun_d, rng)
-                w_sp = rng.uniform(1.18, 1.56) * (0.72 + 0.28 * (max_r / 2.35))
-                h_sp = w_sp * 0.62
-                # Primary camera-readable upright-angled bough spray
-                yaw_f = rng.uniform(-0.32, 0.32) if abs(ray.x) > 0.35 else (ang + math.pi * 0.5)
-                r_v = Vector((math.cos(yaw_f), math.sin(yaw_f), 0.0))
-                u_v = Vector((-math.sin(yaw_f) * 0.24, math.cos(yaw_f) * 0.24, 0.97))
-                fol.add_foliage_card(cp, r_v, u_v, w_sp, h_sp, col_c, dome_n, flip_u=(ray.x < 0), bend=0.07)
-                # Secondary gently tilted bough fan (adds plush volume in 360° flight orbit!)
-                if frac > 0.55:
-                    r_v2 = (ray * 0.45 + side * 0.89).normalized()
-                    u_v2 = (UP * 0.78 - ray * 0.62).normalized()
-                    fol.add_foliage_card(cp + UP * 0.10, r_v2, u_v2, w_sp * 0.88, h_sp * 0.92, col_c, dome_n, flip_u=rng.random() > 0.5, bend=0.08)
+            # Inner shadow pad (Cell 2), mid lush pad (Cells 0 & 1), outer sunlit tip (Cells 3 & 0)
+            for fi, frac in enumerate((0.36, 0.68, 0.98)):
+                cp = p0.lerp(p2, frac) + UP * rng.uniform(-0.06, 0.14) + side * rng.uniform(-0.14, 0.14)
+                w_sp = rng.uniform(1.22, 1.58) * (0.72 + 0.28 * (max_r / 2.38))
+                h_sp = w_sp * rng.uniform(0.70, 0.80)
+                if fi == 0:
+                    cell_i, ao_b, fl_s = 2, 0.90, 0.55
+                elif fi == 1:
+                    cell_i, ao_b, fl_s = (0 if (bi + ti) % 2 == 0 else 1), 1.00, 0.85
+                else:
+                    cell_i, ao_b, fl_s = (3 if rng.random() > 0.30 else 0), 1.06, 1.10
 
-    # Feathery pointed top pine crown tuft
-    for k in range(4):
-        cp = Vector((rng.uniform(-0.18, 0.18), rng.uniform(-0.18, 0.18), 7.65 + k * 0.12))
-        col_c, dome_n = crown_ao_color(cp, crown_c, sun_d, rng)
-        a = k * 0.78
-        fol.add_foliage_card(cp, Vector((math.cos(a), math.sin(a), 0)), UP, 1.05, 0.68, col_c, dome_n, flip_u=k % 2 == 0)
+                yaw_f = rng.uniform(-0.34, 0.34) if abs(ray.x) > 0.35 else (ang + math.pi * 0.5)
+                r_v = Vector((math.cos(yaw_f), math.sin(yaw_f), 0.0))
+                u_v = Vector((-math.sin(yaw_f) * 0.26, math.cos(yaw_f) * 0.26, 0.965))
+                add_pine_pad(cp, r_v, u_v, w_sp, h_sp, cell_i, ao_b, fl_s, flip_u=(ray.x < 0))
+
+                # Secondary horizontal-tilted cloud pad for plush 360° aerial flying-sword volume!
+                if frac > 0.50:
+                    r_v2 = (ray * 0.35 + side * 0.94).normalized()
+                    u_v2 = (UP * 0.64 - ray * 0.77).normalized()
+                    c2 = 0 if fi == 1 else 3
+                    add_pine_pad(cp + UP * 0.12, r_v2, u_v2, w_sp * 0.92, h_sp * 0.96, c2, ao_b * 1.02, fl_s, flip_u=(rng.random() > 0.5))
+
+    # Picturesque cloud-pad crown apex (Cells 0 & 3)
+    for k in range(5):
+        a = k * (math.tau / 5.0) + 0.3
+        cp = Vector((math.cos(a) * 0.16, math.sin(a) * 0.16, 7.62 + (k % 2) * 0.14))
+        add_pine_pad(cp, Vector((math.cos(a), math.sin(a), 0)), (UP * 0.88 + Vector((-math.sin(a), math.cos(a), 0)) * 0.47).normalized(),
+                     1.15, 0.84, 3 if k < 3 else 0, 1.08, 1.05, flip_u=(k % 2 == 0))
 
     wood.to_object(col, "WS_Pine_Trunk", mat_bark, smooth=True)
     fol.to_object(col, "WS_Pine_PixelNeedles", mat_leaf, smooth=True)
@@ -364,18 +485,19 @@ def build_pine():
         ((0.0, 0.0, 5.4), (1.45, 1.40, 1.35)),
         ((0.0, 0.0, 6.9), (0.85, 0.85, 1.05)),
     ], 6.4, 0.20, mat_shad)
-    export_tree_glb(col, "huangshan_pine")
+    if export:
+        export_tree_glb(col, "huangshan_pine")
+    return col
 
 
 # =========================================================================
-# 3. GRACEFUL LAKESIDE WEEPING WILLOW (willow.glb) — exact ws_steam_02.jpg weeping willow!
-#    Slender dark arching trunk + delicate cascading dotted-pixel willow curtains!
+# 3. GRACEFUL LAKESIDE WEEPING WILLOW (willow.glb) — Lush Crown Cap + Cascading Independent Fronds!
 # =========================================================================
-def build_willow():
-    bpy.ops.wm.read_factory_settings(use_empty=True)
+def build_willow(export=True):
+    reset_scene_clean()
     col = bpy.data.collections.new("WS_Willow")
     bpy.context.scene.collection.children.link(col)
-    rng = random.Random(2023)
+    rng = random.Random(2028)
 
     mat_bark = make_mat("Mat_WillowBark", (0.22, 0.18, 0.14))
     mat_leaf = make_mat("Mat_True3D_WillowLeaves", (0.34, 0.50, 0.24), use_vcol=True)
@@ -384,56 +506,90 @@ def build_willow():
     wood = TreeGeo()
     fol = TreeGeo()
 
-    # Graceful tall slender village willow trunk (matching ws_steam_02.jpg!)
+    # Graceful gently leaning riverside willow trunk (-1.35m root skirt)
     trunk = smooth_path([
         (Vector(( 0.00,  0.00, -1.35)), 0.36),
         (Vector(( 0.00,  0.00,  0.05)), 0.27),
-        (Vector((-0.08,  0.02,  1.25)), 0.22),
+        (Vector((-0.09,  0.02,  1.25)), 0.22),
         (Vector((-0.04, -0.02,  2.45)), 0.18),
-        (Vector(( 0.04,  0.00,  3.55)), 0.12),
+        (Vector(( 0.05,  0.00,  3.55)), 0.12),
         (Vector(( 0.00,  0.02,  4.45)), 0.06),
     ], 3)
     wood.add_tube(trunk, sides=10)
 
+    crown_c = Vector((0.0, 0.0, 4.15))
+    sun_d = Vector((0.46, -0.36, 0.81)).normalized()
+
     # 7 gracefully arching umbrella branches
-    crown_c = Vector((0.0, 0.0, 4.10))
-    sun_d = Vector((0.45, -0.35, 0.82)).normalized()
-    drape_hooks = []
+    inner_hooks = []
+    outer_hooks = []
+    cap_anchors = [Vector((0.0, 0.0, 5.25)), Vector((-0.65, -0.25, 5.05)), Vector((0.70, -0.20, 5.08))]
     for k in range(7):
         ang = k * (math.tau / 7.0) + 0.25
         ray = Vector((math.cos(ang), math.sin(ang), 0.0))
-        b0 = Vector((0.0, 0.0, 2.75 + (k % 2) * 0.45))
-        b1 = ray * 1.15 + UP * (4.10 + (k % 2) * 0.30)
-        b2 = ray * 2.15 + UP * (4.55 + rng.uniform(-0.20, 0.25))
-        b3 = ray * 2.55 + UP * (3.95 + rng.uniform(-0.20, 0.20))
+        b0 = Vector((0.0, 0.0, 2.75 + (k % 2) * 0.42))
+        b1 = ray * 1.15 + UP * (4.15 + (k % 2) * 0.28)
+        b2 = ray * 2.12 + UP * (4.58 + rng.uniform(-0.18, 0.22))
+        b3 = ray * 2.52 + UP * (3.98 + rng.uniform(-0.18, 0.18))
         wood.add_tube(smooth_path([(b0, 0.11), (b1, 0.075), (b2, 0.042), (b3, 0.020)], 3), sides=7)
-        drape_hooks.append((b1.lerp(b2, 0.65), ang, 1.0))
-        drape_hooks.append((b2, ang, 1.15))
-        drape_hooks.append((b3, ang, 1.05))
+        cap_anchors.append(b1.lerp(b2, 0.55) + UP * 0.42)
+        cap_anchors.append(b2 + UP * 0.28)
+        inner_hooks.append((b1.lerp(b2, 0.45), ang, 0.96))
+        outer_hooks.append((b2, ang, 1.12))
+        outer_hooks.append((b3, ang, 1.04))
 
-    # Top dome hooks for lush rounded willow umbrella top
-    for k in range(12):
-        ang = k * (math.tau / 12.0)
-        rad = rng.uniform(0.45, 1.75)
-        drape_hooks.append((Vector((math.cos(ang) * rad, math.sin(ang) * rad, rng.uniform(4.75, 5.45))), ang, 0.92))
-
-    # Hang ~125 delicate cascading vertical pixel willow curtain fronds around the arching crown!
-    for hook, ang, sc_m in drape_hooks:
-        for _ in range(4):
-            off = Vector((rng.gauss(0, 0.34), rng.gauss(0, 0.34), rng.uniform(-0.25, 0.22)))
-            top_p = hook + off
-            w_f = rng.uniform(0.86, 1.18) * sc_m
-            h_f = rng.uniform(1.55, 2.25) * sc_m
-            # Curtain hangs vertically DOWN from top_p!
-            center_p = top_p - UP * (h_f * 0.44)
-            if center_p.z - h_f * 0.5 < 0.72:
-                h_f = max(1.10, (top_p.z - 0.72))
-                center_p = top_p - UP * (h_f * 0.48)
-            col_c, dome_n = crown_ao_color(top_p, crown_c, sun_d, rng)
-            # Mix camera-facing & tangential curtain orientations -> airy volume from BOTH 0° ground AND 360° flight!
-            yaw = rng.choice([rng.uniform(-0.40, 0.40), ang + math.pi * 0.5 + rng.uniform(-0.3, 0.3)])
+    # Layer 1: Lush rounded upper-crown willow umbrella cap (Cell 0) — lush from ground AND aerial top-down!
+    for idx, anc in enumerate(cap_anchors):
+        for k in range(3):
+            p = anc + Vector((rng.gauss(0, 0.44), rng.gauss(0, 0.44), rng.gauss(0.05, 0.24)))
+            col_c, dome_n = crown_ao_color(p, crown_c, sun_d, rng)
+            yaw = rng.uniform(-math.pi, math.pi) if k == 2 else rng.choice([rng.uniform(-0.45, 0.45), rng.uniform(-1.35, 1.35)])
+            pitch = rng.uniform(0.55, 0.95) if k == 2 else rng.uniform(0.10, 0.38)
             r_v = Vector((math.cos(yaw), math.sin(yaw), 0.0))
-            fol.add_foliage_card(center_p, r_v, UP, w_f, h_f, col_c, dome_n, flip_u=rng.random() > 0.5, bend=0.06)
+            u_v = Vector((-math.sin(yaw) * math.sin(pitch), math.cos(yaw) * math.sin(pitch), math.cos(pitch)))
+            sz = rng.uniform(1.28, 1.62)
+            fol.add_foliage_card(
+                p, r_v, u_v, sz, sz * rng.uniform(0.88, 1.02), col_c, dome_n,
+                flip_u=(rng.random() > 0.5), bend=0.10,
+                uv_rect=ATLAS_2X2[0],
+                card_phase=rng.uniform(0.0, math.tau),
+                flex_bot=0.45, flex_top=0.22
+            )
+
+    # Helper for hanging willow curtains: top edge anchored tightly to branch (flex_top low), bottom tips flutter freely!
+    def place_curtain(hook, ang, sc_m, cell_idx, ao_bias, sway_m):
+        off = Vector((rng.gauss(0, 0.34), rng.gauss(0, 0.34), rng.uniform(-0.22, 0.22)))
+        top_p = hook + off
+        # Keep card aspect near 1 : 1.25 matching 64x80 pixel cells so willow pixels stay crisp & square!
+        w_f = rng.uniform(1.24, 1.62) * sc_m
+        h_f = w_f * rng.uniform(1.18, 1.34)
+        center_p = top_p - UP * (h_f * 0.42)
+        if center_p.z - h_f * 0.5 < 0.72:
+            h_f = max(1.18, top_p.z - 0.72)
+            center_p = top_p - UP * (h_f * 0.46)
+        col_c, dome_n = crown_ao_color(top_p, crown_c, sun_d, rng)
+        col_c = (min(1.16, col_c[0] * ao_bias), min(1.16, col_c[1] * ao_bias), min(1.12, col_c[2] * ao_bias))
+        yaw = rng.choice([rng.uniform(-0.42, 0.42), ang + math.pi * 0.5 + rng.uniform(-0.32, 0.32)])
+        r_v = Vector((math.cos(yaw), math.sin(yaw), 0.0))
+        fol.add_foliage_card(
+            center_p, r_v, UP, w_f, h_f, col_c, dome_n,
+            flip_u=(rng.random() > 0.5), bend=0.07,
+            uv_rect=ATLAS_2X2[cell_idx],
+            card_phase=rng.uniform(0.0, math.tau),
+            flex_bot=1.18 * sway_m, flex_top=0.14 * sway_m
+        )
+
+    # Layer 2: Deep shaded inner willow curtains (Cell 2)
+    for hook, ang, sc_m in inner_hooks:
+        for _ in range(5):
+            place_curtain(hook, ang, sc_m, 2, 0.90, 0.72)
+
+    # Layer 3: Sunlit cascading outer curtains & delicate airy trailing wisps (Cells 1 & 3)
+    for hook, ang, sc_m in outer_hooks:
+        for k in range(4):
+            cell_i = 1 if k < 2 else 3
+            ao_b = 1.03 if cell_i == 1 else 1.08
+            place_curtain(hook, ang, sc_m * (0.94 if cell_i == 3 else 1.04), cell_i, ao_b, 1.08 if cell_i == 3 else 0.95)
 
     wood.to_object(col, "WS_Willow_Trunk", mat_bark, smooth=True)
     fol.to_object(col, "WS_Willow_PixelCurtains", mat_leaf, smooth=True)
@@ -441,21 +597,21 @@ def build_willow():
         ((0.0, 0.0, 4.1), (2.25, 2.15, 1.65)),
         ((0.0, 0.0, 2.8), (1.95, 1.85, 1.15)),
     ], 3.8, 0.22, mat_shad)
-    export_tree_glb(col, "willow")
+    if export:
+        export_tree_glb(col, "willow")
+    return col
 
 
 # =========================================================================
-# 4. CENTURY VILLAGE CAMPHOR TREE (camphor_tree.glb) — authentic 《逸剑风云决》 town centerpiece!
-#    Replaces the old 1.37 MB dense broccoli dome with:
-#      - Sculptural fluted ancient dark camphor trunk + 10 sinuous buttress roots
-#      - Dramatic sweeping gnarled Y-fork boughs clearly visible through breathable air windows
-#      - Texel-matched 16-bit pixel foliage clusters (~225 cupped sprig cards) in terraced asymmetric clouds
-#      - Weathered octagonal cut-stone village curb, 4 dark-walnut plank benches, braided wishing rope,
-#        dark-vermilion folk ribbons & twin honey-cream lanterns locked to exact Godot OmniLight/garland anchors!
+# 4. Century camphor. Individual folded leaves grow on forked twigs.
+# Export just this tree with -- --camphor-only.
 # =========================================================================
-def build_camphor():
+def build_camphor(export=True):
     import bmesh
-    bpy.ops.wm.read_factory_settings(use_empty=True)
+    import sys
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from qinglan_camphor import grow_camphor, grow_roots, joint, REVIEW
+    reset_scene_clean()
     col = bpy.data.collections.new("WS_Camphor")
     bpy.context.scene.collection.children.link(col)
     rng = random.Random(20261214)
@@ -468,11 +624,10 @@ def build_camphor():
     mat_rope    = make_mat("Mat_Stall_Hemp",           (0.46, 0.36, 0.22))
     mat_red     = make_mat("Mat_ClothRed",             (0.42, 0.10, 0.07))
     mat_lantern = make_mat("Mat_LanternPaper",         (0.98, 0.78, 0.42))
-    mat_shrub   = make_mat("Mat_ParapetShrub",         (0.28, 0.44, 0.20))
     mat_shad    = make_mat("Mat_ShadowProxy",          (0.20, 0.20, 0.20))
 
     wood = TreeGeo()
-    fol  = TreeGeo()
+    roots = TreeGeo()
 
     def add_fluted_tube(geo, pts, sides=12, flute_amp=0.07, phase=0.0, closed_loop=False):
         start = len(geo.verts)
@@ -482,8 +637,12 @@ def build_camphor():
             prev = pts[(i - 1) % n_pts][0] if closed_loop else pts[max(0, i - 1)][0]
             nxt  = pts[(i + 1) % n_pts][0] if closed_loop else pts[min(n_pts - 1, i + 1)][0]
             tang = (nxt - prev).normalized()
-            ax = UP if (closed_loop or abs(tang.z) < 0.85) else Vector((0.0, 1.0, 0.0))
-            side = ax.cross(tang).normalized()
+            if i == 0 or closed_loop:
+                ax = UP if (closed_loop or abs(tang.z) < 0.85) else Vector((0.0, 1.0, 0.0))
+                side = ax.cross(tang).normalized()
+            else:
+                # Transport the flutes as the limb turns, including vertical bends.
+                side = (side - tang * tang.dot(side)).normalized()
             orth = tang.cross(side).normalized()
             if i > 0:
                 dist += (pt - pts[i - 1][0]).length
@@ -492,6 +651,8 @@ def build_camphor():
                 flute = 1.0 + flute_amp * math.sin(ang * 5.0 + dist * 1.15 + phase)
                 geo.verts.append(pt + rad * flute * (math.cos(ang) * side + math.sin(ang) * orth))
                 geo.uvs.append((j / float(sides), dist * 0.72))
+                if geo is wood or geo is roots:
+                    geo.uv2s.append((rad, 1.0 - (flute - .85) / .30))
         ring_cnt = n_pts if closed_loop else (n_pts - 1)
         for i in range(ring_cnt):
             r0 = start + i * sides
@@ -509,12 +670,12 @@ def build_camphor():
         (Vector(( 0.00,  0.00,  0.22)), 0.84),
         (Vector((-0.02,  0.01,  0.78)), 0.58),
         (Vector((-0.05,  0.02,  1.45)), 0.47),
-        (Vector((-0.03,  0.02,  2.15)), 0.44),
-        (Vector(( 0.03,  0.01,  2.85)), 0.36),
-        (Vector(( 0.10,  0.04,  3.65)), 0.25),
-        (Vector(( 0.04,  0.05,  4.50)), 0.17),
-        (Vector((-0.05,  0.02,  5.35)), 0.10),
-        (Vector((-0.02,  0.00,  6.15)), 0.042),
+        (Vector((-0.03,  0.02,  2.15)), 0.46),
+        (joint(683, 536,  .04), .42),
+        (joint(638, 443,  .03), .31),
+        (joint(625, 343,  .00), .225),
+        (joint(642, 278, -.16), .172),
+        (joint(661, 227, -.26), .138),
     ]
     smooth_trunk = smooth_path(trunk_pts, 4)
     add_fluted_tube(wood, smooth_trunk, sides=16, flute_amp=0.085, phase=0.25)
@@ -538,99 +699,23 @@ def build_camphor():
         ]
         add_fluted_tube(wood, smooth_path(r_pts, 3), sides=7, flute_amp=0.05, phase=i * 0.7)
 
-    # 2. Dramatic sweeping ancient gnarled primary limbs (clearly visible through breathable foliage!)
-    #    Left & right primary boughs route precisely over lantern hooks (-1.59,-0.14,2.72) & (1.63,-0.11,2.84)
-    #    AND overhead garland anchors (-1.85,-0.20,3.16) & (1.90,-0.25,3.22)!
-    limb_specs = [
-        # Sweeping LEFT lantern/garland bough (lower sweeping picturesque arm!)
-        (4, Vector((-1.02, -0.10, 2.68)), Vector((-1.92, -0.18, 3.06)), Vector((-3.55, -0.28, 3.92)), 0.23, (-1.59, -0.14, 2.72)),
-        # Sweeping RIGHT lantern/garland bough (slightly higher asymmetric balance!)
-        (5, Vector(( 1.05, -0.08, 2.86)), Vector(( 1.96, -0.18, 3.16)), Vector(( 3.60, -0.24, 4.10)), 0.23, ( 1.63, -0.11, 2.84)),
-        # Deep BACK-LEFT & BACK-RIGHT framing limbs
-        (5, Vector((-1.15,  0.88, 3.25)), Vector((-2.25,  1.65, 3.85)), Vector((-3.25,  2.25, 4.55)), 0.20, None),
-        (5, Vector(( 1.20,  0.82, 3.30)), Vector(( 2.30,  1.60, 3.92)), Vector(( 3.30,  2.15, 4.65)), 0.20, None),
-        # High FRONT-DIAGONAL Y-fork framing boughs (stay >= 3.85m so lower trunk & Y-fork breathe!)
-        (6, Vector((-0.85, -0.95, 3.95)), Vector((-1.65, -1.95, 4.55)), Vector((-2.35, -2.70, 5.15)), 0.17, None),
-        (6, Vector(( 0.90, -0.92, 4.02)), Vector(( 1.72, -1.88, 4.62)), Vector(( 2.40, -2.60, 5.25)), 0.17, None),
-        # Rear central crown arm (for 360° orbit fullness!)
-        (6, Vector(( 0.10,  1.15, 4.05)), Vector(( 0.22,  2.25, 4.68)), Vector(( 0.35,  3.10, 5.28)), 0.17, None),
-        # Upper sweeping mid-crown primary forks
-        (7, Vector((-1.12, -0.15, 4.75)), Vector((-2.15, -0.28, 5.38)), Vector((-3.05, -0.35, 5.92)), 0.15, None),
-        (7, Vector(( 1.15, -0.10, 4.82)), Vector(( 2.20, -0.20, 5.45)), Vector(( 3.08, -0.28, 6.02)), 0.15, None),
-        (8, Vector((-0.78,  0.72, 5.45)), Vector((-1.55,  1.35, 6.08)), Vector((-2.15,  1.75, 6.55)), 0.12, None),
-        (8, Vector(( 0.82,  0.68, 5.52)), Vector(( 1.62,  1.28, 6.14)), Vector(( 2.22,  1.68, 6.62)), 0.12, None),
-        # High crown dome leaders (asymmetric picturesque apex)
-        (9, Vector((-0.58, -0.22, 6.35)), Vector((-1.10, -0.32, 6.82)), Vector((-1.42, -0.38, 7.12)), 0.085, None),
-        (9, Vector(( 0.62,  0.18, 6.42)), Vector(( 1.18,  0.28, 6.90)), Vector(( 1.52,  0.34, 7.22)), 0.085, None),
-    ]
-
-    # Collect structured cloud anchors (branch tips + forked twigs + asymmetric terraced upper domes!)
-    # Tuple: (anchor_pos, cards_count, spread_xy, spread_z, size_scale)
-    cloud_anchors = []
-    lantern_hooks = []
-
-    for idx, (t_i, c1, c2, tip, r0, fixed_hook) in enumerate(limb_specs):
-        base_p = trunk_pts[t_i][0]
-        path = smooth_path([(base_p, r0), (c1, r0 * 0.72), (c2, r0 * 0.44), (tip, 0.036)], 4)
-        add_fluted_tube(wood, path, sides=10 if r0 > 0.18 else 7, flute_amp=0.05, phase=idx * 0.8)
-        if fixed_hook is not None:
-            lantern_hooks.append(Vector(fixed_hook))
-
-        delta = tip - base_p
-        side = delta.cross(UP)
-        side = side.normalized() if side.length > 0.05 else Vector((1.0, 0.0, 0.0))
-
-        # Primary outer bough foliage tuft
-        cloud_anchors.append((tip + UP * 0.16, 7, 0.68, 0.42, 1.05))
-        # Forked crooked secondary twigs spreading left & right into breathable canopy tiers
-        for sb in (-1.0, 1.0):
-            s_base = c1.lerp(c2, 0.56)
-            s_tip = c2 + (tip - c2) * 0.52 + side * (sb * rng.uniform(0.75, 1.12)) + UP * rng.uniform(0.36, 0.68)
-            s_mid = s_base.lerp(s_tip, 0.50) + UP * 0.18
-            add_fluted_tube(wood, smooth_path([(s_base, r0 * 0.34), (s_mid, r0 * 0.19), (s_tip, 0.018)], 3),
-                            sides=5, flute_amp=0.03, phase=idx + sb)
-            cloud_anchors.append((s_tip + UP * 0.14, 5, 0.58, 0.38, 0.96))
-
-    # Sculpted asymmetric upper & mid terraced cloud pillows (picturesque ancient camphor silhouette!)
-    for pos, cnt, sxy, sz, sc in (
-        (Vector((-0.25,  0.15, 7.28)), 10, 0.95, 0.48, 1.14),  # slightly off-center majestic crown peak
-        (Vector((-1.55, -0.35, 6.65)),  8, 0.82, 0.45, 1.08),
-        (Vector(( 1.65, -0.25, 6.72)),  8, 0.82, 0.45, 1.08),
-        (Vector((-1.45,  0.95, 6.55)),  7, 0.78, 0.44, 1.04),
-        (Vector(( 1.50,  0.90, 6.62)),  7, 0.78, 0.44, 1.04),
-        (Vector(( 0.05, -1.45, 6.38)),  7, 0.78, 0.44, 1.02),
-        (Vector(( 0.08,  1.52, 6.45)),  7, 0.78, 0.44, 1.02),
-        (Vector((-2.65, -0.45, 5.15)),  7, 0.78, 0.42, 1.04),  # sweeping lower-left bough cloud
-        (Vector(( 2.75, -0.35, 5.30)),  7, 0.78, 0.42, 1.04),  # sweeping lower-right bough cloud
-    ):
-        cloud_anchors.append((pos, cnt, sxy, sz, sc))
-
-    # 3. Scatter ~225 crisp texel-matched 16-bit cupped pixel sprig cards (EXACT same style as maple/willow!)
-    crown_c = Vector((0.0, 0.0, 5.45))
-    sun_d   = Vector((0.46, -0.34, 0.82)).normalized()
-    for anc, cnt, sxy, sz, sc_m in cloud_anchors:
-        for _ in range(cnt):
-            p = anc + Vector((rng.gauss(0.0, sxy), rng.gauss(0.0, sxy), rng.gauss(0.06, sz)))
-            # Preserve clean open Y-fork air window above the wishing rope & twin lanterns!
-            if p.z < 3.68:
-                continue
-            if abs(p.x) < 1.30 and p.y < 0.35 and p.z < 4.55:
-                continue
-            col_c, dome_n = crown_ao_color(p, crown_c, sun_d, rng)
-            # Restrained deep ancient shade-tree grading (slightly darker deep interior, warm dusty sage top!)
-            col_c = (col_c[0] * 0.94, col_c[1] * 0.96, col_c[2] * 0.92)
-            # Mix front-biased & angled cross cards for crisp 0° ground + full 360° flight silhouette!
-            yaw = rng.choice([rng.uniform(-0.42, 0.42), rng.uniform(-1.38, 1.38)])
-            pitch = rng.uniform(0.06, 0.34)
-            r_v = Vector((math.cos(yaw), math.sin(yaw), 0.0))
-            u_v = Vector((-math.sin(yaw) * math.sin(pitch), math.cos(yaw) * math.sin(pitch), math.cos(pitch)))
-            # World-matched pixel size: local 1.46..1.90m * 0.72 world scale = 1.05..1.37m (exact match to willow & maple!)
-            w_c = rng.uniform(1.46, 1.90) * sc_m
-            h_c = w_c * rng.uniform(0.88, 1.04)
-            fol.add_foliage_card(p, r_v, u_v, w_c, h_c, col_c, dome_n, flip_u=rng.random() > 0.5, bend=0.10)
-
-    wood.to_object(col, "WS_Camphor_TrunkAndBoughs", mat_bark, smooth=True)
-    fol.to_object(col, "WS_Camphor_PixelFoliage", mat_leaf, smooth=True)
+    lantern_hooks = [Vector((-1.59, -.14, 2.72)), Vector((1.63, -.11, 2.84))]
+    shadows = grow_camphor(col, wood, mat_leaf, trunk_pts, lantern_hooks, add_fluted_tube, smooth_path)
+    # 石台上的盘根在现有场景中单独实例化，两份模型使用相同的木纹坐标。
+    root_col = bpy.data.collections.new("QinglanRoots")
+    bpy.context.scene.collection.children.link(root_col)
+    grow_roots(roots, add_fluted_tube, smooth_path)
+    for obj in (wood.to_object(col, "WS_Camphor_TrunkAndBoughs", mat_bark),
+                roots.to_object(root_col, "CamphorButtresses", mat_bark)):
+        uv = obj.data.uv_layers.active.data
+        for face in obj.data.polygons:
+            if len(face.vertices) == 4 and any(uv[i].uv.x >= .75 for i in face.loop_indices):
+                for i in face.loop_indices:
+                    if uv[i].uv.x == 0.0:
+                        uv[i].uv.x = 1.0
+    # Preserve the random sequence used for the existing stone lip and wishing ribbons.
+    for _ in range(13 * 4):
+        rng.random()
 
     # 4. Octagonal hand-cut weathered limestone curb (r_out = 1.72 -> exact match to collider r=1.62!) + mossy root soil mound
     bm_c = bmesh.new()
@@ -735,35 +820,8 @@ def build_camphor():
     col.objects.link(ob_b)
     ob_b.data.materials.append(mat_cedar)
 
-    # Restrained low-profile root-bed grass/moss pixel tufts tucked naturally between roots (not a neon ring!)
-    me_f = bpy.data.meshes.new("Camphor_RootMossTufts")
-    f_verts, f_faces, f_uvs = [], [], []
-    for k in range(10):
-        ang = (k / 10.0) * math.tau + rng.uniform(-0.18, 0.18)
-        rad = rng.uniform(1.06, 1.32)
-        O_c = Vector((math.cos(ang) * rad, math.sin(ang) * rad, 0.32 + rng.uniform(-0.02, 0.02)))
-        wid = rng.uniform(0.42, 0.54)
-        hgt = rng.uniform(0.32, 0.42)
-        R_c = Matrix.Rotation(ang + math.pi * 0.5 + rng.uniform(-0.35, 0.35), 3, "Z") @ Matrix.Rotation(math.radians(8.0), 3, "X")
-        s = len(f_verts)
-        f_verts.extend([
-            tuple(O_c + R_c @ Vector((-wid * 0.5, 0.0, 0.0))),
-            tuple(O_c + R_c @ Vector(( wid * 0.5, 0.0, 0.0))),
-            tuple(O_c + R_c @ Vector(( wid * 0.5, 0.0, hgt))),
-            tuple(O_c + R_c @ Vector((-wid * 0.5, 0.0, hgt))),
-        ])
-        f_faces.append((s, s + 1, s + 2, s + 3))
-        u0, u1 = (0.99, 0.01) if (k % 2 == 1) else (0.01, 0.99)
-        f_uvs.extend([(u0, 0.11), (u1, 0.11), (u1, 0.99), (u0, 0.99)])
-    me_f.from_pydata(f_verts, [], f_faces)
-    me_f.update()
-    uv_f = me_f.uv_layers.new(name="UVMap")
-    for poly in me_f.polygons:
-        for li in poly.loop_indices:
-            uv_f.data[li].uv = f_uvs[me_f.loops[li].vertex_index]
-    ob_f = bpy.data.objects.new("Camphor_RootMossTufts", me_f)
-    col.objects.link(ob_f)
-    ob_f.data.materials.append(mat_shrub)
+    # Legacy 2D cardboard root grass cards (Camphor_RootMossTufts) permanently removed!
+    # Clean mossy stone root mound + optional true-3D volumetric shrubs handle curb greenery.
 
     # 6. Braided hemp wishing rope, understated crimson cloth ribbons & twin warm ribbed lanterns
     rope = TreeGeo()
@@ -854,22 +912,33 @@ def build_camphor():
         col.objects.link(ob_x)
         ob_x.data.materials.append(mat_x)
 
-    # 7. Lightweight sculpted asymmetric SHADOWS_ONLY proxy
-    add_shadow_proxy(col, [
-        ((-0.20,  0.10, 6.25), (2.25, 2.05, 1.45)),
-        ((-2.35, -0.25, 4.95), (1.65, 1.45, 1.05)),
-        (( 2.40, -0.15, 5.05), (1.65, 1.45, 1.05)),
-        (( 0.05,  1.65, 5.20), (1.70, 1.45, 1.05)),
-    ], 4.2, 0.45, mat_shad)
+    add_shadow_proxy(col, shadows, 4.2, .45, mat_shad)
 
-    export_tree_glb(col, "camphor_tree")
+    if export:
+        REVIEW.mkdir(parents=True, exist_ok=True)
+        bpy.data.objects["CanopyShadowProxy"].hide_set(True)
+        save_version = bpy.context.preferences.filepaths.save_version
+        bpy.context.preferences.filepaths.save_version = 0
+        bpy.ops.wm.save_as_mainfile(filepath=str(REVIEW / "qinglan_camphor.blend"), copy=True)
+        bpy.context.preferences.filepaths.save_version = save_version
+        bpy.data.objects["CanopyShadowProxy"].hide_set(False)
+        export_tree_glb(root_col, "qinglan_buttress_roots")
+        export_tree_glb(col, "camphor_tree")
+    return col
 
 
 import sys
-if "--camphor-only" in sys.argv:
-    build_camphor()
-else:
-    build_maple()
-    build_pine()
-    build_willow()
-    build_camphor()
+if __name__ == "__main__":
+    if "--camphor-only" in sys.argv:
+        build_camphor()
+    elif "--maple-only" in sys.argv:
+        build_maple()
+    elif "--pine-only" in sys.argv:
+        build_pine()
+    elif "--willow-only" in sys.argv:
+        build_willow()
+    else:
+        build_maple()
+        build_pine()
+        build_willow()
+        build_camphor()

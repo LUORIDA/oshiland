@@ -23,6 +23,7 @@ from mathutils import Vector, Matrix
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import v2_architecture as arch
 import build_mortal_market_from_triview as M
 from build_market_stalls import material, vessel
 
@@ -36,7 +37,7 @@ PIXEL_DIR = HERE.parent / "assets" / "textures" / "pixel"
 ALLOWED_GODOT_MATS = {
     "Mat_DarkCedar", "Mat_InnJoinery", "Mat_InnLime", "Mat_CarvedStone", "Mat_StepGranite",
     "Mat_PixelTileRoof", "Mat_RoofRidge", "Mat_InnWindow", "Mat_Stall_JarClay",
-    "Mat_Stall_DarkClay", "Mat_Stall_Iron", "Mat_CamphorBark", "Mat_True3D_Grass", "Mat_ParapetShrub",
+    "Mat_PlanterLeaf", "Mat_Stall_DarkClay", "Mat_Stall_Iron", "Mat_CamphorBark", "Mat_True3D_Grass", "Mat_ParapetShrub",
 }
 
 
@@ -77,7 +78,7 @@ class AssetBuilder:
     """Clean batched geometry builder preserving explicit pixel UVs & canopy AO vertex colors."""
 
     def __init__(self, name: str, seed: int = 1213):
-        bpy.ops.wm.read_factory_settings(use_empty=True)
+        arch.clear_export_scene()
         self.name = name
         self.rng = Random(seed)
         # Key: (mat, bevel, has_explicit_uv, has_vcol) -> (verts, faces, uvs_or_none, vcols_or_none)
@@ -230,6 +231,8 @@ class AssetBuilder:
             (0, 2, 1), (0, 3, 2), (1, 2, 4), (2, 3, 4),
             (5, 6, 7), (5, 7, 8), (6, 9, 7), (7, 9, 8),
         ]
+        for a,b in [(0,1),(1,4),(4,3),(3,0)]:
+            faces.append((a,b,b+5,a+5))
         self.solid(mat, top_pts + bot_pts, faces, 0.0, vcols=vcols)
 
     def add_barrel_slope(self, x_half, y_origin, side, depth, rows, cols, z_fn, tile_scale=1.0):
@@ -396,7 +399,7 @@ class AssetBuilder:
             if len(group) > 1:
                 bpy.ops.object.join()
             joined = bpy.context.view_layer.objects.active
-            short = mname.replace("Mat_", "")
+            short = "ParapetShrub" if mname == "Mat_PlanterLeaf" else mname.replace("Mat_", "")
             joined.name = f"{self.name}_{short}"
             objects.append(joined)
 
@@ -501,15 +504,9 @@ def build_courtyard_wall():
         b.jar_clay, 16,
     )
     b.cylinder_z(b.dark_clay, b.dark_clay, px, py, 0.27, 0.32, 0.155, 0.16, segs=12)
-    # Lush alpha-cutout 16-bit pixel bush + petite daisies matching town_parapet shrubs!
-    for yw, tl, flp, wid, hgt in [
-        (-12, 8, False, 0.42, 0.38),
-        ( 46, 6, True,  0.40, 0.37),
-        (-62, 6, False, 0.38, 0.36),
-        (105, 8, True,  0.38, 0.36),
-    ]:
-        b.add_shrub_card(px, py, 0.28, wid, hgt, yaw_deg=yw, tilt_deg=tl, flip_u=flp)
-
+    leaf = material("Mat_PlanterLeaf", (.18,.32,.08))
+    for i in range(13):
+        b.add_leaf(leaf,Vector((px,py,.31)),i*2.4,.52+.068*i,.13,.34,.11,.65)
     b.finalize_and_export(
         max_tris=18000,
         target=Vector((0.0, -0.04, 1.08)),
@@ -651,7 +648,7 @@ def build_cottage():
 
     b.box(b.plaster, 0.0, 0.0, 1.52, 4.96, 3.36, 1.98, 0.006)
     def cottage_roof(x, t):
-        return 4.00 - 1.48 * (1.36 * t - 0.36 * t * t) + 0.08 * t * t * (abs(x) / 2.94) ** 6
+        return 4.00 - 1.48 * (1.36 * t - 0.36 * t * t) + 0.30 * t * t * (abs(x) / 3.14) ** 6
 
     for sx in (-2.46, 2.46):
         gable = [(-1.72, 2.46), (1.72, 2.46)]
@@ -691,7 +688,7 @@ def build_cottage():
             b.loft(b.wood, pts)
 
     for side in (-1, 1):
-        b.add_barrel_slope(2.92, 0.0, side, 2.38, rows=6, cols=20, z_fn=cottage_roof, tile_scale=0.94)
+        b.add_barrel_slope(3.14, 0.0, side, 2.38, rows=6, cols=20, z_fn=cottage_roof, tile_scale=0.94)
 
     for i in range(11):
         rx = -2.42 + i * (4.84 / 10.0)
@@ -735,6 +732,14 @@ def build_cottage():
             ring_f.append((a0, b0, b1, a1))
     b.solid(b.iron, ring_v, ring_f, 0.0)
 
+    for sx in (-2.46,2.46):
+        b.box(b.wood,sx,-1.87,2.49,.19,.78,.14)
+        b.box(b.trim,sx,-1.80,2.36,.35,.55,.13)
+        b.cylinder_z(b.wood,b.trim,sx,-2.05,1.68,2.45,.025,.025,8)
+        b.cylinder_z(b.paper,b.trim,sx,-2.05,1.77,2.15,.125,.14,12)
+    b.cylinder_z(b.wood,b.trim,1.97,-2.04,-.09,.53,.24,.29,12)
+    for h in (.09,.40):
+        b.cylinder_z(b.trim,b.trim,1.97,-2.04,h,h+.048,.30,.30,12)
     b.add_window(1.18, -1.72, 1.66, side=-1, w=1.46, h=1.02, cols=9, rows=7)
     b.add_window(1.18,  1.72, 1.66, side=1,  w=1.22, h=0.90, cols=7, rows=6)
 
@@ -758,6 +763,7 @@ def build_cottage():
 
 if __name__ == "__main__":
     build_courtyard_wall()
-    build_woodshed()
+    if "--architecture-only" not in sys.argv:
+        build_woodshed()
     build_cottage()
     print("ALL_ENCLOSURE_PIXEL_ASSETS_BUILT_OK")
