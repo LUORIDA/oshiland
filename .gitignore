@@ -18,6 +18,7 @@ Thumbs.db
 # Local agent machine config / session memory
 .capybala/
 .workbuddy/
+.codex/
 
 # Root-level verification screenshots & performance logs
 /*.png
