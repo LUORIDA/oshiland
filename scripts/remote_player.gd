@@ -22,14 +22,24 @@ static func _app() -> Script:
 
 var peer_id: int = 0
 var dao_name: String = "同门道友"
-var character_id: String = "hero_ws"
+var character_id: String = "hero_yj"
 var orb_color_hex: String = "#66e6ff"
 var is_orb_character: bool = false
+var has_normal_maps: bool = false
+var _mortal_frames: SpriteFrames
+var _mortal_normals: Dictionary = {}
+var _pack_size: Vector2
+var _pack_center: Vector3
 var _local_idle: Array[Texture2D] = []
+var _local_idle_n: Array[Texture2D] = []
 var _local_walk: Array = []
+var _local_walk_n: Array = []
 var _local_cmd: Array[Texture2D] = []
+var _local_cmd_n: Array[Texture2D] = []
 var _local_atk: Array = []
+var _local_atk_n: Array = []
 var _local_jump: Array = []
+var _local_jump_n: Array = []
 var cast_elapsed: float = 0.0
 
 # Network target state (smoothly interpolated at 60~165Hz)
@@ -45,6 +55,7 @@ var hero_yaw: float = deg_to_rad(132.0)
 var anim_timer: float = 0.0
 var cast_anim_timer: float = 0.0
 var last_tex_key: String = ""
+var _stair_foot_lift: float = 0.0
 
 var hero_quad: MeshInstance3D
 var hero_shadow_caster: MeshInstance3D
@@ -98,10 +109,10 @@ static func _ensure_shared_assets() -> void:
 	_cached_hero_shader = load("res://shaders/hd2d_pixel_hero.gdshader")
 	_cached_contact_shader = load("res://shaders/contact_shadow.gdshader")
 
-func setup(p_id: int, p_name: String, start_pos: Vector3, start_yaw: float, p_char_id: String = "hero_ws", p_orb_hex: String = "#66e6ff") -> void:
+func setup(p_id: int, p_name: String, start_pos: Vector3, start_yaw: float, p_char_id: String = "hero_yj", p_orb_hex: String = "#66e6ff") -> void:
 	peer_id = p_id
 	dao_name = p_name if p_name.strip_edges() != "" else ("道友#%d" % (p_id % 1000))
-	character_id = p_char_id if p_char_id.strip_edges() != "" else "hero_ws"
+	character_id = p_char_id if p_char_id.strip_edges() != "" else "hero_yj"
 	orb_color_hex = p_orb_hex if p_orb_hex.strip_edges() != "" else "#66e6ff"
 	target_pos = start_pos
 	target_yaw = start_yaw
@@ -118,10 +129,12 @@ func _ready() -> void:
 	_update_sprite(true)
 
 func set_character_appearance(cid: String, orb_hex: String = "#66e6ff") -> void:
-	character_id = cid if cid.strip_edges() != "" else "hero_ws"
+	character_id = cid if cid.strip_edges() != "" else "hero_yj"
 	orb_color_hex = orb_hex if orb_hex.strip_edges() != "" else "#66e6ff"
 	var app := _app()
 	var pack: Dictionary = app.load_sprite_pack(character_id)
+	_mortal_frames = pack.get("frames")
+	_mortal_normals = pack.get("normals", {})
 	is_orb_character = bool(pack.get("is_orb", false))
 	var tint: Color = app.parse_hex_color(orb_color_hex)
 
@@ -139,11 +152,25 @@ func set_character_appearance(cid: String, orb_hex: String = "#66e6ff") -> void:
 			name_label.modulate = tint.lerp(Color(1.0, 0.98, 0.92), 0.55)
 	else:
 		spirit_orb_visual.visible = false
+		has_normal_maps = bool(pack.get("has_normals", false))
 		_local_idle = pack["idle"]
+		_local_idle_n = pack.get("idle_normal", [])
 		_local_walk = pack["walk"]
+		_local_walk_n = pack.get("walk_normal", [])
 		_local_cmd = pack["cmd"]
+		_local_cmd_n = pack.get("cmd_normal", [])
 		_local_atk = pack.get("atk", [])
+		_local_atk_n = pack.get("atk_normal", [])
 		_local_jump = pack.get("jump", [])
+		_local_jump_n = pack.get("jump_normal", [])
+		if hero_quad != null and hero_quad.mesh is QuadMesh:
+			var qm := hero_quad.mesh as QuadMesh
+			qm.size = pack.get("quad_size", Vector2(1.88, 1.88))
+			qm.center_offset = Vector3(0.0, float(pack.get("quad_center_y", 0.80)), 0.0)
+			_pack_size = qm.size
+			_pack_center = qm.center_offset
+		if hero_mat != null:
+			hero_mat.set_shader_parameter("use_normal_map", has_normal_maps)
 		if hero_quad: hero_quad.visible = true
 		if hero_shadow_caster: hero_shadow_caster.visible = true
 		if name_label:
@@ -210,12 +237,15 @@ func _build_hero_visual() -> void:
 	var qm := QuadMesh.new()
 	qm.size = Vector2(1.88, 1.88)
 	qm.center_offset = Vector3(0.0, 0.80, 0.0)
+	qm.subdivide_depth = 24
 
 	hero_quad = MeshInstance3D.new()
 	hero_quad.mesh = qm
+	hero_quad.extra_cull_margin = 0.5
 	hero_quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	hero_mat = ShaderMaterial.new()
 	hero_mat.shader = _cached_hero_shader
+	hero_mat.set_shader_parameter("foot_depth_scale", 1.0)
 	# Clean readable celadon garment nuance matching local hero clarity
 	hero_mat.set_shader_parameter("mood_tint", Color(1.01, 1.05, 1.07, 1.0))
 	if _cached_idle.size() == 8 and _cached_idle[3] != null:
@@ -225,14 +255,16 @@ func _build_hero_visual() -> void:
 
 	hero_shadow_caster = MeshInstance3D.new()
 	hero_shadow_caster.mesh = qm
+	hero_shadow_caster.extra_cull_margin = 0.5
 	hero_shadow_caster.material_override = hero_mat
 	hero_shadow_caster.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	hero_shadow_caster.set_instance_shader_parameter("is_shadow_proxy", 1.0)
 	add_child(hero_shadow_caster)
 
 	contact_shadow = MeshInstance3D.new()
 	contact_shadow.top_level = true
 	var cplane := PlaneMesh.new()
-	cplane.size = Vector2(0.74, 0.66)
+	cplane.size = Vector2(0.58, 0.44)
 	contact_shadow.mesh = cplane
 	contact_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	contact_shadow_mat = ShaderMaterial.new()
@@ -414,6 +446,14 @@ func _process(delta: float) -> void:
 		hero_mat.set_shader_parameter("wind_amount", 0.003)
 		hero_mat.set_shader_parameter("wind_speed", 2.0)
 		contact_shadow.visible = true
+	var target_lift := 0.0
+	if not is_flying and is_on_floor_net:
+		var hspd := Vector2(velocity_est.x, velocity_est.z).length()
+		if hspd > 0.35:
+			target_lift = smoothstep(0.14, 0.55, absf(velocity_est.y) / hspd) * 0.08
+	_stair_foot_lift = lerpf(_stair_foot_lift, target_lift, minf(1.0, delta * 12.0))
+	hero_mat.set_shader_parameter("foot_depth_scale", 0.0 if is_flying else 1.0)
+	hero_mat.set_shader_parameter("stair_foot_lift", _stair_foot_lift)
 	hero_mat.set_shader_parameter("hover_bob", hover)
 
 	if name_label != null:
@@ -469,9 +509,11 @@ func _update_sprite(force: bool) -> void:
 		light_ray_dir = (-sun.global_transform.basis.z).normalized()
 	var to_sun_hz := Vector3(-light_ray_dir.x, 0.0, -light_ray_dir.z)
 	if to_sun_hz.length_squared() > 0.0001:
+		var ray_hz_len := Vector2(light_ray_dir.x, light_ray_dir.z).length()
 		to_sun_hz = to_sun_hz.normalized()
 		hero_shadow_caster.global_rotation = Vector3(0.0, atan2(to_sun_hz.x, to_sun_hz.z), 0.0)
-		hero_shadow_caster.global_position = global_position + light_ray_dir * 0.36
+		hero_shadow_caster.global_position = global_position + Vector3(0.0, 0.025, 0.0)
+		hero_mat.set_shader_parameter("shadow_ray_yz", Vector2(-ray_hz_len, light_ray_dir.y))
 		if contact_shadow != null and contact_shadow.visible:
 			var shadow_hz := -to_sun_hz
 			var ground_y := global_position.y
@@ -485,11 +527,11 @@ func _update_sprite(force: bool) -> void:
 				if not hit.is_empty():
 					ground_y = hit.position.y
 					air_h = maxf(0.0, global_position.y - ground_y)
-			contact_shadow.global_position = Vector3(global_position.x, ground_y + 0.025, global_position.z) + shadow_hz * 0.14
+			contact_shadow.global_position = Vector3(global_position.x, ground_y + 0.006, global_position.z) + shadow_hz * (0.025 if _mortal_frames != null else 0.14)
 			contact_shadow.global_rotation = Vector3(0.0, atan2(shadow_hz.x, shadow_hz.z), 0.0)
 			var air_t := clampf(air_h / 3.2, 0.0, 1.0)
 			contact_shadow.scale = Vector3.ONE * lerpf(1.0, 0.58, air_t)
-			contact_shadow_mat.set_shader_parameter("shadow_opacity", lerpf(0.45, 0.16, air_t))
+			contact_shadow_mat.set_shader_parameter("shadow_opacity", lerpf(0.32, 0.12, air_t))
 
 	var dir_idx := 3
 	if cam != null:
@@ -507,9 +549,11 @@ func _update_sprite(force: bool) -> void:
 	var cmd_src: Array = _local_cmd if _local_cmd.size() == 8 else _cached_cmd
 	var state_tag := "idle"
 	var tex: Texture2D = idle_src[dir_idx]
+	var ntex: Texture2D = _local_idle_n[dir_idx] if (has_normal_maps and _local_idle_n.size() == 8) else null
 	if is_flying:
 		state_tag = "cmd"
 		tex = cmd_src[dir_idx]
+		ntex = _local_cmd_n[dir_idx] if (has_normal_maps and _local_cmd_n.size() == 8) else ntex
 	elif cast_anim_timer > 0.0 and _local_atk.size() == 8:
 		var af := 0
 		if cast_elapsed >= 0.24: af = 3
@@ -517,24 +561,66 @@ func _update_sprite(force: bool) -> void:
 		elif cast_elapsed >= 0.06: af = 1
 		state_tag = "atk_%d" % af
 		tex = _local_atk[dir_idx][af]
+		ntex = _local_atk_n[dir_idx][af] if (has_normal_maps and _local_atk_n.size() == 8) else ntex
 	elif cast_anim_timer > 0.0:
 		state_tag = "cmd"
 		tex = cmd_src[dir_idx]
+		ntex = _local_cmd_n[dir_idx] if (has_normal_maps and _local_cmd_n.size() == 8) else ntex
+	elif _mortal_frames != null:
+		# 落地后的缓冲帧也要先于地面步态显示。
+		var clip := "idle"
+		var frame := int(anim_timer * 8.0) % 16
+		if walk_frame_idx >= 16:
+			clip = "run_jump" if walk_frame_idx >= 32 else "jump"
+			frame = walk_frame_idx % 16
+		elif not is_on_floor_net:
+			# 旧服务端不转发跳跃帧时，根据升降速度选取空中姿势。
+			clip = "jump"
+			frame = clampi(roundi(8.0 - 4.0 * velocity_est.y / 9.2), 4, 12)
+		elif is_walking and walk_frame_idx >= 0:
+			clip = "run" if Vector2(velocity_est.x, velocity_est.z).length() > 2.4 else "walk"
+			frame = walk_frame_idx % 16
+		var anim := StringName("%s_d%d" % [clip, dir_idx])
+		state_tag = "%s_%d" % [clip, frame]
+		tex = _mortal_frames.get_frame_texture(anim, frame)
+		ntex = _mortal_normals.get(anim)
 	elif not is_on_floor_net and _local_jump.size() == 8:
 		var jf := 0 if velocity_est.y >= -0.6 else 1
 		state_tag = "jump_%d" % jf
 		tex = _local_jump[dir_idx][jf]
+		ntex = _local_jump_n[dir_idx][jf] if (has_normal_maps and _local_jump_n.size() == 8) else ntex
 	elif walk_frame_idx >= 0 and walk_src.size() == 8 and (walk_src[dir_idx] as Array).size() > 0:
 		var wf_arr: Array = walk_src[dir_idx]
 		var wf_i: int = walk_frame_idx % wf_arr.size()
 		state_tag = "walk_%d" % wf_i
 		tex = wf_arr[wf_i]
+		if has_normal_maps and _local_walk_n.size() == 8:
+			var wn_arr: Array = _local_walk_n[dir_idx]
+			if wn_arr.size() > wf_i:
+				ntex = wn_arr[wf_i]
 
 	var key := "%s_%d" % [state_tag, dir_idx]
 	if force or key != last_tex_key:
 		last_tex_key = key
 		if tex != null:
+			var region := Vector4(0, 0, 1, 1)
+			var quad := hero_quad.mesh as QuadMesh
+			if tex is AtlasTexture:
+				var tile := tex as AtlasTexture
+				tex = tile.atlas
+				var start := tile.region.position / tex.get_size()
+				var span := tile.region.size / tex.get_size()
+				region = Vector4(start.x, start.y, span.x, span.y)
+				quad.size = tile.region.size * (1.48 / 131.0)
+				quad.center_offset = Vector3.UP * ((144.5 - tile.region.size.y * 0.5) * 1.48 / 131.0)
+			else:
+				quad.size = _pack_size
+				quad.center_offset = _pack_center
+			hero_mat.set_shader_parameter("sprite_region", region)
 			hero_mat.set_shader_parameter("sprite_tex", tex)
+			hero_mat.set_shader_parameter("use_normal_map", ntex != null)
+			if ntex != null:
+				hero_mat.set_shader_parameter("normal_tex", ntex)
 
 func _eval_sword_arc(t: float, home: Vector3, live_origin: Vector3) -> Vector3:
 	var u := pow(clampf(t, 0.0, 1.0), 0.78)

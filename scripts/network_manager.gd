@@ -17,8 +17,8 @@ const SERVER_AUTOSAVE_INTERVAL := 10.0
 const CLIENT_AUTOSAVE_INTERVAL := 5.0
 const CHAT_HISTORY_LIMIT := 30
 const CHAT_COOLDOWN_SEC := 0.35
-const DEFAULT_SPAWN_POS := Vector3(4.2, 0.02, 0.2)
-const DEFAULT_SPAWN_YAW := deg_to_rad(132.0)
+const DEFAULT_SPAWN_POS := Vector3(-12.20, 5.45, -9.80)
+const DEFAULT_SPAWN_YAW := deg_to_rad(28.0)
 const CONFIG_PATH := "user://multiplayer.cfg"
 const DEFAULT_SERVER_ACCOUNTS_DIR := "/opt/xianxia-server/data/accounts"
 const DEFAULT_SERVER_CHAT_FILE := "/opt/xianxia-server/data/chat_history.json"
@@ -28,6 +28,7 @@ enum NetRole { OFFLINE, DEDICATED_SERVER, LISTEN_SERVER, CLIENT }
 var role: NetRole = NetRole.OFFLINE
 var is_headless_bot: bool = false
 var persistence_enabled: bool = true
+var in_instanced_arena: bool = false
 var auto_reconnect: bool = false
 var is_authenticated: bool = false
 
@@ -48,7 +49,7 @@ var saved_username: String = ""
 var saved_session_token: String = ""
 var local_username: String = ""
 var local_dao_name: String = "欧世剑客"
-var local_character_id: String = "hero_ws"
+var local_character_id: String = "hero_yj"
 var local_orb_color: String = "#66e6ff"
 var local_role_tag: String = "player"
 var local_profile_meta: Dictionary = {}
@@ -207,8 +208,13 @@ func _connect_for_auth(host: String, port: int, username: String, password: Stri
 	print("[CLIENT] Connecting to %s:%d as account '%s'..." % [clean_host, port, _pending_login_user])
 	return OK
 
+func set_instanced_arena(active: bool) -> void:
+	in_instanced_arena = active
+	if remote_container != null and is_instance_valid(remote_container):
+		remote_container.visible = not active
+
 func logout_to_login_screen() -> void:
-	if is_authenticated and local_player != null:
+	if is_authenticated and local_player != null and not in_instanced_arena:
 		save_local_player_state()
 		if role == NetRole.CLIENT and multiplayer.multiplayer_peer != null and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
 			var st := _capture_local_state_dict()
@@ -225,7 +231,7 @@ func logout_to_login_screen() -> void:
 func shutdown_network(disable_auto_reconnect: bool = true) -> void:
 	if _is_server():
 		_save_all_online_profiles()
-	elif is_authenticated and persistence_enabled and not is_headless_bot and local_player != null:
+	elif is_authenticated and persistence_enabled and not is_headless_bot and not in_instanced_arena and local_player != null:
 		save_local_player_state()
 		if role == NetRole.CLIENT and multiplayer.multiplayer_peer != null and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
 			var st := _capture_local_state_dict()
@@ -250,14 +256,14 @@ func shutdown_network(disable_auto_reconnect: bool = true) -> void:
 func _exit_tree() -> void:
 	if _is_server():
 		_save_all_online_profiles()
-	elif is_authenticated and persistence_enabled and not is_headless_bot and local_player != null:
+	elif is_authenticated and persistence_enabled and not is_headless_bot and not in_instanced_arena and local_player != null:
 		save_local_player_state()
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		if _is_server():
 			_save_all_online_profiles()
-		elif is_authenticated and persistence_enabled and not is_headless_bot and local_player != null:
+		elif is_authenticated and persistence_enabled and not is_headless_bot and not in_instanced_arena and local_player != null:
 			save_local_player_state()
 			if role == NetRole.CLIENT and multiplayer.multiplayer_peer != null and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
 				var st := _capture_local_state_dict()
@@ -309,7 +315,7 @@ func _physics_process(delta: float) -> void:
 	if role == NetRole.DEDICATED_SERVER:
 		return
 
-	if is_authenticated and persistence_enabled and not is_headless_bot and local_player != null:
+	if is_authenticated and persistence_enabled and not is_headless_bot and not in_instanced_arena and local_player != null:
 		_client_save_accum += delta
 		if _client_save_accum >= CLIENT_AUTOSAVE_INTERVAL:
 			_client_save_accum = 0.0
@@ -324,7 +330,7 @@ func _physics_process(delta: float) -> void:
 				_connect_for_auth(saved_host, saved_port, saved_username, "", saved_session_token, true)
 		return
 
-	if not is_authenticated or multiplayer.multiplayer_peer == null:
+	if not is_authenticated or multiplayer.multiplayer_peer == null or in_instanced_arena:
 		return
 	if multiplayer.multiplayer_peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
 		return
@@ -356,13 +362,17 @@ func _capture_local_state_dict() -> Dictionary:
 		"yaw": local_player.hero_yaw,
 		"flying": local_player.is_flying,
 		"on_floor": local_player.is_on_floor(),
-		"wframe": local_player.walk_frame_idx,
+		"wframe": local_player.network_walk_frame(),
 		"walking": (not local_player.is_flying and local_player.is_on_floor() and hspeed > 0.35),
 	}
 
 # =========================================================================
 # CONNECTION LIFECYCLE CALLBACKS
 # =========================================================================
+# 仅为显示选择基础外观，账号存档仍保留原 character_id。
+func _visual_id(username: String, cid: String) -> String:
+	return "oshi_base_v1" if username == "oshi" else cid
+
 func _on_peer_connected(id: int) -> void:
 	if _is_server():
 		print("[SERVER] Peer %d socket connected (awaiting login)..." % id)
@@ -560,7 +570,8 @@ func _complete_server_login(sender: int, acct: Dictionary) -> void:
 		if existing_id == sender:
 			continue
 		var ex: Dictionary = server_peers[existing_id]
-		_rpc_sc_peer_joined.rpc_id(sender, existing_id, ex["name"], ex["pos"], ex["yaw"], ex["flying"], ex["character_id"], ex["orb_color"])
+		var visual := _visual_id(ex["username"], ex["character_id"])
+		_rpc_sc_peer_joined.rpc_id(sender, existing_id, ex["name"], ex["pos"], ex["yaw"], ex["flying"], visual, ex["orb_color"])
 
 	# 3. Register joiner, persist session token, and announce to everyone else!
 	server_peers[sender] = entry
@@ -569,7 +580,7 @@ func _complete_server_login(sender: int, acct: Dictionary) -> void:
 		if other_id == sender:
 			continue
 		if other_id != 1:
-			_rpc_sc_peer_joined.rpc_id(other_id, sender, display_name, pos, yaw, flying, char_id, orb_col)
+			_rpc_sc_peer_joined.rpc_id(other_id, sender, display_name, pos, yaw, flying, _visual_id(uname, char_id), orb_col)
 
 	_broadcast_system_chat("· %s 踏剑而来 ·" % display_name)
 	print("[SERVER] Account '%s' (%s | char=%s) logged in peer=%d at %s | online=%d" % [uname, display_name, char_id, sender, str(pos), server_peers.size()])
@@ -589,7 +600,8 @@ func _rpc_cs_state(pos: Vector3, yaw: float, flying: bool, on_floor: bool, wfram
 	st["yaw"] = yaw
 	st["flying"] = flying
 	st["on_floor"] = on_floor
-	st["wframe"] = clampi(wframe, -1, 5)
+	# oshi 在原有步态帧之后附带两组跳跃帧，保持 RPC 参数不变。
+	st["wframe"] = clampi(wframe, -1, 47 if st["username"] == "oshi" else 5)
 	st["walking"] = walking
 
 	for other_id in server_peers.keys():
@@ -707,7 +719,10 @@ func _rpc_cs_update_profile(new_dao_name: String, new_password: String) -> void:
 
 	for pid in server_peers.keys():
 		if pid != 1:
-			_rpc_sc_peer_profile_updated.rpc_id(pid, sender, clean_name, str(st["character_id"]), str(st["orb_color"]))
+			var cid := str(st["character_id"])
+			if pid != sender:
+				cid = _visual_id(st["username"], cid)
+			_rpc_sc_peer_profile_updated.rpc_id(pid, sender, clean_name, cid, str(st["orb_color"]))
 	var notice := "资料已保存"
 	if changed_name and changed_pass:
 		notice = "道号与密码均已更新"
@@ -760,7 +775,7 @@ func _rpc_sc_auth_ok(info: Dictionary) -> void:
 
 	_set_login_visible(false)
 	if local_player != null:
-		local_player.set_character_appearance(local_character_id, local_orb_color)
+		local_player.set_character_appearance(_visual_id(local_username, local_character_id), local_orb_color)
 		if bool(info.get("restored", false)):
 			local_player.apply_saved_transform(pos, yaw, flying)
 		save_local_player_state()
@@ -867,7 +882,7 @@ func _rpc_sc_peer_profile_updated(peer_id: int, new_name: String, char_id: Strin
 		local_character_id = char_id
 		local_orb_color = orb_col
 		if local_player != null:
-			local_player.set_character_appearance(char_id, orb_col)
+			local_player.set_character_appearance(_visual_id(local_username, char_id), orb_col)
 		_update_tab_account_info()
 	elif remote_players.has(peer_id) and is_instance_valid(remote_players[peer_id]):
 		var rp := remote_players[peer_id] as RemoteCultivator
@@ -1332,6 +1347,9 @@ func _build_tab_panel() -> void:
 	var home_btn := Button.new()
 	home_btn.text = "回峰顶"
 	home_btn.pressed.connect(func():
+		var sr := get_tree().current_scene
+		if sr != null and sr.has_method("is_in_martial_hall") and bool(sr.is_in_martial_hall()) and sr.has_method("exit_martial_hall"):
+			sr.exit_martial_hall()
 		if local_player != null:
 			local_player.apply_saved_transform(DEFAULT_SPAWN_POS, DEFAULT_SPAWN_YAW, false)
 			save_local_player_state()
@@ -1357,7 +1375,8 @@ func _build_tab_panel() -> void:
 func _update_tab_account_info() -> void:
 	if _tab_acct_label == null:
 		return
-	var form_txt := "灵体光球（待定制）" if local_character_id == "spirit_orb" else ("定制角色:" + local_character_id)
+	var visual := _visual_id(local_username, local_character_id)
+	var form_txt := "灵体光球（待定制）" if visual == "spirit_orb" else ("定制角色:" + visual)
 	_tab_acct_label.text = "账号：%s · 形象：%s" % [local_username if local_username != "" else "离线", form_txt]
 	if _name_edit != null:
 		_name_edit.text = local_dao_name
@@ -1417,16 +1436,16 @@ func apply_local_save_to_player(player_node: CultivatorPlayer) -> bool:
 	if pos.y < -12.0:
 		flying = true
 		pos.y = maxf(pos.y, -4.0)
-	var cid := str(d.get("character_id", "hero_ws"))
+	var cid := str(d.get("character_id", "hero_yj"))
 	var ocol := str(d.get("orb_color", "#66e6ff"))
-	player_node.set_character_appearance(cid, ocol)
+	player_node.set_character_appearance(_visual_id(saved_username, cid), ocol)
 	player_node.apply_saved_transform(pos, yaw, flying)
 	_last_local_saved_pos = pos
 	_last_local_saved_flying = flying
 	return true
 
 func save_local_player_state() -> void:
-	if not persistence_enabled or is_headless_bot or local_player == null:
+	if not persistence_enabled or is_headless_bot or in_instanced_arena or local_player == null:
 		return
 	var u := local_username if local_username != "" else saved_username
 	if u == "":

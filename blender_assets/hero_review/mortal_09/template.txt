@@ -1,0 +1,43 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>青岚镇 · 凡人动作</title>
+<style>
+*{box-sizing:border-box}body{background:#1a292c;color:#fcf3db;max-width:1200px;padding:4vw;margin:auto;font:16px system-ui}h1{font:600 30px serif;letter-spacing:.12em;margin:.5em 0 1em}small{color:#e0b679;letter-spacing:.12em}main{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}article{background:#e8dec5;color:#222c31;text-align:center;border-radius:6px;padding:10px 0 0}canvas{width:100%;image-rendering:pixelated;display:block}nav{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:1.4em 0}button,select{cursor:pointer;color:inherit;background:#2a4145;padding:.6em .88em;border:1px solid #517072;border-radius:5px;font:inherit}button.on,button:hover{background:#edc58a;color:#312723}input{accent-color:#edc58a;flex:1;min-width:100px}p{color:#c3d0c9;font-size:14px}@media(max-width:760px){main{grid-template-columns:1fr 1fr}button{font-size:14px}}
+.compare{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:1em auto;max-width:960px}.compare figure{margin:0;overflow:hidden;text-align:center;font-size:14px}.compare div{position:relative;aspect-ratio:1/2;overflow:hidden;background:#efe1cb;margin-top:.6em}.compare img{position:absolute;max-width:none}.reference{width:251.7%;top:8.45%}.crop{width:312.5%;top:0;image-rendering:pixelated}summary{cursor:pointer;color:#edc58a}@media(max-width:640px){.compare{grid-template-columns:1fr 1fr}}
+</style>
+<small>青岚镇　/　角色动作　09</small><h1>凡人少年 · 粗布短衫</h1>
+<nav id="dirs"></nav><main></main>
+<nav><button id="play">暂停</button><button id="prev">上一帧</button><input type="range" min="0" max="15" value="0"><button id="next">下一帧</button><select id="speed"><option value=".25">¼ 速</option><option value=".5">½ 速</option><option value="1" selected>原速</option></select></nav>
+<p>暂停后四组动作按同一帧号对照。方向键切换朝向，空格键暂停或继续。跳跃高度仅用于演示，精灵帧保留原地姿势。</p>
+<details open><summary>平视原画与俯视第九版 · 比例对照</summary>
+<section class="compare">
+<figure>原画 · 正面<div><img class="reference" alt="原画正面" style="left:-2.9%" src="../mortal_05/concept.png"></div></figure>
+<figure>第九版 · 正面<div><img class="crop" alt="角色正面" style="left:-2.08%" src="study.png"></div></figure>
+<figure>原画 · 侧面<div><img class="reference" alt="原画侧面" style="left:-151.6%" src="../mortal_05/concept.png"></div></figure>
+<figure>第九版 · 侧面<div><img class="crop" alt="角色侧面" style="left:-210.42%" src="study.png"></div></figure>
+</section></details>
+<script>
+const pictures=SPRITES.map(src=>{let img=new Image;img.src=src;return img}),lift=LIFT
+let d=0,time=0,then=performance.now(),playing=true,still=0,offset=0
+const range=document.querySelector('input')
+const panels=['待机','行走','奔跑','跳跃'].map(title=>{let el=document.createElement('article');el.innerHTML=title+'　<span></span><canvas width="336" height="408"></canvas>';document.querySelector('main').append(el);return el})
+function choose(i){d=(i+8)%8;[...dirs.children].forEach((b,j)=>b.className=j===d?'on':'')}
+;['正面','右前','右侧','右后','背面','左后','左侧','左前'].forEach((label,i)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>choose(i);dirs.append(b)})
+choose(d)
+function stop(f){playing=false;still=(f+16)%16;range.value=still;play.textContent='继续'}
+play.onclick=()=>{if(playing)stop(+range.value);else{time=0;offset=still;playing=true;play.textContent='暂停'}}
+prev.onclick=()=>stop(+range.value-1);next.onclick=()=>stop(+range.value+1);range.oninput=()=>stop(+range.value)
+document.onkeydown=e=>{if(e.code==='Space'){e.preventDefault();play.click()}if(e.key==='ArrowLeft')choose(d-1);if(e.key==='ArrowRight')choose(d+1)}
+function draw(now){
+ if(playing)time+=(now-then)*.001*Number(speed.value)
+ then=now
+ panels.forEach((el,j)=>{
+ let f=playing?(offset+Math.floor(time*[8,20,25,24/1.125][j]))%(j===3?23:16):still
+ f=Math.min(15,f);if(!j)range.value=f
+ let ctx=el.querySelector('canvas').getContext('2d'),h=j===3?lift[f]:0
+ el.querySelector('span').textContent=String(f+1).padStart(2,'0')+'/16'
+ ctx.setTransform(3,0,0,3,0,0);ctx.clearRect(0,0,112,136);ctx.fillStyle='#d7c8ab';ctx.fillRect(0,113,112,23);ctx.fillStyle='#ae9d82';ctx.beginPath();ctx.ellipse(56,122,18-h*.16,3,0,0,Math.PI*2);ctx.fill()
+ ctx.drawImage(pictures[j*8+d],f%4*160,Math.floor(f/4)*160,160,160,8,35-h,96,96)
+ });requestAnimationFrame(draw)
+}
+requestAnimationFrame(draw)
+</script></html>
+

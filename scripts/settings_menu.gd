@@ -2,7 +2,8 @@ extends CanvasLayer
 
 const FILE := "user://display_controls.cfg"
 const SIZES := [Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080), Vector2i(2560, 1440)]
-const DEFAULTS := {"fullscreen": false, "size": 1, "vsync": true, "dof": true, "speed": 100, "invert": false}
+const DEFAULTS := {"fullscreen": false, "size": 1, "vsync": true, "dof": true, "weather": 0, "speed": 100, "invert": false}
+const WEATHER_LABELS := ["晴朗（默认）", "烟雨", "飞雪", "自动流转"]
 const GOLD := Color("#e7c68b")
 const PAPER := Color("#ede9d9")
 const JADE := Color("#a2d8c9")
@@ -13,9 +14,11 @@ var mode := OptionButton.new()
 var resolution := OptionButton.new()
 var vsync := Button.new()
 var dof := Button.new()
+var weather := OptionButton.new()
 var sensitivity := HSlider.new()
 var percent: Label
 var invert := Button.new()
+var hall_btn := Button.new()
 var status: Label
 
 func setup(hero: CultivatorPlayer) -> void:
@@ -31,13 +34,24 @@ func setup(hero: CultivatorPlayer) -> void:
 			if typeof(value) == typeof(DEFAULTS[key]):
 				saved[key] = value
 		saved["size"] = clampi(saved["size"], 0, SIZES.size() - 1)
+		saved["weather"] = clampi(saved["weather"], 0, WEATHER_LABELS.size() - 1)
 		saved.speed = clampi(saved.speed, 25, 200)
 		_apply()
 	visibility_changed.connect(_on_visibility)
 
 func _on_visibility() -> void:
 	if visible:
-		_fill(saved)
+		var live := saved.duplicate()
+		var scene_root := get_tree().current_scene
+		if scene_root != null:
+			var ws = scene_root.get("weather_system")
+			if ws != null:
+				live["weather"] = clampi(int(ws.get("mode")), 0, WEATHER_LABELS.size() - 1)
+			if scene_root.has_method("is_in_martial_hall"):
+				var in_hall := bool(scene_root.is_in_martial_hall())
+				hall_btn.visible = in_hall
+				hall_btn.text = "离开演武堂（返回青岚）"
+		_fill(live)
 		mode.grab_focus()
 
 func _fill(values: Dictionary) -> void:
@@ -46,6 +60,7 @@ func _fill(values: Dictionary) -> void:
 	resolution.disabled = values.fullscreen
 	vsync.button_pressed = values.vsync
 	dof.button_pressed = values.dof
+	weather.select(clampi(int(values.get("weather", 0)), 0, WEATHER_LABELS.size() - 1))
 	invert.button_pressed = values.invert
 	sensitivity.value = values.speed
 	percent.text = "%d%%" % values.speed
@@ -53,7 +68,7 @@ func _fill(values: Dictionary) -> void:
 
 func _save() -> void:
 	var values := {"fullscreen": mode.selected == 1, "size": resolution.selected,
-		"vsync": vsync.button_pressed, "dof": dof.button_pressed,
+		"vsync": vsync.button_pressed, "dof": dof.button_pressed, "weather": weather.selected,
 		"speed": int(sensitivity.value), "invert": invert.button_pressed}
 	var cfg := ConfigFile.new()
 	for key in values:
@@ -81,6 +96,11 @@ func _apply() -> void:
 	player.cam_attributes.dof_blur_near_enabled = saved.dof
 	player.look_sensitivity = float(saved.speed) / 100.0
 	player.invert_look_y = saved.invert
+	var scene_root := get_tree().current_scene
+	if scene_root != null:
+		var ws = scene_root.get("weather_system")
+		if ws != null and ws.has_method("set_mode"):
+			ws.set_mode(int(saved.get("weather", 0)), false)
 
 func _box(bg: Color, edge: Color, radius: int = 5) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
@@ -176,6 +196,9 @@ func _build() -> void:
 	_row(body, "窗口分辨率", resolution)
 	_row(body, "垂直同步", vsync)
 	_row(body, "景深虚化", dof)
+	for label_txt in WEATHER_LABELS:
+		weather.add_item(label_txt)
+	_row(body, "天时气候（V键切换）", weather)
 	_section(body, "镜头")
 	var slider_row := HBoxContainer.new()
 	_row(body, "右键旋转灵敏度", slider_row)
@@ -190,6 +213,16 @@ func _build() -> void:
 	percent.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	sensitivity.value_changed.connect(func(value: float): percent.text = "%d%%" % int(value))
 	_row(body, "反转上下视角", invert)
+	hall_btn.text = "离开演武堂（返回青岚）"
+	hall_btn.visible = false
+	_button(hall_btn, false)
+	hall_btn.pressed.connect(func():
+		hide()
+		var sr := get_tree().current_scene
+		if sr != null and sr.has_method("exit_martial_hall"):
+			sr.exit_martial_hall()
+	)
+	body.add_child(hall_btn)
 	var gap := Control.new()
 	gap.custom_minimum_size.y = 4
 	body.add_child(gap)

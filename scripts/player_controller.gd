@@ -38,6 +38,7 @@ const FLIGHT_FOV := 32.5
 var cam_yaw := GROUND_LOCKED_YAW
 var cam_pitch := GROUND_LOCKED_PITCH
 var cam_dist := 19.2
+var _cam_base_local_pos := Vector3.ZERO
 var ground_cam_dist := 19.2
 var flight_cam_dist := 28.5
 var ground_peek_yaw := 0.0
@@ -51,6 +52,20 @@ var hero_yaw := deg_to_rad(132.0)
 var current_dir_idx := -1
 var last_tex_key := ""
 
+# 凡人动作按实际移动距离推进，本机和联机共用帧号。
+var _mortal_frames: SpriteFrames
+var _mortal_normals: Dictionary = {}
+var _mortal_phase := 0.0
+var _mortal_next_start := 0.0
+var _mortal_running := false
+var _mortal_jump := -1
+var _running_jump := false
+var _landing_time := 0.0
+var _using_mortal_size := false
+var _base_size: Vector2
+var _base_center: Vector3
+var _stair_foot_lift := 0.0
+
 var hero_quad: MeshInstance3D
 var hero_xray_quad: MeshInstance3D
 var hero_shadow_caster: MeshInstance3D
@@ -59,9 +74,10 @@ var hero_xray_mat: ShaderMaterial
 var spirit_orb_visual: Node3D
 var chat_bubble_label: Label3D
 var chat_bubble_timer := 0.0
-var character_id: String = "hero_ws"
+var character_id: String = "oshi_base_v1"
 var orb_color_hex: String = "#66e6ff"
 var is_orb_character := false
+var has_normal_maps := false
 var _appearance_script: Script = null
 var key_sun_light: DirectionalLight3D
 
@@ -74,13 +90,19 @@ var contact_shadow_mat: ShaderMaterial
 var camera_pivot: Node3D
 var camera: Camera3D
 var cam_attributes: CameraAttributesPractical
+var _focus_depth := 0.0
 
-# 8 directions x (1 idle + 6 alternating walk + 4 sword-seal attack + 2 jump + 1 flight cmd) = 112 dot-art sprites!
+# 8 directions x (1 idle + 8/16 walk + 4 sword-seal attack + 2 jump + 1 flight cmd) + optional 2D tangent-space normal maps!
 var idle_frames: Array[Texture2D] = []
-var walk_frames: Array = [] # [dir 0..7][frame 0..5]
+var idle_normal_frames: Array[Texture2D] = []
+var walk_frames: Array = [] # [dir 0..7][frame]
+var walk_normal_frames: Array = []
 var cmd_frames: Array[Texture2D] = []
+var cmd_normal_frames: Array[Texture2D] = []
 var atk_frames: Array = []  # [dir 0..7][frame 0..3]
+var atk_normal_frames: Array = []
 var jump_frames: Array = [] # [dir 0..7][frame 0..1]
+var jump_normal_frames: Array = []
 
 # =========================================================================
 # INDEPENDENT AUTONOMOUS HOVERING JADE SPIRIT SWORD (护体悬空飞剑)
@@ -113,24 +135,208 @@ var ui_input_blocked := false
 var look_sensitivity := 1.0
 var invert_look_y := false
 
+# =========================================================================
+# REAL-TIME MARTIAL COMBAT STATE (开局仅「基础拳脚」，秘籍体系可无缝扩展)
+# =========================================================================
+var combat_profile: PlayerCombatProfile
+var combat_feel: CombatFeel
+var active_style: MartialStyle
+var current_move: SkillMove = null
+var move_elapsed: float = 0.0
+var move_vfx_fired: bool = false
+var move_hit_ids: Dictionary = {}
+var combo_step: int = 0
+var combo_reset_timer: float = 0.0
+var attack_buffer_timer: float = 0.0
+var attack_buffer_aim_mouse: bool = false
+var skill1_cooldown: float = 0.0
+var skill2_cooldown: float = 0.0
+var dodge_cooldown: float = 0.0
+var dodge_timer: float = 0.0
+var dodge_iframe_timer: float = 0.0
+var dodge_dir: Vector3 = Vector3.FORWARD
+var dodge_afterimage_accum: float = 0.0
+var hit_stun_timer: float = 0.0
+var knockback_vel: Vector3 = Vector3.ZERO
+var flash_timer: float = 0.0
+var flash_max_dur: float = 0.14
+var flash_tint: Color = Color(1.0, 0.96, 0.88)
+var punch_pop_timer: float = 0.0
+var perfect_dodge_triggered_this_dash: bool = false
+var camera_bounds_min := Vector2(-34.0, -24.0)
+var camera_bounds_max := Vector2(38.0, 82.0)
+
+const DODGE_DURATION := 0.24
+const DODGE_IFRAME_DURATION := 0.22
+const DODGE_SPEED := 11.8
+const DODGE_COOLDOWN := 0.72
+const COMBO_RESET_WINDOW := 0.65
+const ATTACK_BUFFER_WINDOW := 0.22
+
 signal flight_state_changed(flying: bool)
 signal sword_attack_triggered(origin: Vector3, yaw: float)
 signal jump_triggered()
+signal combat_move_started(move: SkillMove, combo_idx: int)
+signal combat_hit_landed(target: Node, damage: int, is_crit: bool, move: SkillMove)
+signal combat_perfect_dodge(qi_restored: float)
+signal player_defeated()
 
 func _ready() -> void:
+	add_to_group("combat_actor")
+	_init_combat_profile()
 	_load_ws_hero_sprites()
 	_setup_pixel_hero()
 	_setup_hovering_spirit_sword()
 	_setup_camera()
 	_setup_trail()
 	set_character_appearance(character_id, orb_color_hex)
+	_sync_ground_weapon_visibility()
 	_update_hero_sprite(true)
 
+func _init_combat_profile() -> void:
+	if combat_profile == null:
+		combat_profile = PlayerCombatProfile.new()
+	active_style = combat_profile.get_equipped_style()
+	if not combat_profile.style_changed.is_connected(_on_combat_style_changed):
+		combat_profile.style_changed.connect(_on_combat_style_changed)
+
+func _on_combat_style_changed(new_style: MartialStyle) -> void:
+	active_style = new_style
+	_cancel_active_move()
+	_sync_ground_weapon_visibility()
+
+## 后续获取秘籍后调用此接口即可习得/切换流派（当前开局保持仅「基础拳脚」）
+func learn_martial_style(style_id: StringName, auto_equip: bool = false) -> bool:
+	if combat_profile == null:
+		_init_combat_profile()
+	return combat_profile.learn_style(style_id, auto_equip)
+
+func equip_martial_style(style_id: StringName) -> bool:
+	if combat_profile == null:
+		_init_combat_profile()
+	return combat_profile.equip_style(style_id)
+
+func _has_ground_sword_visual() -> bool:
+	return active_style != null and active_style.weapon_visual == MartialStyle.WeaponVisual.FLYING_SWORD
+
+func _sync_ground_weapon_visibility() -> void:
+	if sword_root == null:
+		return
+	var show_sword := is_flying or _has_ground_sword_visual()
+	sword_root.visible = show_sword
+	if sword_light != null:
+		sword_light.visible = show_sword
+	if not show_sword:
+		trail_points.clear()
+		if trail_mesh != null:
+			trail_mesh.clear_surfaces()
+	if trail_mesh_inst != null:
+		trail_mesh_inst.visible = show_sword
+
+func _cancel_active_move() -> void:
+	current_move = null
+	move_elapsed = 0.0
+	move_vfx_fired = false
+	move_hit_ids.clear()
+	attack_plant_timer = 0.0
+	cast_anim_timer = 0.0
+
+func set_camera_bounds(min_xz: Vector2, max_xz: Vector2) -> void:
+	camera_bounds_min = min_xz
+	camera_bounds_max = max_xz
+
+func reset_combat_state(full_qi: bool = false) -> void:
+	_cancel_active_move()
+	combo_step = 0
+	combo_reset_timer = 0.0
+	attack_buffer_timer = 0.0
+	skill1_cooldown = 0.0
+	skill2_cooldown = 0.0
+	dodge_cooldown = 0.0
+	dodge_timer = 0.0
+	dodge_iframe_timer = 0.0
+	hit_stun_timer = 0.0
+	knockback_vel = Vector3.ZERO
+	flash_timer = 0.0
+	punch_pop_timer = 0.0
+	if combat_profile != null:
+		combat_profile.restore_full(combat_profile.max_qi if full_qi else maxf(combat_profile.qi, 40.0))
+
+func get_combat_team() -> StringName:
+	return &"player"
+
+func get_combat_center() -> Vector3:
+	return global_position + Vector3(0.0, 0.90, 0.0)
+
+func get_combat_radius() -> float:
+	return 0.42
+
+func is_combat_targetable() -> bool:
+	return not is_flying and (combat_profile == null or combat_profile.hp > 0)
+
+func receive_combat_hit(event: CombatHitEvent) -> Dictionary:
+	if is_flying or (combat_profile != null and combat_profile.hp <= 0):
+		return {"result": &"ignored", "damage": 0, "perfect_dodge": false}
+	# 闪避无敌帧 -> 触发精准闪避（凡人不产生灵力，后续踏入仙途才额外回灵）
+	if dodge_iframe_timer > 0.0:
+		if not perfect_dodge_triggered_this_dash:
+			perfect_dodge_triggered_this_dash = true
+			var qi_gain := 25.0 if (combat_profile != null and combat_profile.has_qi()) else 0.0
+			if qi_gain > 0.0:
+				combat_profile.add_qi(qi_gain)
+			_trigger_flash(Color(0.96, 0.94, 0.86), 0.12)
+			if combat_feel != null:
+				combat_feel.trigger_hit_stop(0.045)
+				combat_feel.add_trauma(0.12)
+				var pop_txt := "闪避 +%d灵力" % int(qi_gain) if qi_gain > 0.0 else "闪避！"
+				var pop_col := Color(0.56, 1.0, 0.86) if qi_gain > 0.0 else Color(0.98, 0.94, 0.80)
+				combat_feel.spawn_status_popup(global_position, pop_txt, pop_col)
+			combat_perfect_dodge.emit(qi_gain)
+		return {"result": &"evaded", "damage": 0, "perfect_dodge": true}
+
+	var dmg := event.damage
+	if combat_profile != null:
+		dmg = combat_profile.apply_damage(dmg)
+	_cancel_active_move()
+	hit_stun_timer = maxf(hit_stun_timer, event.hit_stun_sec)
+	knockback_vel = event.knockback_vel
+	_trigger_flash(Color(1.0, 0.42, 0.36), 0.16)
+	if combat_feel != null:
+		combat_feel.trigger_hit_stop(maxf(0.03, event.hit_stop_sec))
+		combat_feel.add_trauma(maxf(0.24, event.shake_trauma))
+		combat_feel.spawn_damage_number(get_combat_center(), dmg, event.is_crit, true)
+		combat_feel.spawn_hit_sparks(get_combat_center(), event.hit_direction, event.is_heavy)
+	if combat_profile != null and combat_profile.hp <= 0:
+		player_defeated.emit()
+	return {"result": &"hit", "damage": dmg, "perfect_dodge": false}
+
+func _trigger_flash(col: Color, dur: float) -> void:
+	flash_tint = col
+	flash_max_dur = maxf(0.04, dur)
+	flash_timer = flash_max_dur
+
+func network_walk_frame() -> int:
+	if character_id == "oshi_base_v1":
+		# 复用动作帧字段，16–31 原地跳，32–47 跑跳，包含落地缓冲。
+		if _mortal_jump >= 0 and not is_flying:
+			return (32 if _running_jump else 16) + _mortal_jump
+		if walk_frame_idx >= 0:
+			return int(_mortal_phase)
+	return walk_frame_idx
+
 func set_character_appearance(cid: String, orb_hex: String = "#66e6ff") -> void:
-	character_id = cid if cid.strip_edges() != "" else "hero_ws"
+	character_id = cid if cid.strip_edges() != "" else "hero_yj"
 	orb_color_hex = orb_hex if orb_hex.strip_edges() != "" else "#66e6ff"
 	var app := _app()
 	var pack: Dictionary = app.load_sprite_pack(character_id)
+	var mortal := pack
+	if character_id in ["hero_yj", "hero_ws", "hero_ot2"]:
+		mortal = app.load_mortal_set("mortal_09")
+	_mortal_frames = mortal.get("frames")
+	_mortal_normals = mortal.get("normals", {})
+	_running_jump = false
+	_mortal_jump = -1
+	_landing_time = 0.0
 	is_orb_character = bool(pack.get("is_orb", false))
 	var tint: Color = app.parse_hex_color(orb_color_hex)
 
@@ -147,11 +353,27 @@ func set_character_appearance(cid: String, orb_hex: String = "#66e6ff") -> void:
 		if hero_shadow_caster: hero_shadow_caster.visible = false
 	else:
 		spirit_orb_visual.visible = false
+		has_normal_maps = bool(pack.get("has_normals", false))
 		idle_frames = pack["idle"]
+		idle_normal_frames = pack.get("idle_normal", [])
 		walk_frames = pack["walk"]
+		walk_normal_frames = pack.get("walk_normal", [])
 		cmd_frames = pack["cmd"]
+		cmd_normal_frames = pack.get("cmd_normal", [])
 		atk_frames = pack.get("atk", [])
+		atk_normal_frames = pack.get("atk_normal", [])
 		jump_frames = pack.get("jump", [])
+		jump_normal_frames = pack.get("jump_normal", [])
+		# Sync QuadMesh dimensions & millimeter boot-sole grounding to the loaded sprite pack!
+		if hero_quad != null and hero_quad.mesh is QuadMesh:
+			var qm := hero_quad.mesh as QuadMesh
+			qm.size = pack.get("quad_size", Vector2(1.88, 1.88))
+			qm.center_offset = Vector3(0.0, float(pack.get("quad_center_y", 0.80)), 0.0)
+			_base_size = qm.size
+			_base_center = qm.center_offset
+			_using_mortal_size = false
+		if hero_mat != null:
+			hero_mat.set_shader_parameter("use_normal_map", has_normal_maps)
 		if hero_quad: hero_quad.visible = true
 		if hero_xray_quad: hero_xray_quad.visible = true
 		if hero_shadow_caster: hero_shadow_caster.visible = true
@@ -201,17 +423,20 @@ func _setup_pixel_hero() -> void:
 	col.position.y = 0.775
 	add_child(col)
 
-	# Authentic 《逸剑风云决》 96x96 Dot-Art Billboard (1.88m x 1.88m -> ~1.35m visible height, crystal-clear HD-2D scale!)
+	# 外观加载后按当前动作的画布大小和脚底锚点调整尺寸。
 	# Visible quad faces Camera with cast_shadow OFF; dedicated invisible sun-facing proxy casts a full 360°-stable shadow!
 	hero_quad = MeshInstance3D.new()
 	var qm := QuadMesh.new()
 	qm.size = Vector2(1.88, 1.88)
 	qm.center_offset = Vector3(0.0, 0.80, 0.0) # Exact millimeter footing match with all 5 Town/Summit NPCs!
+	qm.subdivide_depth = 24
 	hero_quad.mesh = qm
+	hero_quad.extra_cull_margin = 0.5
 	hero_quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 	hero_mat = ShaderMaterial.new()
 	hero_mat.shader = load("res://shaders/hd2d_pixel_hero.gdshader")
+	hero_mat.set_shader_parameter("foot_depth_scale", 1.0)
 	if idle_frames.size() == 8 and idle_frames[3] != null:
 		hero_mat.set_shader_parameter("sprite_tex", idle_frames[3])
 	hero_quad.material_override = hero_mat
@@ -220,9 +445,11 @@ func _setup_pixel_hero() -> void:
 	# Reverse-Z Occlusion Silhouette Reveal (glows ONLY when hero is hidden behind maple leaves, pillars, or stele!)
 	hero_xray_quad = MeshInstance3D.new()
 	hero_xray_quad.mesh = qm
+	hero_xray_quad.extra_cull_margin = 0.5
 	hero_xray_quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	hero_xray_mat = ShaderMaterial.new()
 	hero_xray_mat.shader = load("res://shaders/hd2d_hero_xray.gdshader")
+	hero_xray_mat.set_shader_parameter("foot_depth_scale", 1.0)
 	hero_xray_mat.render_priority = 2
 	if idle_frames.size() == 8 and idle_frames[3] != null:
 		hero_xray_mat.set_shader_parameter("sprite_tex", idle_frames[3])
@@ -230,24 +457,25 @@ func _setup_pixel_hero() -> void:
 	add_child(hero_xray_quad)
 
 	# Dedicated Sun-Facing Shadow Proxy (SHADOWS_ONLY):
-	# Always turns perpendicular to the DirectionalLight3D sun rays & shifts strictly along the 3D sun ray by 0.36m
-	# -> 1) Shadow NEVER thins out or disappears at ANY 360° camera angle!
-	# -> 2) 0.00mm ground-projection drift (exact parallel ray projection)!
-	# -> 3) 0% self-shadow split line on the visible hero_quad!
-	# -> 4) Shares hero_mat so shadow silhouette animates live with all 64 walk/idle/sword-seal frames at 0 extra cost!
+	# Foot base stays right at ground level while upper body shears strictly along the 3D sun ray
+	# -> 1) Shadow connects directly to the feet with zero gap!
+	# -> 2) 0% self-shadow split line on visible hero_quad across all 360° camera angles!
+	# -> 3) Shares hero_mat so shadow silhouette animates live with every clip/frame at 0 extra cost!
 	hero_shadow_caster = MeshInstance3D.new()
 	hero_shadow_caster.mesh = qm
+	hero_shadow_caster.extra_cull_margin = 0.5
 	hero_shadow_caster.material_override = hero_mat
 	hero_shadow_caster.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	hero_shadow_caster.set_instance_shader_parameter("is_shadow_proxy", 1.0)
 	add_child(hero_shadow_caster)
 
 	# Soft ground contact shadow disc right under the hero's boots (top_level so jumping keeps shadow grounded on floor!)
 	contact_shadow = MeshInstance3D.new()
 	contact_shadow.top_level = true
 	var cplane := PlaneMesh.new()
-	cplane.size = Vector2(0.74, 0.66)
+	cplane.size = Vector2(0.58, 0.44)
 	contact_shadow.mesh = cplane
-	contact_shadow.position = Vector3(0.0, 0.02, 0.0)
+	contact_shadow.position = Vector3(0.0, 0.006, 0.0)
 	contact_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	contact_shadow_mat = ShaderMaterial.new()
 	contact_shadow_mat.shader = load("res://shaders/contact_shadow.gdshader")
@@ -382,11 +610,11 @@ func _polish_sword_materials(root: Node) -> void:
 			stack.append(c)
 
 func _get_follow_sword_pos() -> Vector3:
-	# Floating gracefully & compactly behind the hero's shoulder (restrained antique-jade guard sword!)
+	# Floating gracefully & compactly behind the hero's shoulder (fitted to 1.48m sturdy Wandering Sword hero!)
 	var fwd := Vector3(sin(hero_yaw), 0.0, cos(hero_yaw))
 	var right := Vector3(cos(hero_yaw), 0.0, -sin(hero_yaw))
 	var bob := sin(anim_timer * 2.4) * 0.055
-	return global_position - fwd * 0.60 + right * 0.34 + Vector3(0.0, 1.12 + bob, 0.0)
+	return global_position - fwd * 0.60 + right * 0.35 + Vector3(0.0, 1.18 + bob, 0.0)
 
 func _setup_camera() -> void:
 	camera_pivot = Node3D.new()
@@ -401,37 +629,43 @@ func _setup_camera() -> void:
 	camera_pivot.add_child(camera)
 	_apply_camera_offset(true)
 
-func _apply_camera_offset(snap: bool) -> void:
+func _apply_camera_offset(snap: bool, delta: float = 0.0) -> void:
 	var cy := sin(cam_pitch) * cam_dist
 	var cz := cos(cam_pitch) * cam_dist
 	var desired := Vector3(0, cy, cz)
+	var shake := combat_feel.shake_offset if combat_feel != null else Vector3.ZERO
 	if snap:
-		camera.position = desired
+		_cam_base_local_pos = desired
+		camera.position = _cam_base_local_pos + shake
 		camera_pivot.rotation.y = cam_yaw
 	else:
-		camera.position = camera.position.lerp(desired, 0.14)
-	camera.look_at(camera_pivot.position + Vector3(0, 0.82, 0), Vector3.UP)
-	_update_dynamic_tilt_shift_dof()
+		_cam_base_local_pos = _cam_base_local_pos.lerp(desired, 0.14)
+		camera.position = _cam_base_local_pos + shake
+	camera.look_at(camera_pivot.position + Vector3(0, 0.82, 0) + shake * 0.45, Vector3.UP)
+	_update_dynamic_tilt_shift_dof(snap, delta)
 	_update_hero_sprite(false)
 
-func _update_dynamic_tilt_shift_dof() -> void:
+func _update_dynamic_tilt_shift_dof(snap: bool = false, delta: float = 0.0) -> void:
 	if cam_attributes == null or camera == null:
 		return
-	var focus_d := camera.global_position.distance_to(global_position + Vector3(0.0, 0.8, 0.0))
-	if is_flying:
-		# Wide airy immortal vista DoF while soaring over the cloud sea!
-		cam_attributes.dof_blur_near_distance = maxf(2.0, focus_d - 10.5)
-		cam_attributes.dof_blur_near_transition = 7.0
-		cam_attributes.dof_blur_far_distance = focus_d + 24.0
-		cam_attributes.dof_blur_far_transition = 22.0
-		cam_attributes.dof_blur_amount = lerpf(cam_attributes.dof_blur_amount, 0.022, 0.08)
+	# 镜头跟随点会被地图边界挡住，焦距仍按人物胸口在镜头轴上的深度算。
+	var chest_depth := -camera.to_local(global_position + Vector3.UP * 0.8).z
+	if snap or delta <= 0.0 or _focus_depth <= 0.0:
+		_focus_depth = chest_depth
 	else:
-		# Crisp 《逸剑风云决》 tilt-shift diorama bokeh: wide razor-sharp mid-plane keeps hero AND nearby town NPCs crystal clear!
-		cam_attributes.dof_blur_near_distance = maxf(2.0, focus_d - 7.0)
-		cam_attributes.dof_blur_near_transition = 6.0
-		cam_attributes.dof_blur_far_distance = focus_d + 13.5
-		cam_attributes.dof_blur_far_transition = 14.0
-		cam_attributes.dof_blur_amount = lerpf(cam_attributes.dof_blur_amount, 0.044, 0.08)
+		# 滤掉走路时的轻微起伏，快速拉近时让焦点及时跟上。
+		_focus_depth = lerpf(_focus_depth, chest_depth, 1.0 - exp(-10.0 * delta))
+		_focus_depth = clampf(_focus_depth, chest_depth - 0.65, chest_depth + 0.65)
+
+	# 近侧留出半个树冠和摊棚的纵深。御剑时随视野拉宽，避免起落瞬间跳焦。
+	var aerial := smoothstep(GROUND_FOV, FLIGHT_FOV, camera.fov)
+	var near_band := lerpf(clampf(_focus_depth * 0.26, 4.6, 6.0), clampf(_focus_depth * 0.30, 5.5, 9.5), aerial)
+	var far_band := lerpf(clampf(_focus_depth * 0.245, 4.35, 6.0), clampf(_focus_depth * 0.57, 11.0, 23.0), aerial)
+	cam_attributes.dof_blur_near_distance = maxf(0.5, _focus_depth - near_band)
+	cam_attributes.dof_blur_near_transition = lerpf(6.8, 9.0, aerial)
+	cam_attributes.dof_blur_far_distance = _focus_depth + far_band
+	cam_attributes.dof_blur_far_transition = lerpf(clampf(_focus_depth * 0.56, 9.5, 14.0), 26.0, aerial)
+	cam_attributes.dof_blur_amount = lerpf(0.078, 0.042, aerial)
 
 func _setup_trail() -> void:
 	trail_mesh = ImmediateMesh.new()
@@ -452,18 +686,27 @@ func _unhandled_input(event: InputEvent) -> void:
 		rotating_cam = false
 		return
 	if event is InputEventMouseButton:
-		if event.button_index == MOUSE_BUTTON_RIGHT:
-			rotating_cam = event.pressed
-		elif event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
+		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_RIGHT:
+			rotating_cam = mb.pressed
+		elif mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed and not is_flying:
+			attack_buffer_timer = ATTACK_BUFFER_WINDOW
+			attack_buffer_aim_mouse = true
+		elif mb.button_index == MOUSE_BUTTON_WHEEL_UP and mb.pressed:
 			if is_flying:
 				flight_cam_dist = clampf(flight_cam_dist - 2.0, 11.5, 46.0)
 			else:
 				ground_cam_dist = clampf(ground_cam_dist - 1.5, 13.5, 29.0)
-		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN and event.pressed:
+		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN and mb.pressed:
 			if is_flying:
 				flight_cam_dist = clampf(flight_cam_dist + 2.0, 11.5, 46.0)
 			else:
 				ground_cam_dist = clampf(ground_cam_dist + 1.5, 13.5, 29.0)
+	elif event is InputEventKey and event.pressed and not event.echo:
+		var ke := event as InputEventKey
+		if not is_flying and ke.physical_keycode == KEY_J:
+			attack_buffer_timer = ATTACK_BUFFER_WINDOW
+			attack_buffer_aim_mouse = false
 	elif event is InputEventMouseMotion and rotating_cam:
 		var motion: Vector2 = event.relative * look_sensitivity
 		if invert_look_y:
@@ -479,40 +722,60 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _physics_process(delta: float) -> void:
 	if cast_cooldown > 0.0:
-		cast_cooldown -= delta
+		cast_cooldown = maxf(0.0, cast_cooldown - delta)
+	if skill1_cooldown > 0.0:
+		skill1_cooldown = maxf(0.0, skill1_cooldown - delta)
+	if skill2_cooldown > 0.0:
+		skill2_cooldown = maxf(0.0, skill2_cooldown - delta)
+	if dodge_cooldown > 0.0:
+		dodge_cooldown = maxf(0.0, dodge_cooldown - delta)
+	if dodge_iframe_timer > 0.0:
+		dodge_iframe_timer = maxf(0.0, dodge_iframe_timer - delta)
+	if attack_buffer_timer > 0.0:
+		attack_buffer_timer = maxf(0.0, attack_buffer_timer - delta)
+	if combo_reset_timer > 0.0 and current_move == null:
+		combo_reset_timer -= delta
+		if combo_reset_timer <= 0.0:
+			combo_step = 0
 	if cast_anim_timer > 0.0:
 		cast_anim_timer = maxf(0.0, cast_anim_timer - delta)
 		cast_elapsed += delta
 	if attack_plant_timer > 0.0:
 		attack_plant_timer = maxf(0.0, attack_plant_timer - delta)
 	if jump_stretch_timer > 0.0:
-		jump_stretch_timer -= delta
+		jump_stretch_timer = maxf(0.0, jump_stretch_timer - delta)
+	if hit_stun_timer > 0.0:
+		hit_stun_timer = maxf(0.0, hit_stun_timer - delta)
+	if flash_timer > 0.0:
+		flash_timer = maxf(0.0, flash_timer - delta)
+	if punch_pop_timer > 0.0:
+		punch_pop_timer = maxf(0.0, punch_pop_timer - delta)
 
-	# F: Toggle 御剑飞行 (Hovering sword swoops under hero's boots & unlocks 360° panorama camera!)
-	if not ui_input_blocked and Input.is_action_just_pressed("toggle_flight"):
+	# 仅踏入仙途后才会自然回灵（开局凡人不回灵）
+	if combat_profile != null and combat_profile.hp > 0 and combat_profile.has_qi():
+		combat_profile.add_qi(combat_profile.qi_passive_regen * delta)
+
+	# F: Toggle 御剑飞行 (保留御剑飞行，降落后徒手流派自动收起飞剑)
+	if not ui_input_blocked and Input.is_action_just_pressed("toggle_flight") and hit_stun_timer <= 0.0:
 		is_flying = not is_flying
 		if is_flying:
 			velocity.y = maxf(velocity.y, 4.8)
 			sword_state = SwordState.FLIGHT
-			attack_plant_timer = 0.0
-			cast_anim_timer = 0.0
+			_cancel_active_move()
+			dodge_timer = 0.0
+			dodge_iframe_timer = 0.0
 			flight_cam_yaw = cam_yaw
 			flight_cam_pitch = clampf(cam_pitch, deg_to_rad(10.0), deg_to_rad(56.0))
+			if sword_root != null:
+				var fwd_f := Vector3(sin(hero_yaw), 0.0, cos(hero_yaw))
+				sword_root.global_position = global_position - fwd_f * 0.26 + Vector3(0.0, 0.21, 0.0)
+				sword_root.rotation = Vector3(deg_to_rad(-3.0), hero_yaw, 0.0)
 		else:
 			sword_state = SwordState.FOLLOW
 			ground_peek_yaw = 0.0
 			ground_peek_pitch = 0.0
+		_sync_ground_weapon_visibility()
 		flight_state_changed.emit(is_flying)
-
-	# Left Mouse Click / J: Command the hovering spirit sword to launch a sweeping crescent slash!
-	if not ui_input_blocked and Input.is_action_just_pressed("cast_sword_qi") and cast_cooldown <= 0.0 and not is_flying:
-		_trigger_flying_sword_attack(Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT))
-
-	# Space: Crisp Xianxia Jump (with 0.12s Coyote Time + 0.12s Jump Buffering + variable jump cut!)
-	if not ui_input_blocked and Input.is_action_just_pressed("jump") and not is_flying:
-		jump_buffer_timer = 0.12
-	elif jump_buffer_timer > 0.0:
-		jump_buffer_timer -= delta
 
 	var input_x := 0.0 if ui_input_blocked else Input.get_axis("move_left", "move_right")
 	var input_z := 0.0 if ui_input_blocked else Input.get_axis("move_forward", "move_back")
@@ -521,6 +784,25 @@ func _physics_process(delta: float) -> void:
 	var move_ref_yaw := flight_cam_yaw if is_flying else GROUND_LOCKED_YAW
 	var basis_yaw := Basis(Vector3.UP, move_ref_yaw)
 	var move_dir := (basis_yaw * Vector3(input_x, 0, input_z)).normalized()
+
+	# Ground Real-Time Combat Inputs (开局凡人仅有左键/J出拳 + Shift闪避；后续流派若有主动技才响应)
+	if not ui_input_blocked and not is_flying and hit_stun_timer <= 0.0:
+		if Input.is_action_just_pressed("combat_dodge") and dodge_cooldown <= 0.0 and dodge_timer <= 0.0:
+			_start_dodge(move_dir)
+		elif dodge_timer <= 0.0:
+			if active_style != null and active_style.skill_1 != null and InputMap.has_action("combat_skill_1") and Input.is_action_just_pressed("combat_skill_1"):
+				_try_cast_skill(1, move_dir)
+			elif active_style != null and active_style.skill_2 != null and InputMap.has_action("combat_skill_2") and Input.is_action_just_pressed("combat_skill_2"):
+				_try_cast_skill(2, move_dir)
+			elif attack_buffer_timer > 0.0 and _can_start_combo_attack():
+				attack_buffer_timer = 0.0
+				_start_basic_combo_attack(attack_buffer_aim_mouse, move_dir)
+
+	# Space: Crisp Xianxia Jump (with 0.12s Coyote Time + 0.12s Jump Buffering + variable jump cut!)
+	if not ui_input_blocked and Input.is_action_just_pressed("jump") and not is_flying and hit_stun_timer <= 0.0 and dodge_timer <= 0.0:
+		jump_buffer_timer = 0.12
+	elif jump_buffer_timer > 0.0:
+		jump_buffer_timer -= delta
 
 	var is_diag_input := absf(input_x) > 0.1 and absf(input_z) > 0.1
 	if is_diag_input:
@@ -533,7 +815,7 @@ func _physics_process(delta: float) -> void:
 		if move_dir.length() > 0.05:
 			var target_yaw := atan2(move_dir.x, move_dir.z)
 			hero_yaw = lerp_angle(hero_yaw, target_yaw, delta * 12.0)
-	elif attack_plant_timer <= 0.0 and move_dir.length() > 0.05:
+	elif current_move == null and dodge_timer <= 0.0 and hit_stun_timer <= 0.0 and attack_plant_timer <= 0.0 and move_dir.length() > 0.05:
 		# Crisp immediate 8-direction ground turn + 60ms diagonal-release debounce (ZERO stop-snap flicker!)
 		if is_diag_input:
 			hero_yaw = diag_hold_yaw
@@ -541,7 +823,6 @@ func _physics_process(delta: float) -> void:
 			hero_yaw = diag_hold_yaw
 		else:
 			hero_yaw = atan2(move_dir.x, move_dir.z)
-		# Moving after the brief 0.15s sword-seal commit smoothly glides into walking ("剑飞人行")!
 		if cast_anim_timer > 0.0:
 			cast_anim_timer = 0.0
 
@@ -557,24 +838,49 @@ func _physics_process(delta: float) -> void:
 		target_vel.y = vy
 		velocity = velocity.lerp(target_vel, delta * 5.5)
 	else:
-		if attack_plant_timer > 0.0 and is_on_floor():
-			# Clean brief sword-seal stance commit (ZERO sideways ice-drift AND ZERO jerky forward lunge!)
+		_tick_active_combat_move(delta)
+		if hit_stun_timer > 0.0:
+			velocity.x = knockback_vel.x
+			velocity.z = knockback_vel.z
+			knockback_vel = knockback_vel.move_toward(Vector3.ZERO, 24.0 * delta)
+		elif dodge_timer > 0.0:
+			dodge_timer = maxf(0.0, dodge_timer - delta)
+			var dash_t := clampf(dodge_timer / DODGE_DURATION, 0.0, 1.0)
+			var spd := DODGE_SPEED * (0.45 + 0.55 * dash_t)
+			velocity.x = dodge_dir.x * spd
+			velocity.z = dodge_dir.z * spd
+			dodge_afterimage_accum += delta
+			if dodge_afterimage_accum >= 0.055:
+				dodge_afterimage_accum = 0.0
+				_spawn_dodge_afterimage()
+		elif current_move != null:
+			var move_fwd := Vector3(sin(hero_yaw), 0.0, cos(hero_yaw)).normalized()
+			if move_elapsed < current_move.startup_sec + current_move.active_sec * 0.85:
+				velocity.x = move_fwd.x * current_move.lunge_speed
+				velocity.z = move_fwd.z * current_move.lunge_speed
+			else:
+				velocity.x = lerpf(velocity.x, 0.0, minf(1.0, delta * 22.0))
+				velocity.z = lerpf(velocity.z, 0.0, minf(1.0, delta * 22.0))
+		elif attack_plant_timer > 0.0 and is_on_floor():
 			velocity.x = lerpf(velocity.x, 0.0, minf(1.0, delta * 24.0))
 			velocity.z = lerpf(velocity.z, 0.0, minf(1.0, delta * 24.0))
 		else:
 			var has_input := move_dir.length() > 0.05
+			var ground_speed := walk_speed
+			if _mortal_frames != null and Input.is_key_pressed(KEY_CTRL):
+				ground_speed = 1.2
 			if is_on_floor():
 				# Crisp zero-ice HD-2D ground traction: snappy start & immediate planted stop!
 				var rate := 44.0 if has_input else 68.0
 				var cur_h := Vector2(velocity.x, velocity.z)
-				var tgt_h := Vector2(move_dir.x, move_dir.z) * walk_speed
+				var tgt_h := Vector2(move_dir.x, move_dir.z) * ground_speed
 				var next_h := cur_h.move_toward(tgt_h, rate * delta)
 				velocity.x = next_h.x
 				velocity.z = next_h.y
 			else:
 				var air_rate := 8.5 if has_input else 3.5
-				velocity.x = lerpf(velocity.x, move_dir.x * walk_speed, minf(1.0, delta * air_rate))
-				velocity.z = lerpf(velocity.z, move_dir.z * walk_speed, minf(1.0, delta * air_rate))
+				velocity.x = lerpf(velocity.x, move_dir.x * ground_speed, minf(1.0, delta * air_rate))
+				velocity.z = lerpf(velocity.z, move_dir.z * ground_speed, minf(1.0, delta * air_rate))
 
 		if is_on_floor():
 			coyote_timer = 0.12
@@ -589,13 +895,16 @@ func _physics_process(delta: float) -> void:
 			if not ui_input_blocked and Input.is_action_just_released("jump") and velocity.y > jump_velocity * 0.42:
 				velocity.y *= 0.56
 
-		if jump_buffer_timer > 0.0 and coyote_timer > 0.0:
+		if jump_buffer_timer > 0.0 and coyote_timer > 0.0 and current_move == null:
 			velocity.y = jump_velocity
 			coyote_timer = 0.0
 			jump_buffer_timer = 0.0
 			attack_plant_timer = 0.0
 			cast_anim_timer = 0.0
 			jump_stretch_timer = 0.16
+			_landing_time = 0.0
+			# 离地时锁定动作，空中松开方向键不切换姿势。
+			_running_jump = character_id == "oshi_base_v1" and Vector2(velocity.x, velocity.z).length() > 1.8
 			jump_triggered.emit()
 
 	move_and_slide()
@@ -603,6 +912,7 @@ func _physics_process(delta: float) -> void:
 	if global_position.y < -18.5 and not is_flying:
 		is_flying = true
 		sword_state = SwordState.FLIGHT
+		_sync_ground_weapon_visibility()
 		flight_cam_yaw = cam_yaw
 		flight_cam_pitch = clampf(cam_pitch, deg_to_rad(10.0), deg_to_rad(56.0))
 		velocity.y = 9.0
@@ -612,6 +922,205 @@ func _physics_process(delta: float) -> void:
 	_update_hovering_sword(delta)
 	_update_camera(delta)
 	_update_trail()
+
+func _can_start_combo_attack() -> bool:
+	if active_style == null or active_style.combo_moves.is_empty():
+		return false
+	if current_move == null:
+		return true
+	return move_elapsed >= current_move.combo_cancel_sec
+
+func _aim_hero_for_attack(aim_to_mouse: bool, move_dir: Vector3) -> void:
+	if aim_to_mouse and camera != null and get_viewport() != null:
+		var mpos := get_viewport().get_mouse_position()
+		var ray_o := camera.project_ray_origin(mpos)
+		var ray_d := camera.project_ray_normal(mpos)
+		var hit = Plane(Vector3.UP, global_position.y).intersects_ray(ray_o, ray_d)
+		if hit != null:
+			var aim_v: Vector3 = (hit as Vector3) - global_position
+			aim_v.y = 0.0
+			if aim_v.length_squared() > 0.04:
+				hero_yaw = atan2(aim_v.x, aim_v.z)
+				return
+	if move_dir.length_squared() > 0.02:
+		hero_yaw = atan2(move_dir.x, move_dir.z)
+		return
+	# 键盘 J/K/Q 出招未按方向时，轻微朝向 3.6m 内最近的敌人/木人桩，手感更跟手！
+	var best_dir := Vector3.ZERO
+	var best_d2 := 3.6 * 3.6
+	for n in get_tree().get_nodes_in_group("combat_actor"):
+		if n == self or not (n is Node3D):
+			continue
+		if n.has_method("get_combat_team") and n.get_combat_team() == &"player":
+			continue
+		if n.has_method("is_combat_targetable") and not bool(n.is_combat_targetable()):
+			continue
+		var d: Vector3 = (n as Node3D).global_position - global_position
+		d.y = 0.0
+		var d2 := d.length_squared()
+		if d2 > 0.01 and d2 < best_d2:
+			best_d2 = d2
+			best_dir = d
+	if best_dir.length_squared() > 0.01:
+		hero_yaw = atan2(best_dir.x, best_dir.z)
+
+func _start_basic_combo_attack(aim_to_mouse: bool, move_dir: Vector3) -> void:
+	if active_style == null or active_style.combo_moves.is_empty():
+		return
+	var idx := combo_step % active_style.combo_moves.size()
+	var mv := active_style.combo_moves[idx]
+	combo_step = (idx + 1) % active_style.combo_moves.size()
+	combo_reset_timer = COMBO_RESET_WINDOW
+	_begin_combat_move(mv, idx, aim_to_mouse, move_dir)
+
+func _try_cast_skill(slot: int, move_dir: Vector3) -> void:
+	if active_style == null:
+		return
+	var mv: SkillMove = active_style.skill_1 if slot == 1 else active_style.skill_2
+	if mv == null:
+		return
+	var cd := skill1_cooldown if slot == 1 else skill2_cooldown
+	if cd > 0.0:
+		return
+	if current_move != null and move_elapsed < current_move.combo_cancel_sec * 0.75:
+		return
+	if combat_profile != null and not combat_profile.spend_qi(mv.qi_cost):
+		if combat_feel != null:
+			combat_feel.spawn_status_popup(global_position, "灵力不足", Color(0.74, 0.88, 1.0))
+		return
+	if slot == 1:
+		skill1_cooldown = mv.cooldown
+	else:
+		skill2_cooldown = mv.cooldown
+	combo_step = 0
+	combo_reset_timer = 0.0
+	_begin_combat_move(mv, -slot, false, move_dir)
+
+func _begin_combat_move(mv: SkillMove, combo_idx: int, aim_to_mouse: bool, move_dir: Vector3) -> void:
+	_aim_hero_for_attack(aim_to_mouse, move_dir)
+	current_move = mv
+	move_elapsed = 0.0
+	move_vfx_fired = false
+	move_hit_ids.clear()
+	cast_anim_timer = mv.total_duration()
+	cast_elapsed = 0.0
+	attack_plant_timer = mv.startup_sec + mv.active_sec
+	punch_pop_timer = 0.14
+	if _has_ground_sword_visual():
+		_trigger_flying_sword_attack(false)
+	combat_move_started.emit(mv, combo_idx)
+
+func _start_dodge(move_dir: Vector3) -> void:
+	_cancel_active_move()
+	if move_dir.length_squared() > 0.02:
+		dodge_dir = move_dir.normalized()
+		hero_yaw = atan2(dodge_dir.x, dodge_dir.z)
+	else:
+		dodge_dir = Vector3(sin(hero_yaw), 0.0, cos(hero_yaw)).normalized()
+	dodge_timer = DODGE_DURATION
+	dodge_iframe_timer = DODGE_IFRAME_DURATION
+	dodge_cooldown = DODGE_COOLDOWN
+	dodge_afterimage_accum = 0.06
+	perfect_dodge_triggered_this_dash = false
+	_trigger_flash(Color(0.92, 0.91, 0.88), 0.09)
+	_spawn_dodge_afterimage()
+
+func _spawn_dodge_afterimage() -> void:
+	if combat_feel == null or hero_quad == null or hero_mat == null:
+		return
+	var tex: Texture2D = hero_mat.get_shader_parameter("sprite_tex") as Texture2D
+	if tex == null:
+		return
+	var region_v = hero_mat.get_shader_parameter("sprite_region")
+	var region: Vector4 = region_v if (region_v is Vector4) else Vector4(0.0, 0.0, 1.0, 1.0)
+	var qsize := Vector2(1.88, 1.88)
+	var qcy := 0.80
+	if hero_quad.mesh is QuadMesh:
+		var qm := hero_quad.mesh as QuadMesh
+		qsize = qm.size
+		qcy = qm.center_offset.y
+	combat_feel.spawn_afterimage(global_position, hero_quad.global_rotation.y, tex, qsize, qcy, Color(0.88, 0.88, 0.86, 0.46), region)
+
+func _tick_active_combat_move(delta: float) -> void:
+	if current_move == null:
+		return
+	move_elapsed += delta
+	var in_active := move_elapsed >= current_move.startup_sec and move_elapsed <= (current_move.startup_sec + current_move.active_sec)
+	if in_active:
+		if not move_vfx_fired:
+			move_vfx_fired = true
+			punch_pop_timer = 0.13
+			if combat_feel != null:
+				combat_feel.spawn_fist_vfx(global_position, hero_yaw, current_move.vfx_kind)
+				if current_move.vfx_kind == SkillMove.VfxKind.FIST_BURST:
+					combat_feel.add_trauma(0.26)
+		_evaluate_move_hits(current_move)
+	if move_elapsed >= current_move.total_duration():
+		current_move = null
+		move_elapsed = 0.0
+		move_vfx_fired = false
+		move_hit_ids.clear()
+		cast_anim_timer = 0.0
+		cast_elapsed = 0.0
+
+func _evaluate_move_hits(mv: SkillMove) -> void:
+	var fwd := Vector3(sin(hero_yaw), 0.0, cos(hero_yaw)).normalized()
+	var right := Vector3(cos(hero_yaw), 0.0, -sin(hero_yaw)).normalized()
+	var half_cos := cos(deg_to_rad(mv.arc_deg * 0.5))
+
+	for n in get_tree().get_nodes_in_group("combat_actor"):
+		if n == self or not (n is Node3D):
+			continue
+		var iid := n.get_instance_id()
+		if move_hit_ids.has(iid):
+			continue
+		if n.has_method("get_combat_team") and n.get_combat_team() == &"player":
+			continue
+		if n.has_method("is_combat_targetable") and not bool(n.is_combat_targetable()):
+			continue
+		if not n.has_method("receive_combat_hit"):
+			continue
+
+		var t_pos: Vector3 = (n as Node3D).global_position
+		var t_rad: float = float(n.get_combat_radius()) if n.has_method("get_combat_radius") else 0.45
+		var delta_v := t_pos - global_position
+		if absf(delta_v.y) > 2.0:
+			continue
+		var flat := Vector3(delta_v.x, 0.0, delta_v.z)
+		var dist := flat.length()
+		var hit_ok := false
+		match mv.hit_shape:
+			SkillMove.HitShape.CIRCLE:
+				hit_ok = dist <= (mv.hit_range + t_rad)
+			SkillMove.HitShape.LINE:
+				var along := flat.dot(fwd)
+				var side := absf(flat.dot(right))
+				hit_ok = along >= -0.35 and along <= (mv.hit_range + t_rad) and side <= (mv.line_width * 0.5 + t_rad)
+			SkillMove.HitShape.SECTOR:
+				if dist <= (mv.hit_range + t_rad):
+					if dist <= 0.72 + t_rad:
+						hit_ok = true
+					else:
+						hit_ok = flat.normalized().dot(fwd) >= half_cos
+
+		if not hit_ok:
+			continue
+
+		move_hit_ids[iid] = true
+		var is_crit := randf() < (0.22 if mv.is_heavy else 0.12)
+		var hit_dir := flat.normalized() if dist > 0.05 else fwd
+		var hit_center: Vector3 = n.get_combat_center() if n.has_method("get_combat_center") else (t_pos + Vector3(0.0, 0.9, 0.0))
+		var ev := CombatHitEvent.from_move(self, &"player", active_style.style_id if active_style != null else &"basic_fists", mv, hit_dir, hit_center, is_crit)
+		var res: Dictionary = n.receive_combat_hit(ev)
+		if res.get("result", &"ignored") == &"hit":
+			if combat_profile != null and mv.qi_gain_on_hit > 0.0:
+				combat_profile.add_qi(mv.qi_gain_on_hit)
+			if combat_feel != null:
+				combat_feel.trigger_hit_stop(ev.hit_stop_sec * (1.25 if is_crit else 1.0))
+				combat_feel.add_trauma(ev.shake_trauma * (1.25 if is_crit else 1.0))
+				combat_feel.spawn_damage_number(hit_center, int(res.get("damage", ev.damage)), is_crit, false)
+				combat_feel.spawn_hit_sparks(hit_center, hit_dir, ev.is_heavy)
+			combat_hit_landed.emit(n, int(res.get("damage", ev.damage)), is_crit, mv)
 
 func _trigger_flying_sword_attack(aim_to_mouse: bool = false) -> void:
 	if aim_to_mouse and camera != null and get_viewport() != null:
@@ -650,6 +1159,15 @@ func _eval_sword_arc(t: float, home: Vector3, live_origin: Vector3) -> Vector3:
 func _update_hovering_sword(delta: float) -> void:
 	if sword_root == null:
 		return
+	var show_sword := is_flying or _has_ground_sword_visual()
+	if not show_sword:
+		sword_root.visible = false
+		if sword_light != null:
+			sword_light.visible = false
+		return
+	sword_root.visible = true
+	if sword_light != null:
+		sword_light.visible = true
 
 	if sword_state == SwordState.ATTACK:
 		sword_attack_t += delta / SWORD_ATTACK_DUR
@@ -765,11 +1283,13 @@ func _update_sun_shadow_proxy() -> void:
 		light_ray_dir = (-sun.global_transform.basis.z).normalized()
 	var to_sun_hz := Vector3(-light_ray_dir.x, 0.0, -light_ray_dir.z)
 	if to_sun_hz.length_squared() > 0.0001:
+		var ray_hz_len := Vector2(light_ray_dir.x, light_ray_dir.z).length()
 		to_sun_hz = to_sun_hz.normalized()
 		hero_shadow_caster.global_rotation = Vector3(0.0, atan2(to_sun_hz.x, to_sun_hz.z), 0.0)
-		# Shift strictly downstream along 3D sun ray so visible hero_quad is 100% upstream (0% self-shadow!)
-		# while keeping 0.00mm parallel-projection error on ground/stairs/walls!
-		hero_shadow_caster.global_position = global_position + light_ray_dir * 0.36
+		# 阴影代理立足点贴近地面，中上部在着色器里沿太阳射线后移，脚底阴影直接连到鞋底且不自遮挡。
+		hero_shadow_caster.global_position = global_position + Vector3(0.0, 0.025, 0.0)
+		if hero_mat != null:
+			hero_mat.set_shader_parameter("shadow_ray_yz", Vector2(-ray_hz_len, light_ray_dir.y))
 		if contact_shadow != null:
 			var shadow_hz := -to_sun_hz
 			var ground_y := global_position.y
@@ -784,12 +1304,21 @@ func _update_sun_shadow_proxy() -> void:
 				if not hit.is_empty():
 					ground_y = hit.position.y
 					air_h = maxf(0.0, global_position.y - ground_y)
-			contact_shadow.global_position = Vector3(global_position.x, ground_y + 0.025, global_position.z) + shadow_hz * 0.14
-			contact_shadow.global_rotation = Vector3(0.0, atan2(shadow_hz.x, shadow_hz.z), 0.0)
+			# 长投影由日光代理负责，接触阴影紧贴地面（6mm）处于角色脚尖深度之后，避免把脚面染黑。
+			var shadow_offset := 0.025 if _using_mortal_size else 0.14
+			var up_n := get_floor_normal().normalized() if (is_on_floor() and not is_flying) else Vector3.UP
+			if up_n.y < 0.5:
+				up_n = Vector3.UP
+			var fwd_n := shadow_hz - up_n * shadow_hz.dot(up_n)
+			fwd_n = fwd_n.normalized() if fwd_n.length_squared() > 0.0001 else Vector3.BACK
+			var right_n := up_n.cross(fwd_n).normalized()
+			fwd_n = right_n.cross(up_n).normalized()
+			contact_shadow.global_position = Vector3(global_position.x, ground_y, global_position.z) + up_n * 0.006 + fwd_n * shadow_offset
+			contact_shadow.global_basis = Basis(right_n, up_n, fwd_n)
 			var air_t := clampf(air_h / 3.2, 0.0, 1.0)
 			contact_shadow.scale = Vector3.ONE * lerpf(1.0, 0.58, air_t)
 			if not is_flying and contact_shadow_mat != null and air_h > 0.05:
-				contact_shadow_mat.set_shader_parameter("shadow_opacity", lerpf(0.45, 0.16, air_t))
+				contact_shadow_mat.set_shader_parameter("shadow_opacity", lerpf(0.32, 0.12, air_t))
 
 func _update_hero_sprite(force: bool) -> void:
 	if hero_mat == null or idle_frames.size() < 8:
@@ -810,9 +1339,51 @@ func _update_hero_sprite(force: bool) -> void:
 
 	var state_tag := "idle"
 	var tex: Texture2D = idle_frames[dir_idx]
-	if is_flying:
+	var ntex: Texture2D = idle_normal_frames[dir_idx] if (has_normal_maps and idle_normal_frames.size() == 8) else null
+	var mortal_punch_clip := ""
+	if current_move != null:
+		match current_move.anim_tag:
+			&"punch_1": mortal_punch_clip = "punch1"
+			&"punch_2": mortal_punch_clip = "punch2"
+			&"punch_3": mortal_punch_clip = "punch3"
+	var use_mortal_punch := (
+		_mortal_frames != null
+		and mortal_punch_clip != ""
+		and _mortal_frames.has_animation(StringName("%s_d%d" % [mortal_punch_clip, dir_idx]))
+	)
+	var use_legacy_cast := cast_anim_timer > 0.0 and (sword_state == SwordState.ATTACK or (current_move != null and not use_mortal_punch))
+	if _mortal_frames != null and not is_flying and not use_legacy_cast:
+		var clip := "idle"
+		var frame := int(anim_timer * 8.0) % 16
+		if use_mortal_punch and current_move != null:
+			clip = mortal_punch_clip
+			if character_id == "oshi_base_v1":
+				# 按判定窗口选帧。第 5 帧接触，第 8 帧回收并衔接下招。
+				var contact := current_move.startup_sec
+				var release := contact + current_move.active_sec
+				if move_elapsed < contact:
+					frame = int(5.0 * move_elapsed / contact)
+				elif move_elapsed < release:
+					frame = 5 + int(3.0 * (move_elapsed - contact) / current_move.active_sec)
+				else:
+					frame = mini(15, 8 + int(8.0 * (move_elapsed - release) / maxf(current_move.recovery_sec, 0.001)))
+			else:
+				var prog := clampf(move_elapsed / maxf(current_move.total_duration(), 0.05), 0.0, 0.999)
+				frame = clampi(int(floor(prog * 16.0)), 0, 15)
+		elif _mortal_jump >= 0:
+			clip = "run_jump" if _running_jump else "jump"
+			frame = _mortal_jump
+		elif walk_frame_idx >= 0:
+			clip = "run" if _mortal_running else "walk"
+			frame = int(_mortal_phase)
+		state_tag = "mortal_%s_%d" % [clip, frame]
+		var clip_name := StringName("%s_d%d" % [clip, dir_idx])
+		tex = _mortal_frames.get_frame_texture(clip_name, frame)
+		ntex = _mortal_normals.get(clip_name, null)
+	elif is_flying:
 		state_tag = "cmd"
 		tex = cmd_frames[dir_idx]
+		ntex = cmd_normal_frames[dir_idx] if (has_normal_maps and cmd_normal_frames.size() == 8) else ntex
 	elif cast_anim_timer > 0.0 and atk_frames.size() == 8:
 		var af := 0
 		if cast_elapsed >= 0.24:
@@ -823,24 +1394,55 @@ func _update_hero_sprite(force: bool) -> void:
 			af = 1
 		state_tag = "atk_%d" % af
 		tex = atk_frames[dir_idx][af]
+		ntex = atk_normal_frames[dir_idx][af] if (has_normal_maps and atk_normal_frames.size() == 8) else ntex
 	elif cast_anim_timer > 0.0:
 		state_tag = "cmd"
 		tex = cmd_frames[dir_idx]
+		ntex = cmd_normal_frames[dir_idx] if (has_normal_maps and cmd_normal_frames.size() == 8) else ntex
 	elif jump_anim_idx >= 0 and jump_frames.size() == 8:
 		state_tag = "jump_%d" % jump_anim_idx
 		tex = jump_frames[dir_idx][jump_anim_idx]
+		ntex = jump_normal_frames[dir_idx][jump_anim_idx] if (has_normal_maps and jump_normal_frames.size() == 8) else ntex
 	elif walk_frame_idx >= 0 and walk_frames.size() == 8 and (walk_frames[dir_idx] as Array).size() > 0:
 		var wf_arr: Array = walk_frames[dir_idx]
 		var wf_i: int = walk_frame_idx % wf_arr.size()
 		state_tag = "walk_%d" % wf_i
 		tex = wf_arr[wf_i]
+		if has_normal_maps and walk_normal_frames.size() == 8:
+			var wn_arr: Array = walk_normal_frames[dir_idx]
+			if wn_arr.size() > wf_i:
+				ntex = wn_arr[wf_i]
 
 	var key := "%s_%d" % [state_tag, dir_idx]
 	if force or key != last_tex_key:
 		last_tex_key = key
 		if tex != null:
+			# ShaderMaterial 需要底图和子区域分开传递。主角、遮挡轮廓与投影共用脚底锚点。
+			var region := Vector4(0, 0, 1, 1)
+			var qm := hero_quad.mesh as QuadMesh
+			if tex is AtlasTexture:
+				var tile := tex as AtlasTexture
+				tex = tile.atlas
+				var start := tile.region.position / tex.get_size()
+				var span := tile.region.size / tex.get_size()
+				region = Vector4(start.x, start.y, span.x, span.y)
+				# 以脚下地面原点为锚，俯视时近侧鞋尖可以投影到锚点下方。
+				if not _using_mortal_size:
+					var pixel := 1.48 / 131.0
+					qm.size = tile.region.size * pixel
+					qm.center_offset = Vector3.UP * ((144.5 - tile.region.size.y * 0.5) * pixel)
+					_using_mortal_size = true
+			elif _using_mortal_size:
+				qm.size = _base_size
+				qm.center_offset = _base_center
+				_using_mortal_size = false
+			hero_mat.set_shader_parameter("sprite_region", region)
 			hero_mat.set_shader_parameter("sprite_tex", tex)
+			hero_mat.set_shader_parameter("use_normal_map", ntex != null)
+			if ntex != null:
+				hero_mat.set_shader_parameter("normal_tex", ntex)
 			if hero_xray_mat != null:
+				hero_xray_mat.set_shader_parameter("sprite_region", region)
 				hero_xray_mat.set_shader_parameter("sprite_tex", tex)
 
 func _animate_hero(delta: float, move_amt: float) -> void:
@@ -868,7 +1470,7 @@ func _animate_hero(delta: float, move_amt: float) -> void:
 		hero_mat.set_shader_parameter("wind_amount", 0.008)
 		hero_mat.set_shader_parameter("wind_speed", 4.6)
 		contact_shadow.visible = true
-		contact_shadow_mat.set_shader_parameter("shadow_opacity", 0.45)
+		contact_shadow_mat.set_shader_parameter("shadow_opacity", 0.32)
 	elif move_amt > 0.08 or hspeed > 1.35:
 		# DISTANCE-LOCKED SILKY WALK CYCLE (auto-adapts to 16-frame / 8-frame / 6-frame sprite packs!):
 		# Full Left+Right stride cycle = 2.40m (16 frames -> 0.15m/frame ~24-28 FPS cinema-grade fluidity, ZERO foot slip!).
@@ -877,6 +1479,10 @@ func _animate_hero(delta: float, move_amt: float) -> void:
 		var meters_per_cycle: float = 2.56 if cycle_len >= 12 else 2.04
 		var meters_per_frame: float = meters_per_cycle / float(cycle_len)
 		if walk_frame_idx < 0:
+			# 只在重新起步时轮换支撑脚，走跑互切不重置相位。
+			if character_id == "oshi_base_v1":
+				_mortal_phase = _mortal_next_start
+				_mortal_next_start = 8.0 - _mortal_next_start
 			if walk_stop_timer < 0.35:
 				walk_start_half = half_len - walk_start_half
 			else:
@@ -889,7 +1495,7 @@ func _animate_hero(delta: float, move_amt: float) -> void:
 		hero_mat.set_shader_parameter("wind_amount", 0.004)
 		hero_mat.set_shader_parameter("wind_speed", 3.6)
 		contact_shadow.visible = true
-		contact_shadow_mat.set_shader_parameter("shadow_opacity", 0.46)
+		contact_shadow_mat.set_shader_parameter("shadow_opacity", 0.32)
 	else:
 		walk_stop_timer += delta
 		walk_anim_time = 0.0
@@ -898,10 +1504,54 @@ func _animate_hero(delta: float, move_amt: float) -> void:
 		hero_mat.set_shader_parameter("wind_amount", 0.004)
 		hero_mat.set_shader_parameter("wind_speed", 2.2)
 		contact_shadow.visible = true
-		contact_shadow_mat.set_shader_parameter("shadow_opacity", 0.48)
+		contact_shadow_mat.set_shader_parameter("shadow_opacity", 0.34)
 
+	if _mortal_frames != null:
+		# 两套步态的左右脚触地帧相同，切换速度时延续相位。
+		_mortal_running = hspeed > (1.8 if _mortal_running else 2.4)
+		if walk_frame_idx >= 0:
+			# 对齐各母版支撑脚每帧后移的距离。第九版仍按原步幅播放。
+			var run_step := 8.0 if character_id == "oshi_base_v1" else 8.8
+			var stride := (run_step if _mortal_running else 3.45) * 16.0 * 1.48 / 85.0
+			_mortal_phase = fmod(_mortal_phase + hspeed * delta * 16.0 / stride, 16.0)
+		else:
+			_mortal_phase = 0.0
+		if character_id == "oshi_base_v1":
+			_update_jump_pose(delta)
+		elif jump_anim_idx >= 0:
+			var ascent := clampf(velocity.y / jump_velocity, -1.0, 1.0)
+			_mortal_jump = roundi(8.0 - 4.0 * ascent)
+			_landing_time = 0.12
+		elif _landing_time > 0.0 and not is_flying and walk_frame_idx < 0:
+			_mortal_jump = clampi(16 - ceili(_landing_time / 0.04), 13, 15)
+			_landing_time -= delta
+		else:
+			_mortal_jump = -1
+			_landing_time = 0.0
+	var target_lift := 0.0
+	if not is_flying and is_on_floor():
+		target_lift = (1.0 - smoothstep(0.86, 0.992, get_floor_normal().y)) * 0.08
+	_stair_foot_lift = lerpf(_stair_foot_lift, target_lift, minf(1.0, delta * 16.0))
+	var foot_depth_scale := 0.0 if is_flying else 1.0
+	hero_mat.set_shader_parameter("foot_depth_scale", foot_depth_scale)
+	hero_mat.set_shader_parameter("stair_foot_lift", _stair_foot_lift)
 	hero_mat.set_shader_parameter("hover_bob", hover)
+	var fl_amt := clampf(flash_timer / maxf(flash_max_dur, 0.04), 0.0, 1.0)
+	hero_mat.set_shader_parameter("flash_amount", fl_amt * 0.85)
+	hero_mat.set_shader_parameter("flash_color", flash_tint)
+	if hero_quad != null:
+		var target_qscale := Vector3.ONE
+		if punch_pop_timer > 0.0:
+			var pt := clampf(punch_pop_timer / 0.14, 0.0, 1.0)
+			var pop_x := 0.05 if _using_mortal_size else 0.12
+			var pop_y := 0.03 if _using_mortal_size else 0.07
+			target_qscale = Vector3(1.0 + pop_x * pt, 1.0 - pop_y * pt, 1.0)
+		elif dodge_timer > 0.0:
+			target_qscale = Vector3(1.06, 0.95, 1.0) if _using_mortal_size else Vector3(1.10, 0.92, 1.0)
+		hero_quad.scale = hero_quad.scale.lerp(target_qscale, minf(1.0, delta * 24.0))
 	if hero_xray_mat != null:
+		hero_xray_mat.set_shader_parameter("foot_depth_scale", foot_depth_scale)
+		hero_xray_mat.set_shader_parameter("stair_foot_lift", _stair_foot_lift)
 		hero_xray_mat.set_shader_parameter("hover_bob", hover)
 		hero_xray_mat.set_shader_parameter("wind_amount", hero_mat.get_shader_parameter("wind_amount"))
 		hero_xray_mat.set_shader_parameter("wind_speed", hero_mat.get_shader_parameter("wind_speed"))
@@ -917,6 +1567,37 @@ func _animate_hero(delta: float, move_amt: float) -> void:
 			chat_bubble_label.modulate.a = a
 			chat_bubble_label.outline_modulate.a = a * 0.96
 	_update_hero_sprite(false)
+
+func _update_jump_pose(delta: float) -> void:
+	if is_flying:
+		_landing_time = 0.0
+	elif jump_anim_idx >= 0:
+		# 前 0.1 秒压膝蹬伸与物理起跳同时开始，不延迟输入。
+		if jump_stretch_timer > 0.06 and velocity.y > 0.0:
+			_mortal_jump = clampi(int((0.16 - jump_stretch_timer) / 0.025), 0, 3)
+		elif velocity.y > 0.0:
+			var rise_speed := maxf(0.1, jump_velocity - gravity_force * 0.1)
+			_mortal_jump = clampi(roundi(8.0 - 4.0 * velocity.y / rise_speed), 4, 8)
+		else:
+			# 下台阶不做空中提膝，也不因短暂离地反复触发落地蹲伏。
+			if _mortal_jump < 0 or _mortal_jump >= 13:
+				_running_jump = false
+				_mortal_jump = 12
+			else:
+				_mortal_jump = maxi(_mortal_jump, clampi(roundi(8.0 - 4.0 * velocity.y / jump_velocity), 8, 12))
+		if velocity.y < -3.4:
+			_landing_time = 0.12
+		return
+	elif _landing_time > 0.0:
+		var moving := walk_frame_idx >= 0
+		_mortal_jump = clampi(16 - ceili(_landing_time / 0.04), 13, 15)
+		_landing_time -= delta * (1.5 if moving else 1.0)
+		if moving:
+			# 跑跳末帧是左脚承重后的经过姿势，接回同侧步态。
+			_mortal_phase = 2.0 if _running_jump else 0.0
+		return
+	_mortal_jump = -1
+	_running_jump = false
 
 func _update_camera(delta: float) -> void:
 	if is_flying:
@@ -942,17 +1623,21 @@ func _update_camera(delta: float) -> void:
 		if camera:
 			camera.fov = lerpf(camera.fov, GROUND_FOV, delta * 5.0)
 
-		# Crisp, responsive diorama follow centered tightly on the hero (eliminates camera-lag drift feel!)
+		# Crisp, responsive diorama follow centered tightly on the hero (expanded for 2.0 NW Peak -> South Valley!)
 		var desired_p := global_position + Vector3(0.0, 1.05, -0.35)
-		desired_p.x = clampf(desired_p.x, -26.0, 34.0)
-		desired_p.z = clampf(desired_p.z, -12.0, 82.0)
+		desired_p.x = clampf(desired_p.x, camera_bounds_min.x, camera_bounds_max.x)
+		desired_p.z = clampf(desired_p.z, camera_bounds_min.y, camera_bounds_max.y)
 		camera_pivot.position = camera_pivot.position.lerp(desired_p, 1.0 - exp(-11.5 * delta))
 
 	camera_pivot.rotation.y = cam_yaw
-	_apply_camera_offset(false)
+	_apply_camera_offset(false, delta)
 
 func _update_trail() -> void:
 	trail_mesh.clear_surfaces()
+	var show_sword := is_flying or _has_ground_sword_visual()
+	if not show_sword:
+		trail_points.clear()
+		return
 	var active_trail := (sword_state == SwordState.ATTACK) or (is_flying and velocity.length() > 0.6)
 	if active_trail and sword_root != null:
 		var pt := sword_root.global_position
@@ -1015,10 +1700,11 @@ func apply_saved_transform(pos: Vector3, yaw: float, flying: bool) -> void:
 			camera_pivot.position = global_position + Vector3(0.0, 1.45, 0.0)
 		else:
 			var dp := global_position + Vector3(0.0, 1.05, -0.35)
-			dp.x = clampf(dp.x, -26.0, 34.0)
-			dp.z = clampf(dp.z, -12.0, 82.0)
+			dp.x = clampf(dp.x, camera_bounds_min.x, camera_bounds_max.x)
+			dp.z = clampf(dp.z, camera_bounds_min.y, camera_bounds_max.y)
 			camera_pivot.position = dp
 		_apply_camera_offset(true)
+	_sync_ground_weapon_visibility()
 	if sword_root != null:
 		if flying:
 			var fwd_f := Vector3(sin(hero_yaw), 0.0, cos(hero_yaw))

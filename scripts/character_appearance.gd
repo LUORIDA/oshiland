@@ -17,12 +17,38 @@ static func parse_hex_color(hex_str: String, fallback: Color = Color(0.45, 0.92,
 		return Color.html(s)
 	return fallback
 
+static func _load_tex_opt(path: String, fallback: Texture2D = null) -> Texture2D:
+	if ResourceLoader.exists(path):
+		var t: Texture2D = load(path)
+		if t != null:
+			return t
+	return fallback
+
+static func load_mortal_set(version: String) -> Dictionary:
+	var folder := "res://assets/animations/%s/" % version
+	var frames := load(folder + version + ".tres") as SpriteFrames
+	var normals := {}
+	if frames != null:
+		for clip in frames.get_animation_names():
+			normals[clip] = load(folder + "%s_normal.png" % clip)
+	return {"frames": frames, "normals": normals}
+
 static func load_sprite_pack(character_id: String) -> Dictionary:
 	var cid := character_id.strip_edges()
 	if cid == "" or cid == "spirit_orb":
 		return {"is_orb": true}
+	# Automatically upgrade legacy hero_ws / hero_ot2 accounts to the authentic Wandering Sword hero_yj pack!
+	if (cid == "hero_ws" or cid == "hero_ot2") and ResourceLoader.exists("res://assets/sprites/hero_yj/idle_d0.png"):
+		cid = "hero_yj"
 	if _sprite_pack_cache.has(cid):
 		return _sprite_pack_cache[cid]
+	if cid == "oshi_base_v1":
+		# 御剑和施法继续用兼容帧。独立字典避免修改其他账号的缓存。
+		var base := load_sprite_pack("hero_yj").duplicate()
+		# 保留账号和联机外观标识，本机与远端共用修订后的站姿与侧脸。
+		base.merge(load_mortal_set("oshi_stance_v2"))
+		_sprite_pack_cache[cid] = base
+		return base
 
 	var first_path := "res://assets/sprites/%s/idle_d0.png" % cid
 	if not ResourceLoader.exists(first_path):
@@ -31,11 +57,17 @@ static func load_sprite_pack(character_id: String) -> Dictionary:
 		return orb_fallback
 
 	var idle_arr: Array[Texture2D] = []
+	var idle_n_arr: Array[Texture2D] = []
 	var walk_arr: Array = []
+	var walk_n_arr: Array = []
 	var cmd_arr: Array[Texture2D] = []
+	var cmd_n_arr: Array[Texture2D] = []
 	var atk_arr: Array = []
+	var atk_n_arr: Array = []
 	var jump_arr: Array = []
-	# Auto-detect walk cycle length (supports 16-frame silky walk, 8-frame, or legacy 6-frame packs!)
+	var jump_n_arr: Array = []
+	var has_normals := ResourceLoader.exists("res://assets/sprites/%s/idle_d0_normal.png" % cid)
+	# Auto-detect walk cycle length (supports 16-frame, crisp 8-frame Octopath, or legacy 6-frame packs!)
 	var walk_len := 6
 	if ResourceLoader.exists("res://assets/sprites/%s/walk_d0_f15.png" % cid):
 		walk_len = 16
@@ -43,37 +75,105 @@ static func load_sprite_pack(character_id: String) -> Dictionary:
 		walk_len = 8
 	for d in range(8):
 		var it: Texture2D = load("res://assets/sprites/%s/idle_d%d.png" % [cid, d])
+		var it_n: Texture2D = _load_tex_opt("res://assets/sprites/%s/idle_d%d_normal.png" % [cid, d], null) if has_normals else null
 		idle_arr.append(it)
+		idle_n_arr.append(it_n)
+
 		var wf: Array[Texture2D] = []
+		var wf_n: Array[Texture2D] = []
 		for f in range(walk_len):
 			var p := "res://assets/sprites/%s/walk_d%d_f%d.png" % [cid, d, f]
-			var t: Texture2D = load(p) if ResourceLoader.exists(p) else it
-			wf.append(t if t != null else it)
+			var pn := "res://assets/sprites/%s/walk_d%d_f%d_normal.png" % [cid, d, f]
+			var t: Texture2D = _load_tex_opt(p, it)
+			var tn: Texture2D = _load_tex_opt(pn, it_n) if has_normals else null
+			wf.append(t)
+			wf_n.append(tn)
 		walk_arr.append(wf)
+		walk_n_arr.append(wf_n)
+
 		var cp := "res://assets/sprites/%s/cmd_d%d.png" % [cid, d]
-		var ct: Texture2D = load(cp) if ResourceLoader.exists(cp) else it
-		cmd_arr.append(ct if ct != null else it)
+		var cpn := "res://assets/sprites/%s/cmd_d%d_normal.png" % [cid, d]
+		var ct: Texture2D = _load_tex_opt(cp, it)
+		var ctn: Texture2D = _load_tex_opt(cpn, it_n) if has_normals else null
+		cmd_arr.append(ct)
+		cmd_n_arr.append(ctn)
+
 		var af: Array[Texture2D] = []
+		var af_n: Array[Texture2D] = []
 		for f in range(4):
 			var ap := "res://assets/sprites/%s/atk_d%d_f%d.png" % [cid, d, f]
-			var at: Texture2D = load(ap) if ResourceLoader.exists(ap) else ct
-			af.append(at if at != null else ct)
+			var apn := "res://assets/sprites/%s/atk_d%d_f%d_normal.png" % [cid, d, f]
+			var at: Texture2D = _load_tex_opt(ap, ct)
+			var atn: Texture2D = _load_tex_opt(apn, ctn) if has_normals else null
+			af.append(at)
+			af_n.append(atn)
 		atk_arr.append(af)
+		atk_n_arr.append(af_n)
+
 		var jf: Array[Texture2D] = []
+		var jf_n: Array[Texture2D] = []
 		for f in range(2):
 			var jp := "res://assets/sprites/%s/jump_d%d_f%d.png" % [cid, d, f]
+			var jpn := "res://assets/sprites/%s/jump_d%d_f%d_normal.png" % [cid, d, f]
 			var fallback_j: Texture2D = wf[2] if f == 0 else wf[0]
-			var jt: Texture2D = load(jp) if ResourceLoader.exists(jp) else fallback_j
-			jf.append(jt if jt != null else fallback_j)
+			var fallback_jn: Texture2D = wf_n[2] if f == 0 else wf_n[0]
+			var jt: Texture2D = _load_tex_opt(jp, fallback_j)
+			var jtn: Texture2D = _load_tex_opt(jpn, fallback_jn) if has_normals else null
+			jf.append(jt)
+			jf_n.append(jtn)
 		jump_arr.append(jf)
+		jump_n_arr.append(jf_n)
+
+	# Auto-compute world QuadMesh size & exact boot-sole grounding offset from palette.json metadata (or fallback by texture size)!
+	var quad_size := Vector2(1.88, 1.88)
+	var quad_center_y := 0.80
+	var pal_path := "res://assets/sprites/%s/palette.json" % cid
+	var loaded_meta := false
+	if FileAccess.file_exists(pal_path):
+		var f := FileAccess.open(pal_path, FileAccess.READ)
+		if f != null:
+			var parsed = JSON.parse_string(f.get_as_text())
+			f.close()
+			if typeof(parsed) == TYPE_DICTIONARY:
+				var meta := parsed as Dictionary
+				var mw := float(meta.get("w", 96))
+				var mh := float(meta.get("h", 96))
+				var mchar_h := float(meta.get("charH", 86))
+				var mfoot_y := float(meta.get("footY", 91))
+				var mworld_h := float(meta.get("worldHeight", 1.48))
+				if mw > 0.0 and mh > 0.0 and mchar_h > 0.0:
+					var px_m := mworld_h / mchar_h
+					var qh := mh * px_m
+					var qw := mw * px_m
+					var bot_pad_m := (mh - (mfoot_y + 0.5)) * px_m
+					quad_size = Vector2(qw, qh)
+					quad_center_y = qh * 0.5 - bot_pad_m
+					loaded_meta = true
+	if not loaded_meta and idle_arr.size() > 0 and idle_arr[0] != null:
+		var tw := idle_arr[0].get_width()
+		var th := idle_arr[0].get_height()
+		if tw == 64 and th == 64:
+			quad_size = Vector2(1.97, 1.97)
+			quad_center_y = 0.877
+		elif tw == 64 and th == 80:
+			quad_size = Vector2(1.73, 2.16)
+			quad_center_y = 0.985
 
 	var pack := {
 		"is_orb": false,
+		"has_normals": has_normals,
+		"quad_size": quad_size,
+		"quad_center_y": quad_center_y,
 		"idle": idle_arr,
+		"idle_normal": idle_n_arr,
 		"walk": walk_arr,
+		"walk_normal": walk_n_arr,
 		"cmd": cmd_arr,
+		"cmd_normal": cmd_n_arr,
 		"atk": atk_arr,
+		"atk_normal": atk_n_arr,
 		"jump": jump_arr,
+		"jump_normal": jump_n_arr,
 	}
 	_sprite_pack_cache[cid] = pack
 	return pack
