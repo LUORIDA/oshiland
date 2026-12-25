@@ -1,9 +1,21 @@
 extends Node3D
 
 var world_builder: XianxiaWorldBuilder
+var martial_hall: MartialHallBuilder = null
+var in_martial_hall: bool = false
+var _saved_overworld_pos: Vector3 = Vector3(-12.20, 5.45, -9.80)
+var _saved_overworld_yaw: float = deg_to_rad(28.0)
+var _saved_overworld_flying: bool = false
+
 var player: CultivatorPlayer
+var combat_feel: CombatFeel = null
+var combat_hud: CombatHUD = null
 var network_manager: XianxiaNetworkManager
+var weather_system: XianxiaWeatherSystem
 var dialogue_ui: Node = null
+var world_env: WorldEnvironment
+var sun_light: DirectionalLight3D
+var bounce_light: DirectionalLight3D
 var shared_cam_attr: CameraAttributesPractical
 
 func _ready() -> void:
@@ -12,6 +24,8 @@ func _ready() -> void:
 	var run_bot := false
 	var run_mp_test := false
 	var run_offline := false
+	var run_v2_greybox := false
+	var run_legacy_world := false
 	var srv_port := XianxiaNetworkManager.DEFAULT_PORT
 	var srv_max_players := XianxiaNetworkManager.DEFAULT_MAX_PLAYERS
 	var srv_data_dir := ""
@@ -27,6 +41,10 @@ func _ready() -> void:
 			run_mp_test = true
 		elif a == "--offline":
 			run_offline = true
+		elif a == "--v2-greybox" or a == "--test-v2-greybox":
+			run_v2_greybox = true
+		elif a == "--legacy-world":
+			run_legacy_world = true
 		elif a.begins_with("--port="):
 			srv_port = maxi(1, int(a.substr("--port=".length())))
 		elif a.begins_with("--max-players="):
@@ -64,21 +82,57 @@ func _ready() -> void:
 	_setup_hd2d_vignette()
 	var is_auto_test := run_mp_test or _has_automated_test_arg(user_args)
 
-	world_builder = XianxiaWorldBuilder.new()
-	add_child(world_builder)
-	world_builder.build_world()
+	if run_v2_greybox:
+		var gb := XianxiaGreyboxV2Builder.new()
+		add_child(gb)
+		gb.build_greybox_world()
+	elif run_legacy_world:
+		world_builder = XianxiaWorldBuilder.new()
+		add_child(world_builder)
+		world_builder.build_world()
+	else:
+		world_env.environment.ambient_light_energy = .32
+		world_env.environment.adjustment_contrast = 1.16
+		world_env.environment.adjustment_saturation = .90
+		bounce_light.light_energy = .22
+		sun_light.shadow_blur = .78
+		sun_light.rotation_degrees = Vector3(-36.0, -53.0, 0.0)
+		var world_v2_scene := load("res://scenes/world_v2.tscn") as PackedScene
+		if world_v2_scene != null:
+			world_builder = world_v2_scene.instantiate() as XianxiaWorldBuilder
+		else:
+			world_builder = XianxiaWorldV2Builder.new()
+		add_child(world_builder)
+		world_builder.build_world()
 
+	# Spawn hero cleanly on the 2.0 NW Asking-the-Dao Cliff Peak Taiji Plaza (gazing SE over the whole valley!)
+	combat_feel = CombatFeel.new()
+	add_child(combat_feel)
 
-	# Place hero cleanly on the symmetrical 0° Wudang Taiji Courtyard right wing!
 	player = CultivatorPlayer.new()
-	player.position = Vector3(3.60, 0.02, 0.90)
+	player.position = Vector3(3.60, 0.02, 0.90) if run_legacy_world else Vector3(-12.20, 5.45, -9.80)
+	if not run_legacy_world:
+		player.hero_yaw = deg_to_rad(28.0)
 	player.cam_yaw = CultivatorPlayer.GROUND_LOCKED_YAW
 	player.cam_pitch = CultivatorPlayer.GROUND_LOCKED_PITCH
 	player.cam_dist = 19.2
 	player.ground_cam_dist = 19.2
 	player.cam_attributes = shared_cam_attr
+	player.combat_feel = combat_feel
 	add_child(player)
 	player.add_to_group("market_visitor")
+	player.player_defeated.connect(_on_player_defeated)
+	_attach_hd2d_ink_outline(player.camera)
+
+	if not is_auto_test and DisplayServer.get_name() != "headless":
+		combat_hud = CombatHUD.new()
+		add_child(combat_hud)
+		combat_hud.bind_player(player)
+		combat_hud.set_martial_hall_context(false, null)
+
+	weather_system = XianxiaWeatherSystem.new()
+	add_child(weather_system)
+	weather_system.setup(world_env, sun_light, bounce_light, player)
 
 	network_manager = XianxiaNetworkManager.new()
 	network_manager.persistence_enabled = not is_auto_test
@@ -116,6 +170,182 @@ func _ready() -> void:
 
 	_check_screenshot_arg()
 
+func _process(_delta: float) -> void:
+	if combat_hud == null or player == null:
+		return
+	if player.is_flying or player.ui_input_blocked:
+		combat_hud.set_interact_prompt("")
+		return
+	if in_martial_hall and martial_hall != null and is_instance_valid(martial_hall):
+		var exit_info := martial_hall.get_near_exit_info(player.global_position)
+		if not exit_info.is_empty():
+			combat_hud.set_interact_prompt("离开演武堂 · 返回青岚", exit_info["anchor"] as Vector3, true, float(exit_info["offset_m"]))
+		elif martial_hall.sparring_puppet != null and player.global_position.distance_to(martial_hall.sparring_puppet.global_position) <= 3.6:
+			var sp_lbl := "暂停切磋" if martial_hall.sparring_puppet.sparring_active else "与演武武傀切磋"
+			var puppet_anchor := martial_hall.sparring_puppet.global_position + Vector3(0.0, 1.35, 0.0)
+			combat_hud.set_interact_prompt(sp_lbl, puppet_anchor, true, 0.62)
+		else:
+			combat_hud.set_interact_prompt("")
+	else:
+		var has_npc := dialogue_ui != null and dialogue_ui.get("nearest_npc") != null
+		var stele := _get_near_dragon_stele() if not has_npc else null
+		if stele != null:
+			combat_hud.set_interact_prompt("参悟龙碑 · 进入演武堂", stele.global_position + Vector3(0.0, 2.05, 0.0), true, 0.85)
+		else:
+			combat_hud.set_interact_prompt("")
+
+func _is_near_dragon_stele() -> bool:
+	return _get_near_dragon_stele() != null
+
+func _get_near_dragon_stele() -> Node3D:
+	if player == null or in_martial_hall:
+		return null
+	for node in get_tree().get_nodes_in_group("martial_hall_portal"):
+		if not (node is Node3D) or not node.is_inside_tree():
+			continue
+		var n3 := node as Node3D
+		var local := n3.to_local(player.global_position)
+		if absf(local.y) <= 1.8:
+			# 按龙碑石座实际外框算贴边距离（胶囊半径 0.32m + 约 0.18m 贴近余量）。
+			var dx := maxf(maxf(-0.86 - local.x, local.x - 0.90), 0.0)
+			var dz := maxf(maxf(-0.83 - local.z, local.z - 0.63), 0.0)
+			if Vector2(dx, dz).length() <= 0.50:
+				return n3
+	return null
+
+func _unhandled_input(event: InputEvent) -> void:
+	if player == null or player.ui_input_blocked:
+		return
+	if not (event is InputEventKey and event.pressed and not event.echo):
+		return
+	var ke := event as InputEventKey
+	if weather_system != null and ke.keycode == KEY_V:
+		weather_system.cycle_manual_mode()
+		get_viewport().set_input_as_handled()
+		return
+	if not in_martial_hall:
+		if ke.physical_keycode == KEY_E and not player.is_flying:
+			var dlg_open := dialogue_ui != null and dialogue_ui.has_method("is_dialogue_open") and bool(dialogue_ui.is_dialogue_open())
+			var has_npc := dialogue_ui != null and dialogue_ui.get("nearest_npc") != null
+			if not dlg_open and not has_npc and _is_near_dragon_stele():
+				enter_martial_hall()
+				get_viewport().set_input_as_handled()
+		return
+	if martial_hall == null:
+		return
+	if event.is_action_pressed("hall_reset"):
+		martial_hall.reset_arena(player)
+		if combat_feel != null:
+			combat_feel.clear_vfx()
+		if combat_hud != null:
+			combat_hud.show_toast("演武堂已重置 · 气血已回满")
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("hall_toggle_spar"):
+		var active := martial_hall.toggle_puppet_sparring()
+		if combat_hud != null:
+			combat_hud.show_toast("演武武傀已进入主动切磋！" if active else "演武武傀已切回待机模式")
+		get_viewport().set_input_as_handled()
+	elif ke.physical_keycode == KEY_E and not player.is_flying:
+		if martial_hall.is_near_exit_gate(player.global_position):
+			exit_martial_hall()
+			get_viewport().set_input_as_handled()
+		elif martial_hall.sparring_puppet != null and player.global_position.distance_to(martial_hall.sparring_puppet.global_position) <= 3.6:
+			var active := martial_hall.toggle_puppet_sparring()
+			if combat_hud != null:
+				combat_hud.show_toast("演武武傀已进入主动切磋！" if active else "演武武傀已切回待机模式")
+			get_viewport().set_input_as_handled()
+
+func is_in_martial_hall() -> bool:
+	return in_martial_hall
+
+func toggle_martial_hall() -> void:
+	if in_martial_hall:
+		exit_martial_hall()
+	else:
+		enter_martial_hall()
+
+func enter_martial_hall() -> void:
+	if in_martial_hall or player == null:
+		return
+	# 切入前先保存主世界当前坐标，确保返回时毫厘不差且绝不污染云端/本地主世界存档
+	if network_manager != null:
+		network_manager.save_local_player_state()
+		network_manager.set_instanced_arena(true)
+	_saved_overworld_pos = player.global_position
+	_saved_overworld_yaw = player.hero_yaw
+	_saved_overworld_flying = player.is_flying
+
+	# 关键：移出主世界前先关闭 Terrain3D C++ 高度场碰撞体，避免主世界山崖成为演武堂隐形空气墙！
+	if world_builder != null:
+		if world_builder.has_method("set_terrain_collision_enabled"):
+			world_builder.set_terrain_collision_enabled(false)
+		if world_builder.get_parent() == self:
+			remove_child(world_builder)
+	if combat_feel != null:
+		combat_feel.clear_vfx()
+
+	var hall_scene := load("res://scenes/martial_hall.tscn") as PackedScene
+	if hall_scene != null:
+		martial_hall = hall_scene.instantiate() as MartialHallBuilder
+	else:
+		martial_hall = MartialHallBuilder.new()
+	martial_hall.position = MartialHallBuilder.HALL_WORLD_OFFSET
+	add_child(martial_hall)
+	martial_hall.build_hall()
+	martial_hall.bind_combat_context(player, combat_feel)
+
+	in_martial_hall = true
+	player.set_camera_bounds(Vector2(-12.0, -10.5), Vector2(12.0, 12.0))
+	player.reset_combat_state(true)
+	player.apply_saved_transform(martial_hall.get_spawn_position(), martial_hall.get_spawn_yaw(), false)
+
+	if combat_hud != null:
+		combat_hud.set_interact_prompt("")
+		combat_hud.set_martial_hall_context(true, martial_hall.sparring_puppet)
+		combat_hud.show_toast("已进入「演武堂」· 左键/J 拳脚三连 · Shift 闪避", 3.0)
+
+func exit_martial_hall() -> void:
+	if not in_martial_hall or player == null:
+		return
+	in_martial_hall = false
+	if combat_feel != null:
+		combat_feel.clear_vfx()
+	if martial_hall != null and is_instance_valid(martial_hall):
+		if martial_hall.get_parent() == self:
+			remove_child(martial_hall)
+		martial_hall.queue_free()
+		martial_hall = null
+
+	if world_builder != null:
+		if world_builder.get_parent() == null:
+			add_child(world_builder)
+		if world_builder.has_method("set_terrain_collision_enabled"):
+			world_builder.set_terrain_collision_enabled(true)
+	if network_manager != null:
+		network_manager.set_instanced_arena(false)
+
+	player.set_camera_bounds(Vector2(-34.0, -24.0), Vector2(38.0, 82.0))
+	player.reset_combat_state(false)
+	player.apply_saved_transform(_saved_overworld_pos, _saved_overworld_yaw, _saved_overworld_flying)
+
+	if combat_hud != null:
+		combat_hud.set_interact_prompt("")
+		combat_hud.set_martial_hall_context(false, null)
+		combat_hud.show_toast("已返回青岚世界", 1.8)
+
+func _on_player_defeated() -> void:
+	if combat_hud != null:
+		combat_hud.show_toast("气血耗尽 · 调息重整中...", 1.6)
+	await get_tree().create_timer(1.1).timeout
+	if not is_instance_valid(player):
+		return
+	if in_martial_hall and martial_hall != null and is_instance_valid(martial_hall):
+		martial_hall.reset_arena(player)
+		if combat_hud != null:
+			combat_hud.show_toast("演武堂已重置，可继续切磋", 2.0)
+	else:
+		player.reset_combat_state(false)
+
 func _parse_login_arg(raw: String, fallback_user: String, fallback_pass: String) -> Dictionary:
 	var s := raw.strip_edges()
 	if s == "":
@@ -151,13 +381,13 @@ func _parse_host_port(raw: String, fallback_port: int) -> Dictionary:
 func _setup_environment() -> void:
 	var we := WorldEnvironment.new()
 	var env := Environment.new()
-	# Warm Golden Sunrise Sky with Cool Azure High-Altitude Shadows (《逸剑风云决》 HD-2D Harmony!)
+	# Clean Crisp Daylight Sky with Neutral Cool Slate Shadows (KILLS yellow sepia cast completely!)
 	var sky := Sky.new()
 	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color(0.22, 0.39, 0.60)
-	sky_mat.sky_horizon_color = Color(0.99, 0.82, 0.58)
-	sky_mat.ground_horizon_color = Color(0.76, 0.84, 0.90)
-	sky_mat.ground_bottom_color = Color(0.38, 0.52, 0.68)
+	sky_mat.sky_top_color = Color(0.30, 0.46, 0.62)
+	sky_mat.sky_horizon_color = Color(0.86, 0.86, 0.82)
+	sky_mat.ground_horizon_color = Color(0.40, 0.44, 0.42)
+	sky_mat.ground_bottom_color = Color(0.18, 0.22, 0.22)
 	sky_mat.sun_angle_max = 16.0
 	sky_mat.sun_curve = 0.048
 	sky.sky_material = sky_mat
@@ -165,25 +395,25 @@ func _setup_environment() -> void:
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.44
-	env.ambient_light_sky_contribution = 0.92
+	env.ambient_light_energy = 0.42
+	env.ambient_light_sky_contribution = 0.88
 
-	# 1. AgX Cinematic Tonemapping + cohesive 《逸剑风云决》 warm-sun vs deep-cool-shadow film grading
+	# 1. AgX Filmic Tonemapping with Clean Neutral Contrast (ZERO yellow filter!)
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
-	env.tonemap_exposure = 1.06
+	env.tonemap_exposure = 1.04
 	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.18
-	env.adjustment_saturation = 1.16
+	env.adjustment_contrast = 1.12
+	env.adjustment_saturation = 0.96
 
-	# 2. Silky Painterly SSAO (deep crisp grounding shadows under every balustrade, boulder & tree!)
+	# 2. Grounded Painterly SSAO (crisp contact depth without crushing shaded faces black!)
 	env.ssao_enabled = true
-	env.ssao_radius = 1.38
-	env.ssao_intensity = 1.28
-	env.ssao_power = 1.38
-	env.ssao_detail = 0.06
+	env.ssao_radius = 1.45
+	env.ssao_intensity = 1.38
+	env.ssao_power = 1.35
+	env.ssao_detail = 0.10
 	env.ssao_horizon = 0.14
-	env.ssao_sharpness = 0.72
-	env.ssao_light_affect = 0.22
+	env.ssao_sharpness = 0.74
+	env.ssao_light_affect = 0.24
 	env.ssil_enabled = false
 	env.sdfgi_enabled = false
 
@@ -194,55 +424,52 @@ func _setup_environment() -> void:
 	env.glow_bloom = 0.14
 	env.glow_hdr_threshold = 1.02
 
-	# 4. Crisp Cool-Mist Mountain Valley Haze
+	# 4. Crisp High-Clarity Distant Haze (zero milky grey fog over Y = -8m South Suburb valley!)
 	env.fog_enabled = true
-	env.fog_light_color = Color("#b4cdd1")
-	env.fog_light_energy = 0.86
-	env.fog_density = 0.00145
-	env.fog_sky_affect = 0.26
-	env.fog_height = -12.0
-	env.fog_height_density = 0.012
+	env.fog_light_color = Color("#b8d2d4")
+	env.fog_light_energy = 0.72
+	env.fog_density = 0.00055
+	env.fog_sky_affect = 0.22
+	env.fog_height = -18.5
+	env.fog_height_density = 0.0025
 
 	we.environment = env
 
-	# Authentic 《逸剑风云决》 Strong Dual-Sided Tilt-Shift Miniature Depth-of-Field
+	# The player sets the focus range on camera setup and on subsequent movement.
 	shared_cam_attr = CameraAttributesPractical.new()
 	shared_cam_attr.dof_blur_near_enabled = true
-	shared_cam_attr.dof_blur_near_distance = 12.2
-	shared_cam_attr.dof_blur_near_transition = 6.0
 	shared_cam_attr.dof_blur_far_enabled = true
-	shared_cam_attr.dof_blur_far_distance = 32.7
-	shared_cam_attr.dof_blur_far_transition = 14.0
-	shared_cam_attr.dof_blur_amount = 0.044
 	we.camera_attributes = shared_cam_attr
-
+	world_env = we
 	add_child(we)
 
 func _setup_lighting() -> void:
-	# 4-Split 4096px PCF13 Key Sun -> silky zero-sawtooth shadows across every stair tread & balustrade!
+	# 4-Split 4096px PCF13 Crisp Daylight Sun (clean warm-white #fff6e6 -> kills muddy yellow cast!)
 	var sun := DirectionalLight3D.new()
-	sun.light_color = Color("#ffe0a4")
-	sun.light_energy = 2.52
-	sun.light_angular_distance = 1.4
+	sun.light_color = Color("#fff6e6")
+	sun.light_energy = 2.65
+	sun.light_angular_distance = 1.25
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-	sun.directional_shadow_max_distance = 48.0
+	sun.directional_shadow_max_distance = 76.0
 	sun.directional_shadow_split_1 = 0.14
 	sun.directional_shadow_split_2 = 0.32
 	sun.directional_shadow_split_3 = 0.60
 	sun.directional_shadow_blend_splits = true
 	sun.shadow_bias = 0.015
-	sun.shadow_normal_bias = 0.32
+	sun.shadow_normal_bias = 0.30
 	sun.shadow_blur = 1.25
-	sun.rotation_degrees = Vector3(-19.0, -34.0, 0.0)
+	sun.rotation_degrees = Vector3(-32.0, -48.0, 0.0)
+	sun_light = sun
 	add_child(sun)
 
-	# Zero-cost unshadowed cool-azure sky fill bounce (classic Wandering-Sword warm/cool contrast)
+	# Clean cool-slate atmospheric shadow fill (matches ref_crop_bridge.png crisp cool grey-slate shadows!)
 	var bounce := DirectionalLight3D.new()
-	bounce.light_color = Color("#7daee0")
-	bounce.light_energy = 0.42
+	bounce.light_color = Color("#9eb2c4")
+	bounce.light_energy = 0.34
 	bounce.shadow_enabled = false
-	bounce.rotation_degrees = Vector3(-52.0, 145.0, 0.0)
+	bounce.rotation_degrees = Vector3(-48.0, 132.0, 0.0)
+	bounce_light = bounce
 	add_child(bounce)
 
 func _setup_hd2d_vignette() -> void:
@@ -262,6 +489,26 @@ func _setup_hd2d_vignette() -> void:
 	rect.material = vmat
 	vig_layer.add_child(rect)
 	add_child(vig_layer)
+
+func _attach_hd2d_ink_outline(cam: Camera3D) -> void:
+	if cam == null or DisplayServer.get_name() == "headless":
+		return
+	var quad_mi := MeshInstance3D.new()
+	quad_mi.name = "HD2DInkOutlinePass"
+	var qm := QuadMesh.new()
+	qm.size = Vector2(2.0, 2.0)
+	qm.flip_faces = true
+	quad_mi.mesh = qm
+	quad_mi.extra_cull_margin = 16384.0
+	quad_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/hd2d_ink_outline.gdshader")
+	mat.render_priority = -10
+	mat.set_shader_parameter("depth_threshold", 0.018)
+	mat.set_shader_parameter("normal_threshold", 0.36)
+	mat.set_shader_parameter("ink_strength", 0.34)
+	quad_mi.material_override = mat
+	cam.add_child(quad_mi)
 
 func _check_screenshot_arg() -> void:
 	for arg in OS.get_cmdline_user_args():
@@ -341,6 +588,15 @@ func _check_screenshot_arg() -> void:
 			return
 		elif arg == "--test-south-tour":
 			_run_south_suburb_tour()
+			return
+		elif arg == "--test-weather-preview":
+			_run_weather_preview_test()
+			return
+		elif arg == "--test-v2-greybox":
+			_run_v2_greybox_tour()
+			return
+		elif arg == "--test-v2-world":
+			_run_v2_world_tour()
 			return
 		elif arg == "--test-clearing":
 			_run_clearing_expansion_test()
@@ -1094,16 +1350,16 @@ func _run_south_suburb_tour() -> void:
 	print("SOUTH_WALK_CHECK reached_south=%s final_pos=%s valley_y=%.2f bridge_crown_y=%.2f" % [
 		str(reached_south), str(player.global_position), min_y, max_bridge_y
 	])
-	# Also verify walking into the Roadside Rest Pavilion up its West 2-step ramp!
-	player.global_position = Vector3(10.00, -7.96, 68.40)
+	# Also verify walking into the Roadside Rest Pavilion up its West 3-step ramp (Z=63.40)!
+	player.global_position = Vector3(8.30, -7.96, 63.40)
 	player.velocity = Vector3.ZERO
-	for _s in range(60):
+	for _s in range(76):
 		player.velocity = Vector3(player.walk_speed, -0.35 if player.is_on_floor() else -9.8, 0.0)
 		player.move_and_slide()
 		await get_tree().physics_frame
-	print("PAVILION_ENTRY_CHECK pos=%s entered=%s" % [str(player.global_position), str(player.global_position.x > 11.4 and player.global_position.y > -7.75)])
+	print("PAVILION_ENTRY_CHECK pos=%s entered=%s" % [str(player.global_position), str(player.global_position.x > 10.3 and player.global_position.y > -7.75)])
 
-	# Helper to pose hero & shoot crisp verification frame
+	# Helper to pose hero & shoot crisp verification frame (syncs DoF cleanly to exact camera distance!)
 	var shoot := func(fname: String, hero_p: Vector3, hero_deg: float, piv: Vector3, pitch_deg: float, dist: float, yaw_deg: float = 0.0, fov_val: float = 25.0):
 		player.global_position = hero_p
 		player.hero_yaw = deg_to_rad(hero_deg)
@@ -1119,23 +1375,238 @@ func _run_south_suburb_tour() -> void:
 		player.cam_dist = dist
 		player.camera_pivot.position = piv
 		player._apply_camera_offset(true)
-		for _f in range(10):
-			await get_tree().process_frame
-		await RenderingServer.frame_post_draw
+		if shared_cam_attr != null:
+			shared_cam_attr.dof_blur_near_distance = maxf(2.0, dist - 18.0)
+			shared_cam_attr.dof_blur_far_distance = dist + 22.0
+			shared_cam_attr.dof_blur_amount = 0.016
+		for _f in range(6):
+			await RenderingServer.frame_post_draw
 		_save_verification(fname)
 		print("SAVED_SOUTH_SHOT:", fname)
 
-	# Shot 1: Wide Master Concept-Art Angle matching south_suburb_concept.png!
-	await shoot.call("south_v2_overview.png", Vector3(3.50, -6.76, 57.50), 0.0, Vector3(3.50, -7.25, 58.60), 30.0, 45.5, 0.0, 27.0)
-	# Shot 2: Real in-game camera scale right on the Stone Arch Bridge!
-	await shoot.call("south_v2_bridge_hero.png", Vector3(3.50, -6.76, 57.50), 0.0, Vector3(3.50, -5.75, 57.15), 29.0, 19.2, 0.0, 25.0)
-	# Shot 3: East Bank Waterwheel Timber Mill + Rotating Wheel + Aqueduct Waterfall + Splash!
-	await shoot.call("south_v2_waterwheel.png", Vector3(11.80, -7.92, 52.40), 90.0, Vector3(14.80, -6.70, 52.20), 27.0, 20.5, 0.0, 25.0)
-	# Shot 4: West Bank Wooden Ferry Pier + Black-Awning Boat + Seated Straw-Hat Angler!
-	await shoot.call("south_v2_pier_angler.png", Vector3(-6.75, -7.94, 53.60), 0.0, Vector3(-8.40, -7.40, 54.00), 28.0, 19.8, 0.0, 25.0)
-	# Shot 5: South Bank Emerald Bamboo Grove + Waymarker Stele + Roadside Rest Pavilion + Red Maple!
-	await shoot.call("south_v2_bamboo_pavilion.png", Vector3(12.20, -7.62, 68.40), -90.0, Vector3(4.50, -7.10, 68.20), 29.0, 28.5, 0.0, 25.0)
-	# Shot 6: Seamless South Gate Transition (Ancient Town Parapets -> 6-Step Bluestone Stairs -> Valley!)
-	await shoot.call("south_v2_town_gate_link.png", Vector3(3.50, -7.25, 40.65), 0.0, Vector3(3.50, -6.50, 39.80), 29.0, 23.5, 0.0, 25.0)
+	# Dedicated Pure-Environment & Close-Up Architectural Verification Shots (hero parked clear of building close-ups!)
+	await shoot.call("south_1to1_overview.png", Vector3(3.50, -6.78, 54.00), 0.0, Vector3(3.50, -7.70, 55.90), 30.5, 36.2, 0.0, 30.2)
+	await shoot.call("south_1to1_pier_cape.png", Vector3(3.50, -6.78, 54.00), 0.0, Vector3(-6.40, -7.95, 48.60), 29.0, 18.2, 0.0, 26.0)
+	await shoot.call("south_1to1_mill_wheel.png", Vector3(3.50, -6.78, 54.00), 0.0, Vector3(14.50, -6.80, 47.20), 26.5, 19.5, 0.0, 26.5)
+	await shoot.call("south_1to1_pavilion_bamboo.png", Vector3(3.50, -6.78, 54.00), 0.0, Vector3(11.40, -6.80, 62.60), 27.5, 16.5, 0.0, 26.5)
 
-	get_tree().quit()
+	await get_tree().process_frame
+	get_tree().call_deferred("quit")
+
+
+func set_weather(rain: float, snow: float) -> void:
+	if weather_system != null:
+		weather_system.set_weather_immediate(rain, snow)
+	else:
+		RenderingServer.global_shader_parameter_set("weather_rain", clampf(rain, 0.0, 1.0))
+		RenderingServer.global_shader_parameter_set("weather_snow", clampf(snow, 0.0, 1.0))
+
+
+func _run_weather_preview_test() -> void:
+	player.set_physics_process(false)
+	await get_tree().physics_frame
+	var snap := func(fname: String, piv: Vector3, yaw_deg: float, pitch_deg: float, dist: float, fov: float, rain: float, snow: float) -> void:
+		player.cam_yaw = deg_to_rad(yaw_deg)
+		player.cam_pitch = deg_to_rad(pitch_deg)
+		player.cam_dist = dist
+		player.camera.fov = fov
+		player.camera_pivot.position = piv
+		player._apply_camera_offset(true)
+		set_weather(rain, snow)
+		if shared_cam_attr != null:
+			shared_cam_attr.dof_blur_near_distance = maxf(2.0, dist - 18.0)
+			shared_cam_attr.dof_blur_far_distance = dist + 24.0
+			shared_cam_attr.dof_blur_amount = 0.014
+		for _f in range(10):
+			await RenderingServer.frame_post_draw
+		_save_verification(fname)
+		print("WEATHER_SHOT:", fname, " rain=", rain, " snow=", snow)
+
+	# 1. Clear-day North Mountain hard-edge interlock verification
+	await snap.call("weather_summit_clear.png", Vector3(1.2, 1.15, -1.2), -28.0, 28.0, 22.0, 32.0, 0.0, 0.0)
+	# 2. Jiangnan misty rain on Taiji Summit (cool overcast light, haze, rain streaks, splashes, wet stone)
+	await snap.call("weather_summit_rain.png", Vector3(1.2, 1.15, -1.2), -28.0, 28.0, 22.0, 32.0, 0.92, 0.0)
+	# 3. Summit Snowfall (crisp winter lighting, drifting pixel snow, frosted red maple & jade tiles)
+	await snap.call("weather_summit_snow.png", Vector3(1.2, 1.15, -1.2), -28.0, 28.0, 22.0, 32.0, 0.0, 0.86)
+	# 4. Jiangnan Rain in Qinglan South Suburb (stream raindrop ripple rings + warm lanterns in misty rain!)
+	await snap.call("weather_south_rain.png", Vector3(3.50, -7.70, 55.90), 0.0, 30.5, 36.2, 30.2, 0.92, 0.0)
+	# 5. Snow-covered Qinglan Town & South Suburb overview
+	await snap.call("weather_south_snow.png", Vector3(3.50, -7.70, 55.90), 0.0, 30.5, 36.2, 30.2, 0.0, 0.86)
+	set_weather(0.0, 0.0)
+	await get_tree().process_frame
+	get_tree().call_deferred("quit")
+
+
+func _run_v2_greybox_tour() -> void:
+	# 1. Real physics traversal test from NW Asking-the-Dao Peak -> S-curve stairs -> Mid Pine Deck
+	#    -> NW Gate -> Asymmetric Camphor Plaza -> 17-deg Angled Stone Bridge -> South Shore!
+	player.set_physics_process(false)
+	await get_tree().physics_frame
+	player.global_position = Vector3(-11.4, 5.55, -7.8)
+	player.velocity = Vector3.ZERO
+	var waypoints := [
+		Vector3(-10.6, 5.40, -5.6),  # Top of S-stair leg 1 (exact SE rim!)
+		Vector3( -4.8, 1.80, -0.8),  # Bottom of leg 1 onto Mid Pine Deck
+		Vector3( -2.8, 1.80,  1.8),  # Mid-cliff cantilevered Pine Viewing Deck center
+		Vector3( -4.8, 1.80,  5.0),  # Entry to S-stair leg 2a
+		Vector3( -8.2, -1.70, 10.6), # Switchback rest landing
+		Vector3( -8.5, -5.20, 19.0), # NW Mountain Gate Terrace (passes between archway pillars!)
+		Vector3( -6.8, -6.36, 23.2), # Step down to Old Street
+		Vector3( -4.8, -6.36, 28.6), # Walk around off-center Camphor curb
+		Vector3(  0.5, -6.36, 32.2), # South town retaining steps top
+		Vector3(  1.2, -7.96, 35.6), # Angled bridge north approach
+		Vector3(  4.8, -7.96, 47.2), # Angled bridge south exit
+	]
+	var reached := 0
+	for wp in waypoints:
+		var ok := false
+		for _step in range(150):
+			var d := Vector2(wp.x - player.global_position.x, wp.z - player.global_position.z)
+			if d.length() < 0.90:
+				ok = true
+				break
+			var dir := d.normalized()
+			var vy := -0.8 if player.is_on_floor() else maxf(player.velocity.y - 24.0 * (1.0 / 60.0), -14.0)
+			player.velocity = Vector3(dir.x * 5.8, vy, dir.y * 5.8)
+			player.move_and_slide()
+			await get_tree().physics_frame
+		if ok:
+			reached += 1
+		print("V2_GB_WP idx=%d target=%s reached=%s actual=%s on_floor=%s" % [
+			reached, str(wp), str(ok), str(player.global_position), str(player.is_on_floor())
+		])
+	print("V2_GB_TRAVERSAL_SUMMARY reached=%d/%d" % [reached, waypoints.size()])
+
+	# 2. Multi-angle Greybox Layout & Composition Review Shots
+	var shoot := func(fname: String, hero_p: Vector3, piv: Vector3, yaw_deg: float, pitch_deg: float, dist: float, fov: float) -> void:
+		player.global_position = hero_p
+		if player.sword_root:
+			player.sword_root.global_position = player._get_follow_sword_pos()
+		player.cam_yaw = deg_to_rad(yaw_deg)
+		player.cam_pitch = deg_to_rad(pitch_deg)
+		player.cam_dist = dist
+		player.camera.fov = fov
+		player.camera_pivot.position = piv
+		player._apply_camera_offset(true)
+		if shared_cam_attr != null:
+			shared_cam_attr.dof_blur_near_enabled = false
+			shared_cam_attr.dof_blur_far_enabled = false
+		for _f in range(6):
+			await RenderingServer.frame_post_draw
+		_save_verification(fname)
+		print("V2_GB_SHOT:", fname)
+
+	# Shot 1: High aerial master layout overview (breaks central symmetry!)
+	await shoot.call("v2_gb_overview.png", Vector3(-2.2, -6.30, 27.5), Vector3(1.0, -3.5, 22.0), -12.0, 44.0, 74.0, 36.0)
+	# Shot 2: NW Asking-the-Dao Cliff Peak overlooking SE town & S-bend valley
+	await shoot.call("v2_gb_peak.png", Vector3(-12.5, 5.42, -9.8), Vector3(-13.2, 6.2, -11.5), -26.0, 26.0, 24.0, 30.0)
+	# Shot 3: Cantilevered Mid-Cliff Pine Viewing Deck & S-curve mountain stairs
+	await shoot.call("v2_gb_middeck.png", Vector3(-2.8, 1.85, 1.4), Vector3(-5.0, 0.8, 4.0), -18.0, 28.0, 26.0, 30.0)
+	# Shot 4: Two-tier Cascading Qinglan Town & off-center Camphor Plaza (Zuiyunju Inn high NE!)
+	await shoot.call("v2_gb_town.png", Vector3(-1.0, -6.34, 28.2), Vector3(1.5, -5.8, 22.5), -6.0, 27.0, 34.0, 29.0)
+	# Shot 5: S-bend Jade Stream, 17-deg Angled Arch Bridge, East Mill & West Pier Cove
+	await shoot.call("v2_gb_bridge_valley.png", Vector3(3.0, -6.70, 41.2), Vector3(2.5, -7.8, 42.5), -4.0, 29.0, 36.0, 30.0)
+
+	await get_tree().process_frame
+	get_tree().call_deferred("quit")
+
+
+func _run_v2_world_tour() -> void:
+	# Full 2.0 High-Craft World Traversal + Inn Cutaway + Multi-Angle Clear/Rain/Snow Verification!
+	player.set_physics_process(false)
+	await get_tree().physics_frame
+	player.global_position = Vector3(-12.2, 5.55, -9.8)
+	player.velocity = Vector3.ZERO
+	var waypoints := [
+		Vector3(-14.2, 5.42, -10.8), # 1. Approach foot of Pavilion plinth stairs (28-deg axis)
+		Vector3(-16.2, 7.60, -15.0), # 2. Climb INTO NW Asking-the-Dao Pavilion interior!
+		Vector3(-14.2, 5.42, -10.8), # 3. Descend back onto NW Peak Taiji Plaza
+		Vector3(-10.6, 5.42,  -5.6), # 4. Top of S-stair Leg 1
+		Vector3( -4.8, 1.82,  -0.8), # 4. Bottom of Leg 1 onto Mid-Cliff Pine Deck
+		Vector3( -2.8, 1.82,   1.8), # 5. Mid-Cliff Pine Viewing Deck center
+		Vector3( -4.8, 1.82,   5.0), # 6. Entry to S-stair Leg 2a
+		Vector3( -8.2, -1.68, 10.6), # 7. Switchback Landing
+		Vector3( -8.5, -5.18, 19.0), # 8. Pass cleanly through NW Mountain Gate Archway!
+		Vector3( -6.8, -6.38, 23.2), # 9. Step down to Old Street
+		Vector3( -5.2, -6.38, 26.8), # 10. Walk around off-center Century Camphor curb
+		Vector3(  0.2, -6.38, 31.4), # 11. South town grand steps top
+		Vector3(  1.5, -7.96, 35.2), # 12. 17-deg Angled Arch Bridge north approach
+		Vector3(  4.6, -7.96, 46.2), # 13. Cross 17-deg Angled Arch Bridge to South Shore!
+	]
+	var reached := 0
+	for wp in waypoints:
+		var ok := false
+		var last_col := ""
+		for _step in range(180):
+			var d := Vector2(wp.x - player.global_position.x, wp.z - player.global_position.z)
+			if d.length() < 0.95:
+				ok = true
+				break
+			var dir := d.normalized()
+			var vy := -0.8 if player.is_on_floor() else maxf(player.velocity.y - 24.0 * (1.0 / 60.0), -14.0)
+			player.velocity = Vector3(dir.x * 5.8, vy, dir.y * 5.8)
+			player.move_and_slide()
+			for ci in range(player.get_slide_collision_count()):
+				var kc := player.get_slide_collision(ci)
+				if absf(kc.get_normal().y) < 0.55 and kc.get_collider() is Node:
+					last_col = str((kc.get_collider() as Node).get_path())
+			await get_tree().physics_frame
+		if ok:
+			reached += 1
+		print("V2_WORLD_WP idx=%d target=%s reached=%s actual=%s on_floor=%s wall=%s" % [
+			reached, str(wp), str(ok), str(player.global_position), str(player.is_on_floor()), last_col
+		])
+	print("V2_WORLD_TRAVERSAL_SUMMARY reached=%d/%d" % [reached, waypoints.size()])
+
+	# Verify Zuiyunju Inn interior Cut_ reveal works at its new raised -14 deg terrace!
+	var inn_inside := false
+	if world_builder != null and world_builder.market_inn != null:
+		player.global_position = world_builder.market_inn.to_global(Vector3(0.0, 0.45, 0.20))
+		for _f in range(4):
+			await get_tree().process_frame
+		inn_inside = world_builder._inn_cutaway
+	print("V2_INN_CUTAWAY_CHECK inside=%s" % str(inn_inside))
+
+	var shoot := func(fname: String, hero_p: Vector3, hero_deg: float, piv: Vector3, yaw_deg: float, pitch_deg: float, dist: float, fov: float, rain: float = 0.0, snow: float = 0.0) -> void:
+		player.global_position = hero_p
+		player.hero_yaw = deg_to_rad(hero_deg)
+		player.walk_frame_idx = -1
+		player._animate_hero(0.016, 0.0)
+		if player.sword_root:
+			player.sword_root.global_position = player._get_follow_sword_pos()
+			player.sword_root.rotation = Vector3(deg_to_rad(-46.0), player.hero_yaw + deg_to_rad(28.0), deg_to_rad(56.0))
+			player.sword_root.scale = Vector3.ONE * 0.78
+		player.cam_yaw = deg_to_rad(yaw_deg)
+		player.cam_pitch = deg_to_rad(pitch_deg)
+		player.cam_dist = dist
+		player.camera.fov = fov
+		player.camera_pivot.position = piv
+		player._apply_camera_offset(true)
+		set_weather(rain, snow)
+		if shared_cam_attr != null:
+			shared_cam_attr.dof_blur_near_distance = maxf(2.0, dist - 20.0)
+			shared_cam_attr.dof_blur_far_distance = dist + 28.0
+			shared_cam_attr.dof_blur_amount = 0.014
+		for _f in range(8):
+			await RenderingServer.frame_post_draw
+		_save_verification(fname)
+		print("V2_WORLD_SHOT:", fname)
+
+	# 1. Master Asymmetric Aerial Overview (1:1 comparison with world_v2_overview_concept.jpg!)
+	await shoot.call("v2_world_overview.png", Vector3(-1.8, -6.38, 28.4), 18.0, Vector3(1.0, -3.5, 22.0), -12.0, 44.0, 74.0, 36.0)
+	# 2. NW Asking-the-Dao Cliff Peak + hero_yj on Taiji Plaza!
+	await shoot.call("v2_world_peak.png", Vector3(-12.0, 5.42, -8.85), 28.0, Vector3(-13.4, 6.2, -11.4), -26.0, 26.0, 25.0, 29.0)
+	# 3. Cantilevered Mid-Cliff Pine Viewing Deck & S-curve Mountain Stairs!
+	await shoot.call("v2_world_middeck.png", Vector3(-2.6, 1.82, 1.6), 45.0, Vector3(-5.0, 0.8, 4.0), -18.0, 28.0, 26.0, 29.0)
+	# 4. Two-Tier Cascading Qinglan Town, Off-Center Camphor Plaza & Raised Zuiyunju Inn!
+	await shoot.call("v2_world_town.png", Vector3(-1.2, -6.38, 28.2), 14.0, Vector3(1.5, -5.8, 22.5), -6.0, 27.0, 34.0, 29.0)
+	# 5. S-bend Jade Stream, 17-deg Angled Arch Bridge, East Mill, West Pier & Rest Pavilion (1:1 with world_v2_valley_concept.jpg!)
+	await shoot.call("v2_world_valley.png", Vector3(3.0, -6.78, 40.4), 20.0, Vector3(2.2, -7.8, 43.2), -4.0, 29.5, 39.0, 30.5)
+	# 6. Dynamic Rain in 2.0 Valley (wet flagstones, stream raindrop rings, warm lanterns!)
+	await shoot.call("v2_world_valley_rain.png", Vector3(3.0, -6.78, 40.4), 20.0, Vector3(2.2, -7.8, 43.2), -4.0, 29.5, 39.0, 30.5, 0.90, 0.0)
+	# 7. Dynamic Snow on 2.0 NW Asking-the-Dao Peak & Maples!
+	await shoot.call("v2_world_peak_snow.png", Vector3(-12.0, 5.42, -8.85), 28.0, Vector3(-13.4, 6.2, -11.4), -26.0, 26.0, 25.0, 29.0, 0.0, 0.86)
+
+	set_weather(0.0, 0.0)
+	await get_tree().process_frame
+	get_tree().call_deferred("quit")

@@ -5,8 +5,14 @@ extends CanvasLayer
 var player: Node3D
 var network_manager: Node
 
-var prompt_panel: PanelContainer
+var prompt_panel: Control
+var prompt_glass: ColorRect
+var prompt_glass_mat: ShaderMaterial
+var prompt_content: MarginContainer
 var prompt_label: Label
+var _prompt_anim_t: float = 0.0
+var _prompt_side_sign: float = 1.0
+var _prompt_last_size: Vector2 = Vector2.ZERO
 var dialogue_root: Control
 var portrait_rect: TextureRect
 var speaker_title_lbl: Label
@@ -64,30 +70,79 @@ func _build_ui() -> void:
 	fade_rect.visible = false
 	add_child(fade_rect)
 
-	# 2. Floating bottom-center interaction prompt pill: [E] 与 铁师傅 交谈
-	prompt_panel = PanelContainer.new()
+	# 2. 交互物旁液态玻璃提示胶囊（贴在最近 NPC 身旁）
+	prompt_panel = Control.new()
+	prompt_panel.name = "NpcLiquidGlassPrompt"
 	prompt_panel.visible = false
 	prompt_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	prompt_panel.add_theme_stylebox_override("panel", _make_wuxia_box_style(
-		Color(0.11, 0.09, 0.08, 0.88),
-		Color(0.80, 0.65, 0.36, 0.92),
-		2, 6
-	))
-	prompt_panel.anchor_left = 0.5
-	prompt_panel.anchor_right = 0.5
-	prompt_panel.anchor_top = 1.0
-	prompt_panel.anchor_bottom = 1.0
-	prompt_panel.offset_left = -150
-	prompt_panel.offset_right = 150
-	prompt_panel.offset_top = -126
-	prompt_panel.offset_bottom = -82
-	prompt_label = Label.new()
-	prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	prompt_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	prompt_label.add_theme_font_size_override("font_size", 18)
-	prompt_label.add_theme_color_override("font_color", Color(0.98, 0.93, 0.80))
-	prompt_panel.add_child(prompt_label)
 	add_child(prompt_panel)
+
+	prompt_glass = ColorRect.new()
+	prompt_glass.set_anchors_preset(Control.PRESET_FULL_RECT)
+	prompt_glass.offset_left = -8
+	prompt_glass.offset_top = -8
+	prompt_glass.offset_right = 8
+	prompt_glass.offset_bottom = 8
+	prompt_glass.color = Color.WHITE
+	prompt_glass.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	prompt_glass_mat = ShaderMaterial.new()
+	prompt_glass_mat.shader = load("res://shaders/liquid_glass_pill.gdshader")
+	prompt_glass.material = prompt_glass_mat
+	prompt_panel.add_child(prompt_glass)
+
+	prompt_content = MarginContainer.new()
+	prompt_content.set_anchors_preset(Control.PRESET_FULL_RECT)
+	prompt_content.add_theme_constant_override("margin_left", 9)
+	prompt_content.add_theme_constant_override("margin_right", 14)
+	prompt_content.add_theme_constant_override("margin_top", 6)
+	prompt_content.add_theme_constant_override("margin_bottom", 6)
+	prompt_content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	prompt_panel.add_child(prompt_content)
+
+	var p_row := HBoxContainer.new()
+	p_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	p_row.add_theme_constant_override("separation", 8)
+	p_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	prompt_content.add_child(p_row)
+
+	var key_badge := PanelContainer.new()
+	key_badge.custom_minimum_size = Vector2(24, 24)
+	key_badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	key_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var key_sb := StyleBoxFlat.new()
+	key_sb.bg_color = Color(1.0, 1.0, 1.0, 0.22)
+	key_sb.border_color = Color(1.0, 0.98, 0.92, 0.78)
+	key_sb.set_border_width_all(1)
+	key_sb.set_corner_radius_all(12)
+	key_sb.content_margin_left = 6
+	key_sb.content_margin_right = 6
+	key_sb.content_margin_top = 1
+	key_sb.content_margin_bottom = 1
+	key_badge.add_theme_stylebox_override("panel", key_sb)
+	p_row.add_child(key_badge)
+
+	var key_lbl := Label.new()
+	key_lbl.text = "E"
+	key_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	key_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	key_lbl.add_theme_font_size_override("font_size", 14)
+	key_lbl.add_theme_color_override("font_color", Color(1.0, 0.99, 0.94))
+	key_lbl.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.48))
+	key_lbl.add_theme_constant_override("shadow_offset_x", 0)
+	key_lbl.add_theme_constant_override("shadow_offset_y", 1)
+	key_badge.add_child(key_lbl)
+
+	prompt_label = Label.new()
+	prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	prompt_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	prompt_label.add_theme_font_size_override("font_size", 15)
+	prompt_label.add_theme_color_override("font_color", Color(0.99, 0.98, 0.95))
+	prompt_label.add_theme_color_override("font_outline_color", Color(0.04, 0.07, 0.09, 0.55))
+	prompt_label.add_theme_constant_override("outline_size", 2)
+	prompt_label.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.45))
+	prompt_label.add_theme_constant_override("shadow_offset_x", 0)
+	prompt_label.add_theme_constant_override("shadow_offset_y", 1)
+	p_row.add_child(prompt_label)
 
 	# 3. Brief atmospheric wuxia toast banner (after tea/inn rest/forge chat)
 	toast_panel = PanelContainer.new()
@@ -252,9 +307,54 @@ func _process(delta: float) -> void:
 		if is_instance_valid(nearest_npc) and nearest_npc.has_method("set_highlighted"):
 			nearest_npc.set_highlighted(true)
 
-	if nearest_npc != null and can_prompt:
-		prompt_label.text = "[ E ]  与 %s 交谈" % String(nearest_npc.get("display_name"))
-		prompt_panel.visible = true
+	if nearest_npc != null and can_prompt and nearest_npc is Node3D:
+		var txt := "与 %s 交谈" % String(nearest_npc.get("display_name"))
+		var text_changed := prompt_label.text != txt
+		if text_changed:
+			prompt_label.text = txt
+		var min_sz := prompt_content.get_combined_minimum_size()
+		min_sz.y = maxf(min_sz.y, 38.0)
+		if text_changed or _prompt_last_size.distance_squared_to(min_sz) > 0.25:
+			_prompt_last_size = min_sz
+			prompt_panel.size = min_sz
+			prompt_content.size = min_sz
+			if prompt_glass_mat != null:
+				prompt_glass_mat.set_shader_parameter("pill_size", min_sz)
+				prompt_glass_mat.set_shader_parameter("corner_radius", min_sz.y * 0.5)
+		_prompt_anim_t += delta
+		if prompt_glass_mat != null:
+			prompt_glass_mat.set_shader_parameter("anim_time", _prompt_anim_t)
+		var cam := get_viewport().get_camera_3d()
+		var anchor := (nearest_npc as Node3D).global_position + Vector3(0.0, 1.35, 0.0)
+		if cam != null and not cam.is_position_behind(anchor):
+			var sp := cam.unproject_position(anchor)
+			var vp := get_viewport().get_visible_rect().size
+			var sz := prompt_panel.size
+			if not cam.is_position_behind(player.global_position):
+				var pp := cam.unproject_position(player.global_position)
+				if pp.x > sp.x + 22.0:
+					_prompt_side_sign = -1.0
+				elif pp.x < sp.x - 22.0:
+					_prompt_side_sign = 1.0
+			var offset_m := 0.58
+			var right_p := anchor + cam.global_basis.x * offset_m
+			var left_p := anchor - cam.global_basis.x * offset_m
+			var right_x := cam.unproject_position(right_p).x if not cam.is_position_behind(right_p) else (sp.x + 48.0)
+			var left_x := cam.unproject_position(left_p).x if not cam.is_position_behind(left_p) else (sp.x - 48.0)
+			var place_right := _prompt_side_sign > 0.0
+			var tx := right_x if place_right else (left_x - sz.x)
+			if place_right and tx + sz.x > vp.x - 16.0:
+				tx = left_x - sz.x
+			elif not place_right and tx < 16.0:
+				tx = right_x
+			var ty := sp.y - sz.y * 0.5 + sin(_prompt_anim_t * 2.2) * 1.5
+			prompt_panel.position = Vector2(
+				clampf(tx, 16.0, maxf(16.0, vp.x - sz.x - 16.0)),
+				clampf(ty, 16.0, maxf(16.0, vp.y - sz.y - 16.0))
+			)
+			prompt_panel.visible = true
+		else:
+			prompt_panel.visible = false
 	else:
 		prompt_panel.visible = false
 
